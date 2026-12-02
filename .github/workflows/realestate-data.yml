@@ -1,0 +1,51 @@
+# Real estate – Lebanon: rental listings from the providers enabled in config/realestate-providers.json.
+# Runs daily but only collects when due (collection.frequency: weekly by default, or daily). Every run also tests
+# provider connections (free for Apify; 1 API.SH credit). Secrets are passed as environment variables only.
+name: Real estate data
+
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Collect now even if not due (uses API credit)'
+        type: boolean
+        default: false
+      only:
+        description: 'Only this provider id (optional, e.g. apify-opensooq-re)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: realestate-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test connections and collect if due
+        env:
+          APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
+          APISH_API_KEY: ${{ secrets.APISH_API_KEY }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+          ONLY: ${{ inputs.only }}
+        run: node scripts/realestate/collect.mjs
+      - name: Commit updated data
+        run: |
+          if [ -z "$(git status --porcelain data/realestate)" ]; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/realestate
+          git commit -m "Update Lebanon real estate data"
+          git pull --rebase --autostash
+          git push

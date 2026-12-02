@@ -683,3 +683,31 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
   #lb-jewel th{grid-column:1/-1}
   #lb-jewel td::before{content:attr(data-label);display:block;font-size:11.5px;color:var(--muted);font-weight:600}
 }
+
+/* rent map markers (price labels) and data sources */
+.lb-level{align-self:center;margin:0}
+.lb-level:empty{display:none}
+.rent-pin-wrap{background:none;border:0}
+.rent-pin{display:inline-flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);padding:3px 8px;border-radius:8px;white-space:nowrap;
+  font:600 12.5px/1.2 var(--font);font-variant-numeric:tabular-nums;color:#fff;background:#1D4ED8;border:1.5px solid #fff;box-shadow:0 2px 6px rgb(0 0 0 / .35);cursor:pointer}
+.rent-pin::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
+.rent-pin span{font-size:10.5px;font-weight:500;opacity:.92;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.rent-pin.c0{background:#93C5FD;color:#0F172A}.rent-pin.c1{background:#60A5FA;color:#0F172A}.rent-pin.c2{background:#3B82F6}.rent-pin.c3{background:#1D4ED8}.rent-pin.c4{background:#1E3A8A}
+.rent-pin.low{opacity:.62}
+.rent-pop{font:13px/1.45 var(--font);color:#0F172A}
+.rent-pop>b{display:block;font-size:15px}
+.rent-pop>span{display:block;color:#475569;font-size:12px;margin-bottom:6px}
+.rent-pop dl{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:3px 10px;margin:0 0 6px}
+.rent-pop dt{color:#64748B}.rent-pop dd{margin:0;font-variant-numeric:tabular-nums}
+.rent-pop small{color:#64748B}
+.lb-src-sum{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:0 0 var(--s4)}
+.lb-src-sum b{font-size:16px}
+.src-table-re{min-width:1900px;font-size:13px}
+.src-table-re td,.src-table-re th{vertical-align:top;padding:10px}
+.src-table-re code{font:12px var(--mono)}
+.src-table-re .src-notes{min-width:420px;white-space:normal}
+.src-table-re .src-notes span{display:block;margin-bottom:4px}
+.src-table-re .err{font-size:12.5px;margin:0}
+.src-cat th{background:var(--surface-2);color:var(--text);font-size:12.5px}
+.src-cat a{font-weight:500;margin-left:6px}
+#lb-src-warn:empty{display:none}

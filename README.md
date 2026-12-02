@@ -50,18 +50,25 @@ Bull, Base and Bear cases for the next 1, 2 or 4 weeks for any stock, metal or c
 - **Fuel**: the Ministry of Energy and Water's official price table (gasoline 95 and 98 and diesel per 20 litres, the 10 kg gas cylinder), with the decision number and date and the change from the previous schedule.
 - **Updates**: `.github/workflows/lebanon-data.yml` runs `scripts/update-lebanon.mjs` every hour and commits `data/lebanon.json` only when a price or the rate changes (or every 6 hours to refresh the check time). If a source fails, the last good data is kept and the error is shown on the page. The page reads the file from the repository first, so a new schedule shows up without waiting for a Pages rebuild. Run it by hand from the Actions tab (Lebanon data → Run workflow).
 
-### Rent map
+### Rent map and Real Estate – Lebanon providers
 
-An OpenStreetMap map (Leaflet) with filters for property type, bedrooms and size, reading `data/rents.json`. It is empty for now: darna.me blocks automated access (a Cloudflare challenge, and its robots.txt bars AI crawlers from listings), and REVERA Realty's terms forbid copying without permission. Once a source allows it (for example darna.me granting permission or a data feed), add one record per area and segment:
+The map shows **advertised asking rents** collected from listing providers, never invented numbers and never signed-lease prices.
 
-```json
-{ "source": "darna.me", "source_url": "https://darna.me/homes/rentals", "updated": "2026-12-02",
-  "areas": [
-    { "name": "Achrafieh", "district": "Beirut", "lat": 33.888, "lon": 35.52, "type": "apartment",
-      "bedrooms": 2, "sqm": 120, "rent_usd": 900, "listings": 14, "date": "2026-12-02" } ] }
-```
+**How it works**
+- `config/realestate-providers.json`: the provider registry (all 11 providers: endpoint, docs, auth, GitHub Secret, coverage, verified pricing, rate limits, `enabled`, `data_use_authorized`) and the collection settings (`frequency` weekly or daily, `monthly_budget_usd` 20, `max_records_per_collection`, staleness and minimum-observation rules).
+- `.github/workflows/realestate-data.yml` runs daily at 03:41 UTC. Every run tests each provider that has a secret (free for Apify; 1 API.SH credit); it **collects only when due** (weekly by default), the provider is enabled, its data use is authorized and the estimated cost fits the remaining monthly budget. Apify runs are started with a hard `maxTotalChargeUsd` cap. Run it by hand from Actions → Real estate data → Run workflow (tick *force* to collect now).
+- `scripts/realestate/collect.mjs` starts the Apify actor run (`POST /v2/acts/{actor}/runs`), polls the run until it finishes, pages through its dataset (500 at a time) or pages API.SH search results (30 a page); then normalizes every record to one schema, converts LBP at the rate on the Lebanon tab and yearly rents to monthly, drops sales, commercial, daily or weekly rentals and implausible prices, removes duplicates (one OpenSooq listing collected through two APIs counts once; the same ad on two different sites counts once), places listings with OpenStreetMap Nominatim (cached, 1 request a second) and merges them with earlier runs, keeping each listing's price history and dropping listings unseen for 45 days. `scripts/realestate/lib.mjs` holds that logic and is shared with the page.
+- Outputs in `data/realestate/`: `status.json` (per-provider status, last connection test, last collection, records, usage, errors), `map.json` (compact rows per location for the page: rent, size, bedrooms, type, furnishing; no URLs or sellers), `listings.json` (normalized listings with price history), `usage.json` (spend this month), `history/DATE.json` (location statistics per collection), `geocache.json`. If a collection fails, the last good data stays and the page shows a stale-data warning.
+- The page groups listings by governorate, district, city or neighbourhood depending on zoom. With a size selected, each marker shows the median rent of comparable listings (within ±20% of that size) when at least 5 exist, otherwise size × the location's median rent per m². Locations with fewer than 3 real listings get no marker. Filters only recompute in the browser; they never call a paid API.
 
-`type` is `apartment` or `house`; `rent_usd` is the average monthly asking rent of those `listings`. The map averages records per area, weighted by `listings`, colours areas by rent (five steps) and sizes circles by the number of listings.
+**Statuses**: Connected (a real connection test passed and data use is authorized), Awaiting API Key, Awaiting Authorization, Disconnected, Rate Limited, API Error, Partnership Required, API Not Available.
+
+**Setting up the keys** (GitHub → the repository → Settings → Secrets and variables → Actions → New repository secret):
+1. `APIFY_API_TOKEN`: sign in at [console.apify.com](https://console.apify.com), open Settings → API & Integrations, copy the personal API token. Already set in this repository.
+2. `APISH_API_KEY` (optional, second OpenSooq source with 1,000 free calls a month): sign up at [app.api.sh/signup](https://app.api.sh/signup), confirm your email, create a key under API keys.
+No other provider has an API that can be connected, so no other secret is referenced.
+
+**Authorization**: OpenSooq publishes no official API and its Terms of Use restrict scraping; the Apify actors and API.SH collect its public listings. Collection stays off (`data_use_authorized: false`) until you set it to `true` for a provider in `config/realestate-providers.json`.
 
 ## Design system and themes
 

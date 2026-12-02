@@ -436,7 +436,7 @@
   <div class="card lb-rate" id="lb-rate" aria-live="polite"><span class="skel" style="width:16em"></span></div>
   <nav class="chips jump" aria-label="Jump to section">
     <button type="button" data-jump="s-lb-metals">Gold &amp; silver</button><button type="button" data-jump="s-lb-jewel">Jewellery</button>
-    <button type="button" data-jump="s-lb-fuel">Fuel</button><button type="button" data-jump="s-lb-rent">Rent map</button>
+    <button type="button" data-jump="s-lb-fuel">Fuel</button><button type="button" data-jump="s-lb-rent">Rent map</button><button type="button" data-jump="s-lb-src">Data sources</button>
   </nav>
 
   <section class="section" id="s-lb-metals" aria-labelledby="h-lb-metals">
@@ -487,15 +487,24 @@
     <div class="section-head"><h2 id="h-lb-rent"><svg class="ico"><use href="#i-map"/></svg>Average rent map</h2><span class="meta" id="lb-rent-upd"></span></div>
     <article class="card">
       <form class="toolbar lb-rent-f" id="lb-rent-f">
-        <label>Property<select id="lb-r-type"><option value="">Any</option><option value="apartment">Apartment</option><option value="house">House</option></select></label>
-        <label>Bedrooms<select id="lb-r-bed"><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></label>
-        <label>Size<select id="lb-r-sqm"><option value="">Any</option><option value="0-80">Under 80 m²</option><option value="80-150">80 – 150 m²</option><option value="150-250">150 – 250 m²</option><option value="250-99999">Over 250 m²</option></select></label>
+        <label>Property<select id="lb-r-type"><option value="">Any</option><option value="0">Apartment</option><option value="1">House or villa</option></select></label>
+        <label>Bedrooms<select id="lb-r-bed"><option value="">Any</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></label>
+        <label>Apartment size<select id="lb-r-sqm"><option value="">Any (median rent)</option><option value="60">60 m²</option><option value="80">80 m²</option><option value="100">100 m²</option><option value="120">120 m²</option><option value="150">150 m²</option><option value="200">200 m²</option><option value="250">250 m²</option><option value="300">300 m²</option></select></label>
+        <p class="meta lb-level" id="lb-rent-level" aria-live="polite"></p>
       </form>
       <div class="lb-map-wrap"><div class="lb-map" id="lb-map" role="region" aria-label="Map of average rents in Lebanon"></div><div class="lb-map-msg" id="lb-map-msg" hidden></div></div>
       <div class="lb-legend" id="lb-legend"></div>
       <div class="scroll"><table class="lb-table" id="lb-rent-table"></table></div>
       <p class="fine" id="lb-rent-note"></p>
     </article>
+  </section>
+
+  <section class="section" id="s-lb-src" aria-labelledby="h-lb-src">
+    <div class="section-head"><h2 id="h-lb-src"><svg class="ico"><use href="#i-key"/></svg>Data sources: Real Estate – Lebanon</h2><span class="meta" id="lb-src-upd"></span></div>
+    <div class="lb-avgs lb-src-sum" id="lb-src-sum"></div>
+    <div id="lb-src-warn"></div>
+    <article class="card flush"><div class="scroll" id="lb-src"><p class="fine pad-x">Loading…</p></div></article>
+    <p class="fine">All figures are <b>advertised asking rents</b> from listing sites, not signed rental contracts; agreed rents are often lower. A provider shows as Connected only after a real connection test succeeds and its data use is authorized. Credentials are kept in GitHub Actions Secrets and never reach this page. Collection runs weekly within a $20 monthly budget, and filters on this page never call a paid API.</p>
   </section>
   <p class="scn-note"><svg class="ico"><use href="#i-info"/></svg>For information only, not financial advice. Check prices with the shop, station or landlord before acting.</p>
 </section>
@@ -538,6 +547,9 @@
               <tr><td>Stock, ETF, gold and silver volume and signals (exchange data)</td><td>Twelve Data free plan</td><td>Yours, optional</td></tr>
               <tr><td>Day-trade scanner and Time Machine (5-minute bars)</td><td>Hyperliquid, or Twelve Data with a key</td><td>Optional</td></tr>
               <tr><td>Watchlist search suggestions</td><td>Twelve Data symbol search</td><td>No</td></tr>
+            </tbody>
+            <tbody id="re-src-rows">
+              <tr class="src-cat"><th colspan="3" scope="rowgroup">Real Estate – Lebanon <a href="#lebanon" data-goto="s-lb-src">full details</a></th></tr>
             </tbody>
           </table>
         </div>
