@@ -1,188 +1,398 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Markets Pulse</title>
 <meta name="description" content="Live stocks, gold, silver and crypto with buy/sell pressure, Fed and China signals, news, a personal watchlist and trader playbooks.">
-<meta name="theme-color" content="#00463c">
+<meta name="theme-color" content="#0F172A">
+<meta name="color-scheme" content="dark light">
+<script>
+// Apply the saved theme before first paint (Dark by default) so the page never flashes.
+(function () {
+  var p = 'dark';
+  try { p = JSON.parse(localStorage.getItem('mp-theme')) || 'dark'; } catch (e) { /* storage unavailable */ }
+  var d = p === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
+  var r = document.documentElement;
+  r.dataset.theme = d ? 'dark' : 'light';
+  r.dataset.themePref = p;
+  var m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = d ? '#0F172A' : '#FFFFFF';
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e6f5c8"/><path d="M5 22l6-7 5 4 6-9 5 5" fill="none" stroke="#00463c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>Markets Pulse</span>
-  </div>
-  <nav class="tabs" id="tabs" aria-label="Sections">
-    <a href="#overview" data-tab="overview">Overview</a>
-    <a href="#watchlist" data-tab="watchlist">Watchlist</a>
-    <a href="#signals" data-tab="signals">Signals</a>
-    <a href="#news" data-tab="news">News</a>
-    <a href="#screener" data-tab="screener">Screener</a>
-    <a href="#playbooks" data-tab="playbooks">Playbooks</a>
-    <a href="#setup" data-tab="setup">Settings</a>
-  </nav>
-</header>
-<div class="tape" id="tape"></div>
+<!-- Outline icon set (24px grid, stroke = currentColor) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-watchlist" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+    <symbol id="i-signals" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-4M10.5 16V6M15 16v-7M19.5 16v-3"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5"/></symbol>
+    <symbol id="i-screener" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5.5l-4 2V13z"/></symbol>
+    <symbol id="i-playbooks" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5zM5 19.5A1.5 1.5 0 006.5 21H19v-3M9 7.5h6M9 11h4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
+    <symbol id="i-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M15.4 9.4a6 6 0 11-6 6M7.5 7h2.2a1.3 1.3 0 010 2.6H7.5zm0 2.6h2.6a1.3 1.3 0 010 2.6H7.5zM7.5 7v5.2"/></symbol>
+    <symbol id="i-stocks" viewBox="0 0 24 24"><path d="M7 3v4M7 15v6M17 3v7M17 17v4"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="10" width="4" height="7" rx="1"/></symbol>
+    <symbol id="i-metals" viewBox="0 0 24 24"><path d="M2.5 20l1.8-5h6.4l1.8 5zM11.5 20l1.8-5h6.4l1.8 5zM7 15l1.8-5h6.4L17 15"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5.5"/><circle cx="12" cy="17" r="1"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0120 0M5 12a10 10 0 0114 0M8.5 15.5a5 5 0 017 0M12 19h.01M3 3l18 18"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 000-18z" fill="currentColor"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  </defs>
+</svg>
 
-<main>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="#overview" aria-label="Markets Pulse, go to Overview">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M6 17h4.5l2.5-6 5 11 3-7.5H26"/></svg>
+    <span class="brand-name">Markets <b>Pulse</b></span>
+  </a>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#overview" data-tab="overview"><svg class="ico"><use href="#i-overview"/></svg><span>Overview</span></a>
+    <a href="#watchlist" data-tab="watchlist"><svg class="ico"><use href="#i-watchlist"/></svg><span>Watchlist</span></a>
+    <a href="#signals" data-tab="signals"><svg class="ico"><use href="#i-signals"/></svg><span>Signals</span></a>
+    <a href="#news" data-tab="news"><svg class="ico"><use href="#i-news"/></svg><span>News</span></a>
+    <a href="#screener" data-tab="screener"><svg class="ico"><use href="#i-screener"/></svg><span>Screener</span></a>
+    <a href="#playbooks" data-tab="playbooks"><svg class="ico"><use href="#i-playbooks"/></svg><span>Playbooks</span></a>
+    <a href="#setup" data-tab="setup"><svg class="ico"><use href="#i-settings"/></svg><span>Settings</span></a>
+  </nav>
+  <div class="top-tools">
+    <span class="status" id="status" role="status" hidden></span>
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="ico ico-dark"><use href="#i-moon"/></svg><svg class="ico ico-light"><use href="#i-sun"/></svg>
+    </button>
+    <a class="icon-btn only-mobile" href="#setup" data-tab="setup" aria-label="Settings"><svg class="ico"><use href="#i-settings"/></svg></a>
+  </div>
+</header>
+<div class="tape" id="tape" aria-label="Ticker tape"></div>
+<div class="banner warn" id="offline" role="status" hidden><svg class="ico"><use href="#i-offline"/></svg><span>You are offline. Prices and signals shown were loaded earlier and are not live.</span></div>
+
+<main id="main" tabindex="-1">
 <!-- OVERVIEW -->
-<section class="view" id="v-overview">
-  <div class="band hero">
-    <div class="hero-text">
-      <h1 id="headline">Reading the market's buying and selling pressure…</h1>
-      <p class="sub" id="subline">Pressure is measured from traded volume: how much of it went through on up-moves (buyers lifting offers) versus down-moves (sellers hitting bids).</p>
+<section class="view" id="v-overview" aria-labelledby="headline">
+  <div class="page-head">
+    <p class="eyebrow">Market overview</p>
+    <h1 id="headline">Reading the market's buying and selling pressure…</h1>
+    <p class="sub" id="subline">Pressure is measured from traded volume: how much of it went through on up-moves (buyers lifting offers) versus down-moves (sellers hitting bids).</p>
+  </div>
+
+  <section class="section" aria-labelledby="h-pressure">
+    <div class="section-head">
+      <h2 id="h-pressure">Buying and selling pressure</h2>
+      <div class="legend" aria-label="Legend">
+        <span class="kind reported">Reported</span><span class="legend-txt">exchange taker volume</span>
+        <span class="kind estimated">Estimated</span><span class="legend-txt">from where bars close in their range</span>
+      </div>
     </div>
     <div class="meters">
-      <article class="meter-card" id="m-crypto">
-        <header><h2>Crypto market</h2><span class="tag">Top 10 coins · taker volume</span></header>
-        <div class="gauge" data-g></div>
-        <div class="split"><span data-buy>Buy –</span><span data-sell>Sell –</span></div>
+      <article class="card meter" id="m-crypto" aria-busy="true">
+        <header class="meter-head">
+          <span class="tile-ico"><svg class="ico"><use href="#i-coins"/></svg></span>
+          <div><h3>Crypto market</h3><p class="tag">Top 10 coins · taker volume</p></div>
+          <span class="kind" data-kind></span>
+        </header>
+        <div class="mood" data-g><span class="skel" style="width:9em"></span></div>
+        <div class="split"><div data-buy><small>Buying</small><b>–</b></div><div data-sell><small>Selling</small><b>–</b></div></div>
+        <div class="pbar-lg" data-bar aria-hidden="true"><i></i><s></s></div>
         <div class="win" data-win></div>
         <p class="note" data-note>Loading Binance volume…</p>
       </article>
-      <article class="meter-card" id="m-stocks">
-        <header><h2>US stocks</h2><span class="tag">SPY · QQQ · DIA · IWM</span></header>
-        <div class="gauge" data-g></div>
-        <div class="split"><span data-buy>Buy –</span><span data-sell>Sell –</span></div>
+      <article class="card meter" id="m-stocks" aria-busy="true">
+        <header class="meter-head">
+          <span class="tile-ico"><svg class="ico"><use href="#i-stocks"/></svg></span>
+          <div><h3>US stocks</h3><p class="tag">SPY · QQQ · DIA · IWM</p></div>
+          <span class="kind" data-kind></span>
+        </header>
+        <div class="mood" data-g><span class="skel" style="width:9em"></span></div>
+        <div class="split"><div data-buy><small>Buying</small><b>–</b></div><div data-sell><small>Selling</small><b>–</b></div></div>
+        <div class="pbar-lg" data-bar aria-hidden="true"><i></i><s></s></div>
         <div class="win" data-win></div>
         <p class="note" data-note></p>
       </article>
-      <article class="meter-card" id="m-metals">
-        <header><h2>Gold &amp; silver</h2><span class="tag">XAU · XAG</span></header>
-        <div class="gauge" data-g></div>
-        <div class="split"><span data-buy>Buy –</span><span data-sell>Sell –</span></div>
+      <article class="card meter" id="m-metals" aria-busy="true">
+        <header class="meter-head">
+          <span class="tile-ico"><svg class="ico"><use href="#i-metals"/></svg></span>
+          <div><h3>Gold &amp; silver</h3><p class="tag">XAU · XAG</p></div>
+          <span class="kind" data-kind></span>
+        </header>
+        <div class="mood" data-g><span class="skel" style="width:9em"></span></div>
+        <div class="split"><div data-buy><small>Buying</small><b>–</b></div><div data-sell><small>Selling</small><b>–</b></div></div>
+        <div class="pbar-lg" data-bar aria-hidden="true"><i></i><s></s></div>
         <div class="win" data-win></div>
         <p class="note" data-note></p>
       </article>
     </div>
-  </div>
-  <div class="band">
-    <div class="grid2">
-      <div class="panel"><h3>Live prices</h3><div class="tv tall" id="tv-overview"></div></div>
-      <div class="panel">
-        <h3>Indicator gauge <select id="ta-pick" aria-label="Symbol for the indicator gauge"></select></h3>
-        <div class="tv tall" id="tv-ta"></div>
-        <p class="fine">TradingView's summary of 26 oscillators and moving averages. It reads trend, not volume, so use it next to the pressure meters above.</p>
-      </div>
-    </div>
-  </div>
-  <div class="band"><div class="panel"><h3>Top headlines</h3><div class="tv" id="tv-news-mini" style="height:420px"></div></div></div>
+  </section>
+
+  <section class="section grid2" aria-label="Prices and technical trend">
+    <article class="card">
+      <header class="card-head"><h2><svg class="ico"><use href="#i-pulse"/></svg>Live prices</h2><span class="meta">TradingView · may be delayed</span></header>
+      <div class="tv tall" id="tv-overview"></div>
+    </article>
+    <article class="card">
+      <header class="card-head">
+        <h2><svg class="ico"><use href="#i-gauge"/></svg>Indicator gauge</h2>
+        <select id="ta-pick" aria-label="Symbol for the indicator gauge"></select>
+      </header>
+      <p class="callout"><span class="kind trend">Technical trend</span> Not volume: this reads oscillators and moving averages, separate from the pressure meters above.</p>
+      <div class="tv tall" id="tv-ta"></div>
+      <p class="fine">TradingView's summary of 26 oscillators and moving averages. It reads trend, not volume, so use it next to the pressure meters above.</p>
+    </article>
+  </section>
+
+  <section class="section">
+    <article class="card">
+      <header class="card-head"><h2><svg class="ico"><use href="#i-news"/></svg>Top headlines</h2><a class="link" href="#news">All news<svg class="ico"><use href="#i-chevron"/></svg></a></header>
+      <div class="tv" id="tv-news-mini" style="height:420px"></div>
+    </article>
+  </section>
 </section>
 
 <!-- WATCHLIST -->
-<section class="view" id="v-watchlist" hidden>
-  <div class="band">
-    <div class="row-head">
-      <h1>My watchlist</h1>
-      <form id="add-form" class="add" autocomplete="off">
-        <label class="sr" for="add-sym">TradingView symbol</label>
-        <input id="add-sym" list="presets" placeholder="Add: NASDAQ:TSLA, OANDA:XAUUSD, BINANCE:SOLUSDT" required>
-        <datalist id="presets"></datalist>
-        <button type="submit">Add</button>
-      </form>
+<section class="view" id="v-watchlist" aria-labelledby="h-wl" hidden>
+  <div class="page-head row-head">
+    <div>
+      <p class="eyebrow">Your assets</p>
+      <h1 id="h-wl">My watchlist</h1>
     </div>
-    <p class="fine">Use any symbol as written on TradingView (exchange:ticker). Your list is saved in this browser. Use Settings to copy it to another device.</p>
-    <p class="err" id="add-err" role="alert"></p>
-    <div class="tv" id="tv-wl-quotes" style="height:440px;margin-bottom:24px"></div>
-    <h2>Playbook signals</h2>
-    <div class="scroll">
-      <table class="wl" id="wl-table">
-        <thead><tr><th>Asset</th><th class="num">Price</th><th class="num">1 day</th><th>Pressure (20d)</th><th>Trend bias</th><th>Playbook signals</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="fine" id="wl-data-note"></p>
+    <form id="add-form" class="add" autocomplete="off">
+      <label class="sr" for="add-sym">TradingView symbol</label>
+      <div class="input-ico"><svg class="ico"><use href="#i-plus"/></svg><input id="add-sym" list="presets" placeholder="Add: NASDAQ:TSLA, OANDA:XAUUSD, BINANCE:SOLUSDT" required aria-describedby="add-help add-err"></div>
+      <datalist id="presets"></datalist>
+      <button class="btn primary" type="submit">Add</button>
+    </form>
   </div>
-  <div class="band detail" id="detail" hidden>
-    <div class="row-head"><h2 id="d-title">Asset</h2><button class="ghost" id="d-close">Close</button></div>
-    <div class="grid2 wide-left">
+  <p class="fine" id="add-help">Use any symbol as written on TradingView (exchange:ticker). Your list is saved in this browser. Use Settings to copy it to another device.</p>
+  <p class="err" id="add-err" role="alert"></p>
+
+  <section class="section">
+    <article class="card">
+      <header class="card-head"><h2><svg class="ico"><use href="#i-pulse"/></svg>Live quotes</h2><span class="meta">TradingView · no key needed</span></header>
+      <div class="tv" id="tv-wl-quotes" style="height:440px"></div>
+    </article>
+  </section>
+
+  <section class="section">
+    <article class="card flush">
+      <header class="card-head pad"><h2 id="h-sigs"><svg class="ico"><use href="#i-signals"/></svg>Playbook signals</h2><span class="meta">Calculated from daily bars · select a row for details</span></header>
+      <div class="scroll">
+        <table class="wl" id="wl-table" aria-labelledby="h-sigs">
+          <thead><tr><th scope="col">Asset</th><th scope="col" class="num">Price</th><th scope="col" class="num">1 day</th><th scope="col">Pressure (20d)</th><th scope="col">Trend bias</th><th scope="col">Playbook signals</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </article>
+    <p class="fine" id="wl-data-note"></p>
+  </section>
+
+  <dialog class="modal" id="detail" aria-labelledby="d-title">
+    <div class="modal-head">
+      <h2 id="d-title">Asset</h2>
+      <button class="icon-btn" id="d-close" type="button" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body grid2 wide-left">
       <div class="tv chart" id="tv-detail-chart"></div>
       <div>
         <div class="tv" id="tv-detail-ta" style="height:400px"></div>
         <div id="d-signals" class="sigs"></div>
       </div>
     </div>
-  </div>
+  </dialog>
 </section>
 
-<!-- MACRO -->
-<section class="view" id="v-signals" hidden>
-  <div class="band">
-    <h1>Signals</h1>
-    <div class="fomc" id="fomc"></div>
-    <h2>United States: rates, dollar, liquidity</h2>
-    <div class="minis" id="mini-us"></div>
+<!-- SIGNALS -->
+<section class="view" id="v-signals" aria-labelledby="h-signals" hidden>
+  <div class="page-head">
+    <p class="eyebrow">Macro intelligence</p>
+    <h1 id="h-signals">Signals</h1>
+    <p class="sub">Central banks, rates, the dollar and China move every market on this site. Each card shows the latest value and a 12-month chart from TradingView; open "Why it matters" for how to read it.</p>
+  </div>
+  <div class="fomc card" id="fomc"></div>
+
+  <section class="section" aria-labelledby="h-us">
+    <div class="section-head"><h2 id="h-us"><span class="cc">US</span>United States: rates, dollar, liquidity</h2></div>
+    <div class="inds" id="mini-us"></div>
     <div class="cards3" id="read-us"></div>
-    <h2>China: equities, yuan, copper and gold</h2>
-    <div class="minis" id="mini-cn"></div>
+  </section>
+
+  <section class="section" aria-labelledby="h-cn">
+    <div class="section-head"><h2 id="h-cn"><span class="cc">CN</span>China: equities, yuan, copper and gold</h2></div>
+    <div class="inds" id="mini-cn"></div>
     <div class="cards3" id="read-cn"></div>
-  </div>
-  <div class="band">
-    <h2>Economic calendar: US and China, high and medium impact</h2>
-    <div class="tv" id="tv-cal" style="height:620px"></div>
-  </div>
+  </section>
+
+  <section class="section" aria-labelledby="h-cal">
+    <article class="card">
+      <header class="card-head">
+        <h2 id="h-cal"><svg class="ico"><use href="#i-calendar"/></svg>Economic calendar</h2>
+        <div class="legend"><span class="cc">US</span><span class="cc">CN</span><span class="kind warn">High impact</span><span class="kind info">Medium impact</span></div>
+      </header>
+      <p class="fine">US and China events rated high or medium impact by TradingView. Times are shown in your local time zone.</p>
+      <div class="tv" id="tv-cal" style="height:620px"></div>
+    </article>
+  </section>
 </section>
 
 <!-- NEWS -->
-<section class="view" id="v-news" hidden>
-  <div class="band">
-    <h1>News that moves trades</h1>
-    <div class="chips" id="news-chips" role="tablist"></div>
-    <div class="tv" id="tv-news" style="height:760px"></div>
+<section class="view" id="v-news" aria-labelledby="h-news" hidden>
+  <div class="page-head">
+    <p class="eyebrow">Headlines</p>
+    <h1 id="h-news">News that moves trades</h1>
   </div>
+  <div class="chips" id="news-chips" role="tablist" aria-label="News filter"></div>
+  <article class="card">
+    <div class="tv" id="tv-news" style="height:760px"></div>
+  </article>
+  <p class="fine">Headlines come straight from TradingView's news feed and open on TradingView.</p>
 </section>
 
 <!-- SCREENER -->
-<section class="view" id="v-screener" hidden>
-  <div class="band">
-    <h1>Screener</h1>
-    <div class="chips" id="scr-chips" role="tablist"></div>
-    <div class="tv" id="tv-screener" style="height:720px"></div>
-    <p class="fine">Powered by TradingView's embeddable screener. For custom filters, open the <a href="https://www.tradingview.com/screener/" target="_blank" rel="noopener">full TradingView screener</a>, then add what you find to your watchlist.</p>
+<section class="view" id="v-screener" aria-labelledby="h-scr" hidden>
+  <div class="page-head row-head">
+    <div>
+      <p class="eyebrow">Find opportunities</p>
+      <h1 id="h-scr">Screener</h1>
+    </div>
+    <a class="btn" href="https://www.tradingview.com/screener/" target="_blank" rel="noopener">Full TradingView screener<svg class="ico"><use href="#i-external"/></svg></a>
   </div>
+  <div class="chips" id="scr-chips" role="tablist" aria-label="Screener type"></div>
+  <article class="card">
+    <div class="tv" id="tv-screener" style="height:720px"></div>
+  </article>
+  <p class="fine">Powered by TradingView's embeddable screener. For custom filters, open the <a href="https://www.tradingview.com/screener/" target="_blank" rel="noopener">full TradingView screener</a>, then add what you find to your watchlist.</p>
 </section>
 
 <!-- PLAYBOOKS -->
-<section class="view" id="v-playbooks" hidden>
-  <div class="band">
-    <h1>Trader playbooks</h1>
+<section class="view" id="v-playbooks" aria-labelledby="h-pb" hidden>
+  <div class="page-head">
+    <p class="eyebrow">Learn from the greats</p>
+    <h1 id="h-pb">Trader playbooks</h1>
     <p class="sub">How famous traders read signals, and a simple, rules-based version of each applied to your watchlist. These are teaching approximations, not the traders' actual systems.</p>
-    <div class="scroll"><table class="matrix" id="matrix"><thead></thead><tbody></tbody></table></div>
   </div>
-  <div class="band"><div class="books" id="books"></div></div>
+  <section class="section" aria-labelledby="h-matrix">
+    <article class="card flush">
+      <header class="card-head pad"><h2 id="h-matrix"><svg class="ico"><use href="#i-signals"/></svg>Calculated signals on your watchlist</h2><span class="kind calc">Calculated</span></header>
+      <div class="scroll"><table class="matrix" id="matrix" aria-labelledby="h-matrix"><thead></thead><tbody></tbody></table></div>
+    </article>
+  </section>
+  <section class="section" aria-labelledby="h-books">
+    <div class="section-head"><h2 id="h-books">The playbooks</h2><span class="kind edu">Educational</span></div>
+    <div class="books" id="books"></div>
+  </section>
 </section>
 
 <!-- SETTINGS -->
-<section class="view" id="v-setup" hidden>
-  <div class="band narrow">
-    <h1>Settings</h1>
-    <form id="set-form" class="stack-form">
-      <label for="td-key">Twelve Data API key (optional, free)</label>
-      <input id="td-key" type="password" autocomplete="off" placeholder="Paste your key">
-      <p class="fine">Crypto works without a key. A free key from <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">twelvedata.com</a> adds volume-based signals for stocks, ETFs, gold and silver (800 requests/day, 8 per minute). The key stays in this browser only and is never put in the code.</p>
-      <label for="acct">Account size for position sizing</label>
-      <input id="acct" type="number" min="100" step="100" inputmode="decimal">
-      <label for="risk">Risk per trade (% of account)</label>
-      <input id="risk" type="number" min="0.1" max="5" step="0.1" inputmode="decimal">
-      <button type="submit">Save settings</button>
-      <p class="ok" id="set-ok" role="status"></p>
-    </form>
-    <h2>Move your watchlist</h2>
-    <textarea id="wl-json" rows="6" spellcheck="false" aria-label="Watchlist as text"></textarea>
-    <div class="btns"><button id="wl-copy" type="button">Copy</button><button id="wl-import" type="button" class="ghost">Import pasted list</button><button id="wl-reset" type="button" class="ghost">Reset to defaults</button></div>
-    <p class="ok" id="wl-msg" role="status"></p>
-    <h2>Install on your phone</h2>
-    <p>Open this site in Safari (iPhone) or Chrome (Android), then choose <b>Share → Add to Home Screen</b> or <b>Install app</b>. It opens full screen like an app.</p>
+<section class="view" id="v-setup" aria-labelledby="h-set" hidden>
+  <div class="page-head">
+    <p class="eyebrow">Preferences</p>
+    <h1 id="h-set">Settings</h1>
+  </div>
+  <div class="settings">
+    <section class="card set" aria-labelledby="h-app">
+      <header class="card-head"><h2 id="h-app"><svg class="ico"><use href="#i-contrast"/></svg>Appearance</h2></header>
+      <fieldset class="seg" id="theme-pick">
+        <legend class="sr">Theme</legend>
+        <label><input type="radio" name="theme" value="dark"><span><svg class="ico"><use href="#i-moon"/></svg>Dark</span></label>
+        <label><input type="radio" name="theme" value="light"><span><svg class="ico"><use href="#i-sun"/></svg>Light</span></label>
+        <label><input type="radio" name="theme" value="system"><span><svg class="ico"><use href="#i-system"/></svg>System</span></label>
+      </fieldset>
+      <p class="fine">Dark is the default. System follows your device. Charts and widgets switch with the theme.</p>
+    </section>
+
+    <section class="card set" aria-labelledby="h-data">
+      <header class="card-head"><h2 id="h-data"><svg class="ico"><use href="#i-key"/></svg>Data sources</h2></header>
+      <form id="set-form" class="stack-form" novalidate>
+        <label for="td-key">Twelve Data API key (optional, free)</label>
+        <div class="input-row">
+          <input id="td-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" aria-describedby="key-state key-help">
+          <button class="btn" type="button" id="key-show" aria-pressed="false" aria-controls="td-key"><svg class="ico"><use href="#i-eye"/></svg><span>Show</span></button>
+        </div>
+        <p class="key-state" id="key-state"></p>
+        <p class="fine" id="key-help">Crypto works without a key. A free key from <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">twelvedata.com</a> adds volume-based signals for stocks, ETFs, gold and silver (800 requests/day, 8 per minute). The key stays in this browser only and is never put in the code.</p>
+        <div class="src-table scroll">
+          <table>
+            <thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">Key</th></tr></thead>
+            <tbody>
+              <tr><td>Prices, charts, news, calendar, screener</td><td>TradingView widgets</td><td>No</td></tr>
+              <tr><td>Crypto volume and signals</td><td>Binance public data</td><td>No</td></tr>
+              <tr><td>Stock, ETF, gold and silver volume and signals</td><td>Twelve Data free plan</td><td>Yours</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="form-foot">
+          <button class="btn primary" type="submit">Save settings</button>
+          <p class="ok" id="set-ok" role="status"></p>
+        </div>
+      </form>
+    </section>
+
+    <section class="card set" aria-labelledby="h-risk">
+      <header class="card-head"><h2 id="h-risk"><svg class="ico"><use href="#i-shield"/></svg>Risk management</h2></header>
+      <div class="two">
+        <div>
+          <label for="acct">Account size for position sizing</label>
+          <input id="acct" form="set-form" type="number" min="100" step="100" inputmode="decimal" aria-describedby="risk-preview">
+        </div>
+        <div>
+          <label for="risk">Risk per trade (% of account)</label>
+          <input id="risk" form="set-form" type="number" min="0.1" max="5" step="0.1" inputmode="decimal" aria-describedby="risk-preview">
+        </div>
+      </div>
+      <p class="fine" id="risk-preview"></p>
+      <div class="form-foot">
+        <button class="btn primary" type="submit" form="set-form">Save settings</button>
+        <p class="ok" id="risk-ok" role="status"></p>
+      </div>
+    </section>
+
+    <section class="card set" aria-labelledby="h-move">
+      <header class="card-head"><h2 id="h-move"><svg class="ico"><use href="#i-list"/></svg>Move your watchlist</h2></header>
+      <textarea id="wl-json" rows="6" spellcheck="false" aria-label="Watchlist as text"></textarea>
+      <div class="btns">
+        <button class="btn primary" id="wl-copy" type="button"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
+        <button class="btn" id="wl-import" type="button"><svg class="ico"><use href="#i-import"/></svg>Import pasted list</button>
+        <button class="btn danger" id="wl-reset" type="button"><svg class="ico"><use href="#i-refresh"/></svg>Reset to defaults</button>
+      </div>
+      <p class="ok" id="wl-msg" role="status"></p>
+    </section>
+
+    <section class="card set" aria-labelledby="h-inst">
+      <header class="card-head"><h2 id="h-inst"><svg class="ico"><use href="#i-phone"/></svg>Install on your phone</h2></header>
+      <p>Open this site in Safari (iPhone) or Chrome (Android), then choose <b>Share → Add to Home Screen</b> or <b>Install app</b>. It opens full screen like an app.</p>
+      <dl class="facts" id="app-info"></dl>
+    </section>
   </div>
 </section>
 </main>
@@ -192,11 +402,12 @@
 </footer>
 
 <nav class="bottom" id="bottom" aria-label="Sections">
-  <a href="#overview" data-tab="overview"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg>Overview</a>
-  <a href="#watchlist" data-tab="watchlist"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>Watch</a>
-  <a href="#signals" data-tab="signals"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Signals</a>
-  <a href="#news" data-tab="news"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5"/></svg>News</a>
-  <a href="#playbooks" data-tab="playbooks"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg>Playbooks</a>
+  <a href="#overview" data-tab="overview"><svg class="ico"><use href="#i-overview"/></svg>Overview</a>
+  <a href="#watchlist" data-tab="watchlist"><svg class="ico"><use href="#i-watchlist"/></svg>Watchlist</a>
+  <a href="#signals" data-tab="signals"><svg class="ico"><use href="#i-signals"/></svg>Signals</a>
+  <a href="#news" data-tab="news"><svg class="ico"><use href="#i-news"/></svg>News</a>
+  <a href="#screener" data-tab="screener"><svg class="ico"><use href="#i-screener"/></svg>Screener</a>
+  <a href="#playbooks" data-tab="playbooks"><svg class="ico"><use href="#i-playbooks"/></svg>Playbooks</a>
 </nav>
 
 <script src="js/indicators.js"></script>
