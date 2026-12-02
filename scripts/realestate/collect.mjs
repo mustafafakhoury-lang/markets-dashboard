@@ -174,11 +174,20 @@ for (const cfg of config.providers) {
         u.calls += got.calls; u.records += got.items.length; u.cost_usd = +(u.cost_usd + spend).toFixed(4);
         usage.runs.push({ at: NOW, provider: cfg.id, records: got.items.length, calls: got.calls, cost_usd: +spend.toFixed(4) });
         let ok = 0;
+        // Diagnostics for the (public) Actions log: field names and listing fields only, never seller or contact data.
+        if (got.items.length) {
+          const keys = {};
+          for (const it of got.items) for (const k of Object.keys(it)) keys[k] = (keys[k] || 0) + 1;
+          console.log(`  fields seen: ${Object.entries(keys).map(([k, n]) => `${k}(${n})`).join(', ')}`);
+          const safe = ['channel', 'price', 'priceAmount', 'currency', 'size', 'sizeUnit', 'numBedrooms', 'rentalPeriod', 'propertyType', 'category', 'subcategory', 'neighborhood', 'city', 'address', 'geo', 'furnished', 'postStatus', 'status', 'url'];
+          for (const it of got.items.slice(0, 3)) console.log('  sample: ' + JSON.stringify(Object.fromEntries(safe.filter(k => k in it).map(k => [k, it[k]]))).slice(0, 600));
+        }
         for (const raw of got.items) {
           const l = R.normalize(cfg.id, raw, { usdLbp, collectedAt: DAY });
           if (l.reject) { rejects[l.reject] = (rejects[l.reject] || 0) + 1; continue; }
           fresh.push(l); ok++;
         }
+        console.log(`  rejected: ${JSON.stringify(rejects)}`);
         s.last_collection = NOW; s.records_last = got.items.length; s.valid_last = ok;
         if (got.warn) s.errors.push(got.warn);
         anyCollected = anyCollected || got.items.length > 0;
