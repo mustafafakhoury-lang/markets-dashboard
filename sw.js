@@ -1,5 +1,5 @@
 // App-shell cache so the app opens fast and installs on phones. Market data is never cached here.
-const CACHE = 'markets-pulse-v2';
+const CACHE = 'markets-pulse-v3';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {

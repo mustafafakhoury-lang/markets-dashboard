@@ -51,7 +51,7 @@ function tv(el, name, cfg) {
 }
 
 // ---------------------------------------------------------------- router
-const VIEWS = ['overview', 'watchlist', 'macro', 'news', 'screener', 'playbooks', 'setup'];
+const VIEWS = ['overview', 'watchlist', 'signals', 'news', 'screener', 'playbooks', 'setup'];
 const inited = new Set();
 const INIT = {};
 function route() {
@@ -296,7 +296,7 @@ INIT.watchlist = () => {
   renderWl(); drawQuotes();
 };
 
-// ---------------------------------------------------------------- Fed & China
+// ---------------------------------------------------------------- Signals (Fed & China)
 const FOMC = [
   ['2026-12-09', 'Dec 8–9, 2026', 'with projections'], ['2027-01-27', 'Jan 26–27, 2027', ''], ['2027-03-17', 'Mar 16–17, 2027', ''],
   ['2027-04-28', 'Apr 27–28, 2027', ''], ['2027-06-09', 'Jun 8–9, 2027', ''], ['2027-07-28', 'Jul 27–28, 2027', ''],
@@ -318,7 +318,7 @@ const READ_CN = [
   ['Gold and China', 'The PBoC and Chinese households have been large gold buyers. Reports of central-bank gold purchases are bullish for gold.'],
   ['China data calendar', 'PMIs (start of month), trade balance, CPI/PPI and credit data move Asian markets, metals and the yuan. All appear in the calendar below.'],
 ];
-INIT.macro = () => {
+INIT.signals = () => {
   const now = Date.now();
   const next = FOMC.find(f => Date.parse(f[0] + 'T18:00:00Z') > now);
   $('#fomc').innerHTML = next
@@ -388,7 +388,7 @@ const BOOKS = [
   { n: 'Stanley Druckenmiller', s: 'Global macro', k: null,
     p: 'Makes large, concentrated bets when liquidity, central banks and the economy line up. "Earnings don\'t move the overall market; it\'s the Federal Reserve."',
     b: ['Follow central-bank liquidity, not headlines', 'Look 18 months ahead', 'Bet big when conviction is high, cut fast when wrong', 'Watch dollar, yields and credit'],
-    r: 'Use the <a href="#macro">Fed &amp; China</a> tab: Fed balance sheet, 2-year yield, dollar index and the FOMC calendar.' },
+    r: 'Use the <a href="#signals">Signals</a> tab: Fed balance sheet, 2-year yield, dollar index and the FOMC calendar.' },
   { n: 'Jim Simons', s: 'Quantitative', k: 'simons',
     p: 'Renaissance Technologies finds small statistical edges across huge datasets and trades them thousands of times. No stories, only data.',
     b: ['Many small, uncorrelated bets', 'Mean reversion and short-term patterns', 'Strict, automated risk limits', 'The real models are secret'],

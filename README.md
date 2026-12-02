@@ -4,7 +4,7 @@ A free, installable web app for following stocks, gold, silver and crypto:
 
 - **Overview**: live ticker tape and prices, plus three **buy/sell pressure meters** (crypto, US stocks, gold & silver) computed from traded volume, and TradingView's indicator gauge.
 - **Watchlist**: add any TradingView symbol (`NASDAQ:TSLA`, `OANDA:XAUUSD`, `BINANCE:SOLUSDT` …). Saved in your browser; copy it between devices from Settings.
-- **Fed & China**: next FOMC date, US yields, dollar, VIX, Fed balance sheet, Shanghai/Hang Seng, yuan, China 10Y, copper, and a US + China economic calendar, with notes on how to read each.
+- **Signals**: Fed and China market signals: next FOMC date, US yields, dollar, VIX, Fed balance sheet, Shanghai, Shenzhen, Hang Seng, yuan, copper, gold, and a US + China economic calendar, with notes on how to read each.
 - **News**: TradingView news feed by market or by watchlist asset.
 - **Screener**: TradingView stock, crypto and forex screeners and heatmaps.
 - **Playbooks**: how Minervini, Darvas, Livermore, Tudor Jones, Seykota, Druckenmiller, Simons, Buffett/Lynch and Burry/Tepper read the market, with simplified versions of their rules applied to your watchlist.
