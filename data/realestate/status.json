@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-02T18:40:51.815Z",
+ "generated": "2026-12-02T18:45:49.018Z",
  "category": "Real Estate – Lebanon",
  "collection": {
   "frequency": "weekly",
   "due_now": true,
-  "last_attempt_collect": "2026-12-02T18:40:51.815Z",
-  "last_success_collect": "2026-12-02T18:40:51.815Z",
+  "last_attempt_collect": "2026-12-02T18:45:49.018Z",
+  "last_success_collect": "2026-12-02T18:45:49.018Z",
   "stale": false,
   "stale_after_days": 10,
   "budget": {
@@ -16,13 +16,15 @@
   },
   "max_records_per_collection": 600,
   "last_rejects": {
+   "room or hotel suite, not a home": 8,
+   "commercial": 4,
    "rent out of range": 1,
-   "commercial": 1
+   "daily rental": 1
   }
  },
  "totals": {
-  "unique_listings": 28,
-  "mapped_listings": 28,
+  "unique_listings": 29,
+  "mapped_listings": 29,
   "locations": 6,
   "period": {
    "from": "2026-11-03",
@@ -47,9 +49,9 @@
     "verified": "2026-12-02 via api.apify.com/v2/acts (FREE/BRONZE tier; cheaper on higher Apify plans)"
    },
    "rate_limits": "Apify API: 250 requests/s per resource; the actor itself waits 800 ms between OpenSooq requests",
-   "authorization_note": "Collects public OpenSooq listings through a third-party scraper. OpenSooq's Terms of Use restrict scraping and data mining, and OpenSooq publishes no official API. Set data_use_authorized to true only once you are satisfied the use is permitted.",
-   "status": "Connected",
-   "enabled": true,
+   "authorization_note": "Authorized 2026-12-02, now off: OpenSooq Lebanon has only about 43 rental listings, which API.SH returns in 2 free calls, while this actor on the Apify Free plan is limited to 10 runs in total. Turn it back on for fuller details (sizes from detail pages).",
+   "status": "Disconnected",
+   "enabled": false,
    "data_use_authorized": true,
    "secret_present": true,
    "last_test": "2026-12-02T18:40:51.815Z",
@@ -64,7 +66,6 @@
     "platform_limit_usd": 5
    },
    "errors": [],
-   "valid_last": 28,
    "usage": {
     "month": "2026-12",
     "calls": 12,
@@ -131,23 +132,28 @@
     "verified": "2026-12-02 on api.sh/opensooq-api: 1 credit per call, 30 listings per search page, 1,000 free credits a month, pay-as-you-go $2 per 1,000 credits"
    },
    "rate_limits": "No rate limit on the key (per API.SH)",
-   "authorization_note": "API.SH turns public OpenSooq pages into JSON; OpenSooq itself publishes no open API and its Terms of Use restrict scraping.",
-   "status": "Awaiting API Key",
+   "authorization_note": "Authorized 2026-12-02. Same OpenSooq listings as the Apify actor; Lebanon prices come back as lira at 15,002.5 per dollar and are converted.",
+   "status": "Connected",
    "enabled": true,
-   "data_use_authorized": false,
-   "secret_present": false,
-   "last_test": null,
-   "last_test_result": null,
-   "last_success": null,
-   "last_collection": null,
-   "records_last": null,
-   "records_unique_total": 0,
-   "account": null,
+   "data_use_authorized": true,
+   "secret_present": true,
+   "last_test": "2026-12-02T18:45:49.018Z",
+   "last_test_result": "ok",
+   "last_success": "2026-12-02T18:45:49.018Z",
+   "last_collection": "2026-12-02T18:45:49.018Z",
+   "records_last": 42,
+   "records_unique_total": 28,
+   "account": {
+    "plan": null,
+    "platform_usage_usd": null,
+    "platform_limit_usd": null
+   },
    "errors": [],
+   "valid_last": 28,
    "usage": {
     "month": "2026-12",
-    "calls": 0,
-    "records": 0,
+    "calls": 3,
+    "records": 42,
     "cost_usd": 0
    }
   },

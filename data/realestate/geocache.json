@@ -312,5 +312,15 @@
   "neighborhood": null,
   "query": "Sidon",
   "matched": "exact"
+ },
+ "blat|jbeil": {
+  "lat": 34.1116569,
+  "lon": 35.674955,
+  "governorate": "Keserwan-Jbeil",
+  "district": "Jbeil",
+  "city": "Blat",
+  "neighborhood": null,
+  "query": "Blat, Jbeil",
+  "matched": "exact"
  }
 }

@@ -1,8 +1,9 @@
 {
  "date": "2026-12-02",
- "unique_listings": 28,
+ "unique_listings": 29,
  "providers": [
-  "apify-opensooq-re"
+  "apify-opensooq-re",
+  "apish-opensooq"
  ],
  "levels": {
   "governorate": [

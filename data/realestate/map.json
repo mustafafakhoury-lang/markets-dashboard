@@ -1,15 +1,19 @@
 {
  "schema": 1,
- "generated": "2026-12-02T18:40:51.815Z",
+ "generated": "2026-12-02T18:45:49.018Z",
  "kind": "advertised asking rents (not signed leases)",
  "providers": [
   {
    "id": "apify-opensooq-re",
    "name": "Apify · OpenSooq Real Estate (lentic_clockss)"
+  },
+  {
+   "id": "apish-opensooq",
+   "name": "API.SH · OpenSooq API"
   }
  ],
- "unique_listings": 28,
- "mapped_listings": 28,
+ "unique_listings": 29,
+ "mapped_listings": 29,
  "period": {
   "from": "2026-11-03",
   "to": "2026-12-02"
@@ -29,7 +33,8 @@
     "lat": 33.89097,
     "lon": 35.4876,
     "providers": [
-     0
+     0,
+     1
     ],
     "updated": "2026-12-02",
     "rows": [
@@ -125,7 +130,8 @@
     "lat": 33.88041,
     "lon": 35.54664,
     "providers": [
-     0
+     0,
+     1
     ],
     "updated": "2026-12-02",
     "rows": [
@@ -216,7 +222,8 @@
     "lat": 33.88727,
     "lon": 35.60782,
     "providers": [
-     0
+     0,
+     1
     ],
     "updated": "2026-12-02",
     "rows": [
@@ -279,7 +286,8 @@
     "lat": 33.88993,
     "lon": 35.4876,
     "providers": [
-     0
+     0,
+     1
     ],
     "updated": "2026-12-02",
     "rows": [
@@ -368,7 +376,8 @@
     "lat": 33.88727,
     "lon": 35.60782,
     "providers": [
-     0
+     0,
+     1
     ],
     "updated": "2026-12-02",
     "rows": [
@@ -431,7 +440,8 @@
     "lat": 33.88041,
     "lon": 35.54664,
     "providers": [
-     0
+     0,
+     1
     ],
     "updated": "2026-12-02",
     "rows": [
@@ -493,7 +503,8 @@
   "Hamra, Beirut",
   "Baabdat, Matn",
   "Achrafieh, Beirut",
-  "Sidon"
+  "Sidon",
+  "Blat, Jbeil"
  ],
  "pins": [
   [
@@ -508,7 +519,7 @@
    0,
    "https://lb.opensooq.com/en/search/290901352",
    "2026-12-02",
-   0
+   1
   ],
   [
    34.43736,
@@ -522,7 +533,7 @@
    1,
    "https://lb.opensooq.com/en/search/290826912",
    "2026-11-30",
-   0
+   1
   ],
   [
    33.80307,
@@ -536,7 +547,7 @@
    2,
    "https://lb.opensooq.com/en/search/290737458",
    "2026-11-28",
-   0
+   1
   ],
   [
    34.148,
@@ -550,7 +561,7 @@
    3,
    "https://lb.opensooq.com/en/search/290671726",
    "2026-11-27",
-   0
+   1
   ],
   [
    33.81473,
@@ -578,7 +589,7 @@
    5,
    "https://lb.opensooq.com/en/search/290646608",
    "2026-11-26",
-   0
+   1
   ],
   [
    33.89357,
@@ -592,7 +603,7 @@
    6,
    "https://lb.opensooq.com/en/search/290643620",
    "2026-11-26",
-   0
+   1
   ],
   [
    33.88923,
@@ -606,7 +617,7 @@
    7,
    "https://lb.opensooq.com/en/search/290628294",
    "2026-11-26",
-   0
+   1
   ],
   [
    33.93188,
@@ -620,7 +631,7 @@
    8,
    "https://lb.opensooq.com/en/search/290574208",
    "2026-11-24",
-   0
+   1
   ],
   [
    33.88923,
@@ -634,7 +645,7 @@
    9,
    "https://lb.opensooq.com/en/search/290520306",
    "2026-11-24",
-   0
+   1
   ],
   [
    33.89452,
@@ -648,7 +659,7 @@
    10,
    "https://lb.opensooq.com/en/search/290460816",
    "2026-11-23",
-   0
+   1
   ],
   [
    33.89452,
@@ -662,7 +673,7 @@
    10,
    "https://lb.opensooq.com/en/search/290498138",
    "2026-11-23",
-   0
+   1
   ],
   [
    33.88993,
@@ -676,7 +687,7 @@
    0,
    "https://lb.opensooq.com/en/search/290477864",
    "2026-11-22",
-   0
+   1
   ],
   [
    33.90972,
@@ -690,7 +701,7 @@
    11,
    "https://lb.opensooq.com/en/search/290470916",
    "2026-11-22",
-   0
+   1
   ],
   [
    33.76112,
@@ -704,7 +715,7 @@
    12,
    "https://lb.opensooq.com/en/search/290289390",
    "2026-11-18",
-   0
+   1
   ],
   [
    34.32468,
@@ -718,7 +729,7 @@
    13,
    "https://lb.opensooq.com/en/search/290168356",
    "2026-11-16",
-   0
+   1
   ],
   [
    33.89202,
@@ -732,7 +743,7 @@
    14,
    "https://lb.opensooq.com/en/search/290168298",
    "2026-11-16",
-   0
+   1
   ],
   [
    33.89674,
@@ -746,7 +757,7 @@
    15,
    "https://lb.opensooq.com/en/search/290150422",
    "2026-11-16",
-   0
+   1
   ],
   [
    33.88727,
@@ -760,7 +771,7 @@
    16,
    "https://lb.opensooq.com/en/search/290104570",
    "2026-11-15",
-   0
+   1
   ],
   [
    33.88041,
@@ -774,7 +785,7 @@
    5,
    "https://lb.opensooq.com/en/search/290063924",
    "2026-11-14",
-   0
+   1
   ],
   [
    33.88041,
@@ -788,7 +799,7 @@
    5,
    "https://lb.opensooq.com/en/search/290063876",
    "2026-11-14",
-   0
+   1
   ],
   [
    33.89674,
@@ -802,7 +813,7 @@
    15,
    "https://lb.opensooq.com/en/search/290011886",
    "2026-11-13",
-   0
+   1
   ],
   [
    33.88421,
@@ -816,7 +827,7 @@
    17,
    "https://lb.opensooq.com/en/search/290005710",
    "2026-11-13",
-   0
+   1
   ],
   [
    33.56423,
@@ -830,7 +841,7 @@
    18,
    "https://lb.opensooq.com/en/search/289862170",
    "2026-11-09",
-   0
+   1
   ],
   [
    33.56423,
@@ -844,7 +855,7 @@
    18,
    "https://lb.opensooq.com/en/search/289861556",
    "2026-11-09",
-   0
+   1
   ],
   [
    33.88421,
@@ -858,7 +869,7 @@
    17,
    "https://lb.opensooq.com/en/search/289691678",
    "2026-11-06",
-   0
+   1
   ],
   [
    33.81473,
@@ -872,7 +883,7 @@
    4,
    "https://lb.opensooq.com/en/search/289657022",
    "2026-11-05",
-   0
+   1
   ],
   [
    33.93188,
@@ -886,7 +897,21 @@
    8,
    "https://lb.opensooq.com/en/search/289569334",
    "2026-11-03",
-   0
+   1
+  ],
+  [
+   34.11166,
+   35.67495,
+   250,
+   40,
+   0,
+   1,
+   2,
+   1,
+   19,
+   "https://lb.opensooq.com/en/search/289818760",
+   "2026-12-02",
+   1
   ]
  ]
 }
