@@ -1,1 +1,126 @@
-{}
+{
+ "aicha bakkar|aicha bakkar": {
+  "lat": 33.8899302,
+  "lon": 35.4876007,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Sanayeh",
+  "neighborhood": "Aicha Bakkar",
+  "query": "Aicha Bakkar",
+  "matched": "city"
+ },
+ "dam and farez|dam and farez": null,
+ "aamchit|aamchit": {
+  "lat": 34.1421297,
+  "lon": 35.6465525,
+  "governorate": "Keserwan-Jbeil",
+  "district": "Jbeil",
+  "city": "Aamchit",
+  "neighborhood": null,
+  "query": "Aamchit, Aamchit",
+  "matched": "exact"
+ },
+ "kfarshima|kfarshima": {
+  "lat": 33.8136952,
+  "lon": 35.5355398,
+  "governorate": "Mount Lebanon",
+  "district": "Baabda",
+  "city": "Kfarshima",
+  "neighborhood": null,
+  "query": "Kfarshima, Kfarshima",
+  "matched": "exact"
+ },
+ "dekwaneh|dekwaneh": {
+  "lat": 33.8775524,
+  "lon": 35.5493864,
+  "governorate": "Mount Lebanon",
+  "district": "Matn",
+  "city": "Dekwaneh",
+  "neighborhood": null,
+  "query": "Dekwaneh, Dekwaneh",
+  "matched": "exact"
+ },
+ "ras beirut|ras beirut": {
+  "lat": 33.8995086,
+  "lon": 35.4743867,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Ras Beirut",
+  "neighborhood": "Ras Beirut",
+  "query": "Ras Beirut, Ras Beirut",
+  "matched": "exact"
+ },
+ "kraytem|kraytem": null,
+ "aoukar|aoukar": {
+  "lat": 33.9335725,
+  "lon": 35.5993476,
+  "governorate": "Mount Lebanon",
+  "district": "Matn",
+  "city": "Beirut",
+  "neighborhood": null,
+  "query": "Aoukar, Aoukar",
+  "matched": "exact"
+ },
+ "other|other": null,
+ "manara|manara": {
+  "lat": 33.8939371,
+  "lon": 35.4717101,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Beirut",
+  "neighborhood": "Manara",
+  "query": "Manara, Manara",
+  "matched": "exact"
+ },
+ "jdaide|jdaide": null,
+ "chekka|chekka": {
+  "lat": 34.3308738,
+  "lon": 35.7350815,
+  "governorate": "North",
+  "district": "Batroun",
+  "city": "Chekka",
+  "neighborhood": null,
+  "query": "Chekka, Chekka",
+  "matched": "exact"
+ },
+ "maameltein|maameltein": {
+  "lat": 34.0089691,
+  "lon": 35.6455516,
+  "governorate": "Keserwan-Jbeil",
+  "district": "Keserwan",
+  "city": "Maameltein",
+  "neighborhood": null,
+  "query": "Maameltein",
+  "matched": "city"
+ },
+ "hamra|hamra": {
+  "lat": 33.8954753,
+  "lon": 35.4820202,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Beirut",
+  "neighborhood": "El Hamra",
+  "query": "Hamra, Hamra",
+  "matched": "exact"
+ },
+ "baabdat|baabdat": {
+  "lat": 33.8872681,
+  "lon": 35.6675434,
+  "governorate": "Mount Lebanon",
+  "district": "Matn",
+  "city": "Baabdat",
+  "neighborhood": null,
+  "query": "Baabdat, Baabdat",
+  "matched": "exact"
+ },
+ "achrafieh|achrafieh": {
+  "lat": 33.8858604,
+  "lon": 35.519361,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Achrafieh",
+  "neighborhood": null,
+  "query": "Achrafieh, Achrafieh",
+  "matched": "exact"
+ }
+}
