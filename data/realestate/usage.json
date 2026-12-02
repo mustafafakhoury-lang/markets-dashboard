@@ -1,7 +1,21 @@
 {
  "month": "2026-12",
  "budget_usd": 20,
- "spent_usd": 0,
- "providers": {},
- "runs": []
+ "spent_usd": 0.005,
+ "providers": {
+  "apify-opensooq-re": {
+   "calls": 3,
+   "records": 32,
+   "cost_usd": 0.005
+  }
+ },
+ "runs": [
+  {
+   "at": "2026-12-02T18:26:07.520Z",
+   "provider": "apify-opensooq-re",
+   "records": 32,
+   "calls": 3,
+   "cost_usd": 0.005
+  }
+ ]
 }
