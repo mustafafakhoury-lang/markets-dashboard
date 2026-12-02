@@ -85,6 +85,10 @@ const adapters = {
       while (['READY', 'RUNNING'].includes(run.status) && Date.now() - t0 < 35 * 60e3) {
         run = (await http(`${APIFY}/actor-runs/${run.id}?waitForFinish=60`, { headers: H })).data;
       }
+      try { // the actor's own summary (row counts, stop reason); no listing or contact data
+        const sum = await http(`${APIFY}/key-value-stores/${run.defaultKeyValueStoreId}/records/RUN_SUMMARY`, { headers: H }, 1);
+        if (sum && typeof sum === 'object') { const { nextCursor, ...rest } = sum; console.log('  run summary: ' + JSON.stringify(rest).slice(0, 800)); }
+      } catch { /* not every actor writes one */ }
       const items = [];
       for (let offset = 0; ; offset += 500) {
         const page = await http(`${APIFY}/datasets/${run.defaultDatasetId}/items?clean=true&format=json&offset=${offset}&limit=500`, { headers: H });
@@ -227,6 +231,7 @@ if (fresh.length) {
       l.governorate = g.governorate; l.district = g.district;
       l.city = l.city || g.city;
       if (l.lat == null) { l.lat = g.lat; l.lon = g.lon; l.geo_precision = g.matched === 'exact' && l.neighborhood ? 'neighborhood' : 'city'; }
+      else l.geo_precision = 'exact';
       if (g.matched === 'city') l.neighborhood_unmatched = true;
     }
   }

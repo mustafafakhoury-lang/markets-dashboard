@@ -162,7 +162,10 @@ export const LIMITS = { rentMin: 50, rentMax: 25000, sqmMin: 15, sqmMax: 3000, p
 
 export function toMonthlyUsd(price, currency, period, usdLbp) {
   if (!(price > 0)) return { usd: null, why: 'no price' };
-  const cur = lower(currency).replace(/[^a-z$]/g, '') || 'usd';
+  let cur = lower(currency).replace(/[^a-z$]/g, '') || 'usd';
+  // Lebanese listings are priced in dollars, but scrapers often label them LBP (OpenSooq's country currency).
+  // No real monthly rent is below 100,000 LBP (about $1), so a small "LBP" amount is a dollar amount.
+  if ((cur === 'lbp' || cur === 'll' || cur === 'lp') && price < 100000) cur = 'usd';
   let usd;
   if (cur === 'usd' || cur === '$') usd = price;
   else if (cur === 'lbp' || cur === 'll' || cur === 'lp') { if (!(usdLbp > 0)) return { usd: null, why: 'no LBP rate' }; usd = price / usdLbp; }
@@ -323,6 +326,15 @@ export function buildMap(listings, { providers, generatedAt, minObs = 3 }) {
     })).sort((a, b) => b.rows.length - a.rows.length);
   }
   const dates = listings.map(l => l.listing_date || l.first_seen).filter(Boolean).sort();
+  // One row per listing for the price-pin map. Positions are the listing's own coordinates when the source gives
+  // them (exact) or its neighbourhood / town centre (approximate; the page spreads those pins slightly).
+  const places = [];
+  const placeIdx = s => { const k = s || ''; let i = places.indexOf(k); if (i < 0) { places.push(k); i = places.length - 1; } return i; };
+  const pins = listings.filter(l => l.lat != null && l.lon != null && l.status === 'active').map(l => [
+    +l.lat.toFixed(5), +l.lon.toFixed(5), Math.round(l.rent_usd), l.sqm || 0, l.bedrooms ?? -1, TYPE_CODE[l.type] ?? 0, FURN_CODE[l.furnishing] ?? -1,
+    l.geo_precision === 'exact' ? 0 : l.geo_precision === 'neighborhood' ? 1 : 2,
+    placeIdx([l.neighborhood, l.city].filter(Boolean).join(', ')), l.url || '', l.listing_date || l.first_seen || '', prov.indexOf(l.provider),
+  ]);
   return {
     schema: SCHEMA_VERSION, generated: generatedAt, kind: 'advertised asking rents (not signed leases)',
     providers: prov.map(id => ({ id, name: (providers.find(p => p.id === id) || {}).name || id })),
@@ -330,6 +342,8 @@ export function buildMap(listings, { providers, generatedAt, minObs = 3 }) {
     period: dates.length ? { from: dates[0], to: dates[dates.length - 1] } : null,
     columns: ['rent_usd', 'sqm (0 = unknown)', 'bedrooms (-1 = unknown)', 'type (0 apartment, 1 house)', 'furnishing (-1 unknown, 0 no, 1 semi, 2 yes)'],
     levels: out,
+    pin_columns: ['lat', 'lon', 'rent_usd', 'sqm', 'bedrooms', 'type', 'furnishing', 'precision (0 exact, 1 neighbourhood, 2 town)', 'place', 'url', 'listed', 'provider'],
+    places, pins,
   };
 }
 

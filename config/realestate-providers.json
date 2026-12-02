@@ -21,7 +21,7 @@
    "endpoint": "POST https://api.apify.com/v2/acts/lentic_clockss~opensooq-real-estate-scraper/runs",
    "adapter": "apify",
    "actor": "lentic_clockss~opensooq-real-estate-scraper",
-   "input": { "market": "LB", "channel": "RENT", "propertyTypes": ["apartment", "villa", "townhouse"], "postStatus": "active", "scrapeDetails": true, "locale": "en", "maxPages": 20, "maxConcurrency": 2, "requestDelayMillis": 800 },
+   "input": { "market": "LB", "channel": "RENT", "propertyTypes": ["apartment", "villa"], "postStatus": "active", "scrapeDetails": true, "locale": "en", "maxPages": 20, "maxConcurrency": 2, "requestDelayMillis": 800 },
    "limit_fields": ["maxItems", "maxResults"],
    "auth": "Bearer token (Authorization: Bearer APIFY_API_TOKEN)",
    "secret": "APIFY_API_TOKEN",
@@ -30,6 +30,7 @@
    "pricing": { "model": "pay per event", "start_usd": 0.005, "per_record_usd": 0.003, "verified": "2026-12-02 via api.apify.com/v2/acts (FREE/BRONZE tier; cheaper on higher Apify plans)" },
    "rate_limits": "Apify API: 250 requests/s per resource; the actor itself waits 800 ms between OpenSooq requests",
    "priority": 1,
+   "max_records": 200,
    "enabled": true,
    "data_use_authorized": true,
    "authorization_note": "Collects public OpenSooq listings through a third-party scraper. OpenSooq's Terms of Use restrict scraping and data mining, and OpenSooq publishes no official API. Set data_use_authorized to true only once you are satisfied the use is permitted."

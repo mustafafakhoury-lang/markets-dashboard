@@ -1123,111 +1123,84 @@ function loadLeaflet() {
     document.head.appendChild(s);
   });
 }
-// Rows come from data/realestate/map.json, built by the real estate collector (scripts/realestate/collect.mjs) from
-// the providers in config/realestate-providers.json. Filters only recompute in the browser: no API call per change.
-const RENT_COLORS = ['#BFDBFE', '#60A5FA', '#3B82F6', '#1D4ED8', '#1E3A8A'];
-const LEVELS = [['governorate', 'governorates', 0], ['district', 'districts', 9], ['city', 'cities and towns', 11], ['neighborhood', 'neighbourhoods', 13]];
-let RE = null; // scripts/realestate/lib.mjs, shared with the collector
-function rentLevel() {
-  const z = lb.map ? lb.map.getZoom() : 8, lv = (lb.re && lb.re.levels) || {};
-  const want = LEVELS.filter(l => z >= l[2]).pop();
-  // fall back to the nearest coarser level that has data
-  for (let i = LEVELS.indexOf(want); i >= 0; i--) if ((lv[LEVELS[i][0]] || []).length) return LEVELS[i];
-  return want;
-}
-function rentRows() {
-  const type = $('#lb-r-type').value, bed = $('#lb-r-bed').value, size = +$('#lb-r-sqm').value || 0;
-  const C = (lb.reStatus && lb.reStatus.config) || {}, level = rentLevel();
-  const opts = { tolerance: C.comparable_size_tolerance ?? 0.2, minComparable: C.min_comparable_listings ?? 5, minObs: C.min_observations_per_location ?? 3 };
-  const groups = ((lb.re && lb.re.levels) || {})[level[0]] || [];
-  const out = [];
-  for (const g of groups) {
-    const rows = g.rows.filter(r => (type === '' || r[3] === +type) && (bed === '' || (bed === '4' ? r[2] >= 4 : r[2] === +bed))).map(r => ({ rent: r[0], sqm: r[1] || null }));
-    const e = RE.estimate(rows, size, opts);
-    if (e.value == null) continue; // not enough actual observations: no marker
-    out.push(Object.assign({ name: g.name, parent: g.parent, lat: g.lat, lon: g.lon, updated: g.updated, providers: g.providers.map(i => (lb.re.providers[i] || {}).name || '?') }, e));
-  }
-  return { level, size, rows: out.sort((a, b) => b.value - a.value) };
-}
-function drawRents() {
-  if (!RE) return;
-  const { level, size, rows } = rentRows(), r = lbRate(), msg = $('#lb-map-msg');
-  const qs = rows.map(x => x.value).sort((a, b) => a - b);
-  const cut = [0.2, 0.4, 0.6, 0.8].map(p => qs[Math.floor(p * qs.length)]);
-  const bin = v => cut.filter(c => v > c).length;
-  const showNames = lb.map && (lb.map.getZoom() >= 10 || rows.length <= 12);
-  if (lb.layer) lb.layer.clearLayers();
-  if (lb.map && window.L) for (const x of rows) {
-    const icon = window.L.divIcon({ className: 'rent-pin-wrap', iconSize: null,
-      html: `<div class="rent-pin c${bin(x.value)}${x.confidence === 'Low' ? ' low' : ''}"><b>${usd0(x.value)}</b>${showNames ? `<span>${esc(x.name)}</span>` : ''}</div>` });
-    window.L.marker([x.lat, x.lon], { icon, keyboard: true, title: `${x.name}: ${usd0(x.value)} a month` })
-      .bindPopup(`<div class="rent-pop"><b>${esc(x.name)}</b>${x.parent ? `<span>${esc(x.parent)}</span>` : ''}
-        <dl><dt>${size ? `Estimated rent, ${size} m²` : 'Median asking rent'}</dt><dd><b>${usd0(x.value)}</b>/month${r ? ` · ${lbpFmt(x.value * r)}` : ''}</dd>
-        <dt>Average asking rent</dt><dd>${usd0(x.avg)}</dd><dt>Median asking rent</dt><dd>${usd0(x.median)}</dd>
-        <dt>Median rent per m²</dt><dd>${x.medianPerSqm ? usd2(x.medianPerSqm) : 'n/a (no sizes)'}</dd>
-        <dt>Typical range</dt><dd>${usd0(x.p25)} – ${usd0(x.p75)} (middle half)</dd>
-        <dt>Listings</dt><dd>${x.n}${size ? ` · ${x.comparable || 0} of similar size` : ''}</dd>
-        <dt>Method</dt><dd>${esc(x.method)}</dd><dt>Data providers</dt><dd>${esc(x.providers.join(', '))}</dd>
-        <dt>Last updated</dt><dd>${x.updated ? esc(longDay(x.updated)) : '–'}</dd><dt>Data confidence</dt><dd>${x.confidence}</dd></dl>
-        <small>Advertised asking rents, not signed leases.</small></div>`, { minWidth: 270, maxWidth: 320 })
-      .addTo(lb.layer);
-  }
-  const total = lb.re ? lb.re.unique_listings : 0;
-  msg.hidden = rows.length > 0;
-  msg.innerHTML = !total ? '<b>No rental listings collected yet</b>The map fills in after the first authorized collection. See Data sources below for what each provider still needs.'
-    : `<b>No ${level[1]} with enough listings</b>Each marker needs at least ${(lb.reStatus && lb.reStatus.config || {}).min_observations_per_location ?? 3} real listings${size ? ' with a size' : ''}. Try a wider filter or zoom out.`;
-  $('#lb-rent-level').textContent = rows.length ? `Showing ${rows.length} ${level[1]}${level[0] !== 'neighborhood' ? ' · zoom in for more detail' : ''}` : '';
-  // legend: only the colour steps that actually hold a marker, labelled with the real min–max inside each
-  const steps = RENT_COLORS.map((c, i) => { const v = rows.filter(x => bin(x.value) === i).map(x => x.value); return v.length ? `<span class="lb-sw"><i style="background:${c}"></i>${v.length === 1 || Math.round(Math.min(...v)) === Math.round(Math.max(...v)) ? usd0(v[0]) : `${usd0(Math.min(...v))} – ${usd0(Math.max(...v))}`}</span>` : ''; }).join('');
-  $('#lb-legend').innerHTML = rows.length ? `<span class="legend-txt">${size ? `Estimated rent for ${size} m²` : 'Median asking rent'} per month</span>${steps}<span class="legend-txt">· faded = low confidence</span>` : '';
-  $('#lb-rent-table').innerHTML = rows.length ? `<thead><tr><th scope="col">Location</th><th scope="col" class="num">${size ? `Est. ${size} m²` : 'Median rent'}</th><th scope="col" class="num">Rent / m²</th><th scope="col" class="num">Typical range</th><th scope="col" class="num">Listings</th><th scope="col">Confidence</th></tr></thead><tbody>${
-    rows.map(x => `<tr><th scope="row"><b>${esc(x.name)}</b>${x.parent ? `<span>${esc(x.parent)}</span>` : ''}</th><td class="num lb-cell">${both(x.value)}</td><td class="num">${x.medianPerSqm ? usd2(x.medianPerSqm) : '–'}</td><td class="num">${usd0(x.p25)} – ${usd0(x.p75)}</td><td class="num">${x.n}</td><td><span class="kind ${x.confidence === 'High' ? 'reported' : x.confidence === 'Medium' ? 'info' : 'warn'}">${x.confidence}</span></td></tr>`).join('')}</tbody>` : '';
-  const st = lb.reStatus;
-  $('#lb-rent-upd').textContent = st && st.collection && st.collection.last_success_collect ? `Updated ${when(st.collection.last_success_collect)}` : 'No data yet';
-  $('#lb-rent-note').innerHTML = `Estimates use only listings actually collected: the median of comparable listings within ±${Math.round(((st && st.config) || {}).comparable_size_tolerance * 100 || 20)}% of the chosen size when at least ${((st && st.config) || {}).min_comparable_listings ?? 5} exist, otherwise size × the area's median rent per m². Advertised asking rents, not signed leases. Map © OpenStreetMap contributors.`;
-}
+// One price pin per rental listing, like a property portal. Pins come from data/realestate/map.json, written by the
+// real estate collector (scripts/realestate/collect.mjs). Filters only redraw in the browser: no API call per change.
 const usd0 = x => x == null ? '–' : '$' + Math.round(x).toLocaleString('en-US');
-
-// ---- Data sources (Real Estate – Lebanon providers): status written by the collector
+const kfmt = x => x >= 10000 ? `$${Math.round(x / 1000)}K` : x >= 1000 ? `$${(x / 1000).toFixed(1).replace(/\.0$/, '')}K` : `$${Math.round(x)}`;
 const STATUS_KIND = { Connected: 'reported', 'Awaiting API Key': 'warn', 'Awaiting Authorization': 'warn', Disconnected: 'edu', 'Rate Limited': 'warn', 'API Error': 'warn', 'Partnership Required': 'info', 'API Not Available': '' };
 const statusPill = s => `<span class="kind ${STATUS_KIND[s] ?? ''}">${esc(s || 'Unknown')}</span>`;
-function lbSources() {
-  const st = lb.reStatus, box = $('#lb-src');
-  if (!st) { box.innerHTML = '<p class="fine pad-x">No provider status yet: it appears after the first run of the Real estate data workflow (it tests each connection first). Provider details are in <code>config/realestate-providers.json</code>.</p>'; return; }
-  const c = st.collection || {}, t = st.totals || {}, P = st.providers || [];
-  const connected = P.filter(p => p.status === 'Connected');
-  const n = t.unique_listings || 0, conf = RE ? RE.confidence(n >= 200 ? 20 : n >= 60 ? 8 : n >= 15 ? 3 : 0) : '';
-  const tile = (k, v) => `<div class="lb-avg"><small>${k}</small><b>${v}</b></div>`;
-  $('#lb-src-sum').innerHTML = tile('Connected providers', `${connected.length} of ${P.length}`) + tile('Unique listings', n.toLocaleString('en-US')) +
-    tile('Locations covered', (t.locations || 0).toLocaleString('en-US')) + tile('Last successful update', c.last_success_collect ? when(c.last_success_collect) : 'None yet') +
-    tile('Reporting period', t.period ? `${longDay(t.period.from)} – ${longDay(t.period.to)}` : '–') + tile('Collection', `${c.frequency || 'weekly'} · budget $${(c.budget || {}).monthly_usd ?? 20}/month`) +
-    tile('Data confidence', n ? conf : 'No data') + tile('Spent this month', `$${((c.budget || {}).spent_usd ?? 0).toFixed(2)}`);
-  $('#lb-src-warn').innerHTML = c.stale ? `<p class="tm-warn"><svg class="ico"><use href="#i-alert"/></svg><span>Stale data: the last successful collection was ${when(c.last_success_collect)}. The latest attempt failed or was skipped, so the map shows the last good dataset.</span></p>` : '';
-  const price = p => !p.pricing ? '–' : p.pricing.free_credits_per_month ? `${p.pricing.free_credits_per_month.toLocaleString('en-US')} free calls/month, then $${(p.pricing.per_call_usd * 1000).toFixed(0)}/1,000 calls` : `$${(p.pricing.per_record_usd * 1000).toFixed(2)}/1,000 listings + $${p.pricing.start_usd} a run`;
-  box.innerHTML = `<table class="lb-table src-table-re"><thead><tr><th scope="col">Provider</th><th scope="col">Status</th><th scope="col">Enabled</th><th scope="col">Data-use authorization</th><th scope="col">GitHub Secret</th><th scope="col">Last connection</th><th scope="col">Last collection</th><th scope="col" class="num">Records</th><th scope="col">Usage this month</th><th scope="col">Pricing</th><th scope="col">Rate limits</th><th scope="col">Coverage</th><th scope="col">Auth · endpoint</th><th scope="col">Notes and errors</th></tr></thead><tbody>${
-    P.map(p => `<tr><th scope="row"><b><a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.name)}</a></b>${p.docs ? `<span><a href="${esc(p.docs)}" target="_blank" rel="noopener">API docs</a></span>` : ''}</th>
-      <td>${statusPill(p.status)}</td><td>${p.enabled ? 'Yes' : 'No'}</td><td>${!p.secret ? '–' : p.data_use_authorized ? 'Granted' : 'Not yet'}</td>
-      <td>${p.secret ? `<code>${esc(p.secret)}</code> ${p.secret_present ? '<span class="ok">set</span>' : '<span class="plabel">not set</span>'}` : '–'}</td>
-      <td>${p.last_test ? `${when(p.last_test)}<span class="plabel"> · ${esc(p.last_test_result || '')}</span>` : '–'}</td>
-      <td>${p.last_collection ? when(p.last_collection) : '–'}</td><td class="num">${p.records_last ?? '–'}${p.records_unique_total ? `<span class="plabel"> · ${p.records_unique_total} unique</span>` : ''}</td>
-      <td>${p.usage ? `${p.usage.calls} calls · ${p.usage.records} rec · $${p.usage.cost_usd.toFixed(2)}` : '–'}</td><td>${esc(price(p))}</td><td>${esc(p.rate_limits || '–')}</td><td>${esc(p.coverage || '–')}</td>
-      <td>${esc(p.auth || '–')}${p.endpoint ? `<span class="plabel"><code>${esc(p.endpoint)}</code></span>` : ''}</td>
-      <td class="src-notes">${(p.errors || []).map(e => `<span class="err">${esc(e)}</span>`).join('')}<span class="plabel">${esc(p.authorization_note || '')}</span></td></tr>`).join('')}</tbody></table>`;
-  $('#lb-src-upd').textContent = st.generated ? `Status checked ${when(st.generated)}` : '';
+const FURN = { 0: 'Unfurnished', 1: 'Semi-furnished', 2: 'Furnished' };
+// Listings without their own coordinates sit at their neighbourhood or town centre; spread them a little (the same way
+// every time) so they do not stack, and draw them hollow as "approximate location".
+function spread(p) {
+  if (p[7] === 0) return [p[0], p[1]];
+  let h = 2166136261;
+  for (const ch of String(p[9] || p.join(','))) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const a = ((h >>> 0) % 3600) / 3600 * 2 * Math.PI, r = (((h >>> 12) % 1000) / 1000) ** 0.5 * (p[7] === 1 ? 0.0028 : 0.008);
+  return [p[0] + r * Math.cos(a), p[1] + r * Math.sin(a) * 1.2];
+}
+function rentFilter() {
+  const type = $('#lb-r-type').value, bed = $('#lb-r-bed').value, sqm = $('#lb-r-sqm').value, max = +$('#lb-r-max').value || Infinity;
+  const [lo, hi] = sqm ? sqm.split('-').map(Number) : [0, Infinity];
+  return ((lb.re && lb.re.pins) || []).filter(p => (type === '' || p[5] === +type) && (bed === '' || (bed === '4' ? p[4] >= 4 : p[4] === +bed))
+    && (!sqm || (p[3] >= lo && p[3] < hi)) && p[2] <= max);
+}
+function drawRents() {
+  const L = window.L, all = (lb.re && lb.re.pins) || [], msg = $('#lb-map-msg');
+  const list = rentFilter();
+  if (lb.layer) lb.layer.clearLayers();
+  let inView = [];
+  if (lb.map && L) {
+    const b = lb.map.getBounds().pad(0.05);
+    inView = list.map(p => ({ p, ll: spread(p) })).filter(x => b.contains(x.ll));
+    // label as many pins as fit without overlapping (a pixel grid); the rest are dots, like a property portal
+    const taken = new Set(), cell = (x, y) => `${Math.floor(x / 64)}:${Math.floor(y / 26)}`;
+    inView.sort((a, b2) => b2.p[10].localeCompare(a.p[10]));
+    for (const x of inView) {
+      const pt = lb.map.latLngToContainerPoint(x.ll), c = cell(pt.x, pt.y);
+      const approx = x.p[7] !== 0, label = !taken.has(c);
+      if (label) taken.add(c);
+      const icon = L.divIcon({ className: 'rent-pin-wrap', iconSize: null,
+        html: label ? `<div class="rent-pill${approx ? ' approx' : ''}">${kfmt(x.p[2])}</div>` : `<div class="rent-dot${approx ? ' approx' : ''}"></div>` });
+      L.marker(x.ll, { icon, keyboard: label, title: `${kfmt(x.p[2])} a month`, riseOnHover: true })
+        .bindPopup(() => rentPopup(x.p), { minWidth: 240, maxWidth: 300 }).addTo(lb.layer);
+    }
+  }
+  const total = all.length;
+  $('#lb-map-count').textContent = total ? `${inView.length.toLocaleString('en-US')} of ${list.length.toLocaleString('en-US')} properties${list.length !== total ? ` (${total.toLocaleString('en-US')} before filters)` : ''}` : '';
+  $('#lb-map-count').hidden = !total;
+  $('#lb-map-key').hidden = !total;
+  msg.hidden = list.length > 0;
+  msg.innerHTML = !total ? '<b>No rental listings yet</b>The map fills in after the next collection.' : '<b>No listings match</b>Try a wider filter.';
+  // summary of what is on screen
+  const rents = inView.map(x => x.p[2]).sort((a, b2) => a - b2), per = inView.filter(x => x.p[3]).map(x => x.p[2] / x.p[3]).sort((a, b2) => a - b2);
+  const med = a => a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null;
+  $('#lb-rent-sum').innerHTML = rents.length ? `In view: <b>${rents.length.toLocaleString('en-US')}</b> listings · median <b>${usd0(med(rents))}</b>/month${per.length ? ` · median <b>${usd2(med(per))}</b>/m²` : ''}` : '';
+  const st = lb.reStatus, c = st && st.collection;
+  $('#lb-rent-upd').textContent = c && c.last_success_collect ? `Updated ${when(c.last_success_collect)}` : 'No data yet';
+  $('#lb-rent-note').innerHTML = `${c && c.stale ? '<span class="err">Stale data: the latest collection did not succeed, so these are the last listings collected. </span>' : ''}Advertised asking rents from ${(lb.re && lb.re.providers || []).map(p => esc(p.name.replace(/ \(.*\)$/, ''))).join(', ') || 'listing sites'}, not signed leases. Hollow pins have an approximate location (neighbourhood or town). Map © OpenStreetMap contributors.`;
+}
+function rentPopup(p) {
+  const r = lbRate(), place = (lb.re.places || [])[p[8]] || '', prov = (lb.re.providers[p[11]] || {}).name || '';
+  return `<div class="rent-pop"><b>${usd0(p[2])}<small>/month</small></b>${r ? `<span>${lbpFmt(p[2] * r)}</span>` : ''}
+    <dl>${place ? `<dt>Location</dt><dd>${esc(place)}${p[7] ? ' <i>(approximate)</i>' : ''}</dd>` : ''}
+    ${p[3] ? `<dt>Size</dt><dd>${p[3]} m² · ${usd2(p[2] / p[3])}/m²</dd>` : ''}
+    ${p[4] >= 0 ? `<dt>Bedrooms</dt><dd>${p[4] === 0 ? 'Studio' : p[4]}</dd>` : ''}
+    <dt>Type</dt><dd>${p[5] === 1 ? 'House or villa' : 'Apartment'}${FURN[p[6]] ? ` · ${FURN[p[6]]}` : ''}</dd>
+    ${p[10] ? `<dt>Listed</dt><dd>${esc(longDay(p[10]))}</dd>` : ''}</dl>
+    ${p[9] ? `<a href="${esc(p[9])}" target="_blank" rel="noopener">View the listing</a>` : ''}<small>Asking rent${prov ? ` · via ${esc(prov.replace(/ \(.*\)$/, ''))}` : ''}</small></div>`;
 }
 
 async function initRentMap() {
-  ['#lb-r-type', '#lb-r-bed', '#lb-r-sqm'].forEach(s => $(s).addEventListener('change', drawRents));
-  // the module path is relative to the page, not to js/
-  try { RE = await import(new URL('scripts/realestate/lib.mjs', document.baseURI).href); } catch (e) { $('#lb-rent-note').textContent = 'The rent calculator could not load: ' + e.message; }
-  lbSources();
+  ['#lb-r-type', '#lb-r-bed', '#lb-r-sqm', '#lb-r-max'].forEach(s => $(s).addEventListener('change', drawRents));
   try {
     await loadLeaflet();
     const L = window.L;
-    lb.map = L.map('lb-map', { scrollWheelZoom: false, minZoom: 7, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).fitBounds([[33.05, 35.1], [34.69, 36.62]]);
+    // start on Beirut, where most listings are; zoom out for the rest of Lebanon
+    lb.map = L.map('lb-map', { scrollWheelZoom: true, minZoom: 8, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).setView([33.885, 35.505], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(lb.map);
     lb.layer = L.layerGroup().addTo(lb.map);
-    lb.map.on('zoomend', drawRents);
+    lb.map.on('moveend', drawRents);
   } catch (e) {
     $('#lb-map').innerHTML = `<div class="tv-err"><svg class="ico"><use href="#i-alert"/></svg><span>${esc(e.message)}</span></div>`;
   }

@@ -711,3 +711,22 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 .src-cat th{background:var(--surface-2);color:var(--text);font-size:12.5px}
 .src-cat a{font-weight:500;margin-left:6px}
 #lb-src-warn:empty{display:none}
+
+/* rent map: one pin per listing */
+.rent-pill{display:inline-block;transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;white-space:nowrap;cursor:pointer;
+  font:600 12px/1.35 var(--font);font-variant-numeric:tabular-nums;color:#fff;background:var(--accent-btn);border:1.5px solid #fff;box-shadow:0 1px 4px rgb(0 0 0 / .3)}
+.rent-pill.approx{color:var(--accent-btn);background:#fff;border-color:var(--accent-btn)}
+.rent-pill:hover{z-index:1000;transform:translate(-50%,-50%) scale(1.08)}
+.rent-dot{display:block;width:11px;height:11px;transform:translate(-50%,-50%);border-radius:50%;background:var(--accent-btn);border:1.5px solid #fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);cursor:pointer}
+.rent-dot.approx{background:#fff;border:2px solid var(--accent-btn)}
+.lb-map-count{position:absolute;left:58px;top:10px;z-index:500;padding:6px 12px;border-radius:var(--r-sm);background:#0F172A;color:#fff;font-size:13px;font-weight:600;box-shadow:var(--shadow)}
+.lb-map-key{position:absolute;left:58px;top:44px;z-index:500;display:flex;gap:12px;padding:5px 10px;border-radius:var(--r-sm);background:rgb(255 255 255 / .92);color:#0F172A;font-size:12px;box-shadow:var(--shadow)}
+.lb-map-key span{display:inline-flex;align-items:center;gap:6px}
+.lb-map-key .rent-dot{transform:none;width:10px;height:10px}
+.lb-rent-sum{margin:var(--s3) 0 0;font-size:14px;color:var(--text-2)}
+.lb-rent-sum:empty{display:none}
+.rent-pop>b small{font-size:12px;font-weight:500;color:#64748B}
+.rent-pop dd i{color:#64748B}
+.rent-pop a{display:inline-block;margin:2px 0 4px;font-weight:600}
+.rent-pop small{display:block}
+@media (max-width:640px){.lb-map-key{top:auto;bottom:24px;left:8px}.lb-map-count{left:52px}}
