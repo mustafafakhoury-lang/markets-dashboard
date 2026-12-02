@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-02T18:26:07.520Z",
+ "generated": "2026-12-02T18:28:45.468Z",
  "category": "Real Estate – Lebanon",
  "collection": {
   "frequency": "weekly",
   "due_now": true,
-  "last_attempt_collect": "2026-12-02T18:26:07.520Z",
-  "last_success_collect": "2026-12-02T18:26:07.520Z",
+  "last_attempt_collect": "2026-12-02T18:28:45.468Z",
+  "last_success_collect": "2026-12-02T18:28:45.468Z",
   "stale": false,
   "stale_after_days": 10,
   "budget": {
    "month": "2026-12",
    "monthly_usd": 20,
    "spent_usd": 0.01,
-   "remaining_usd": 20
+   "remaining_usd": 19.99
   },
   "max_records_per_collection": 600,
   "last_rejects": null
@@ -46,24 +46,24 @@
    "enabled": true,
    "data_use_authorized": true,
    "secret_present": true,
-   "last_test": "2026-12-02T18:26:07.520Z",
+   "last_test": "2026-12-02T18:28:45.468Z",
    "last_test_result": "ok",
-   "last_success": "2026-12-02T18:26:07.520Z",
-   "last_collection": "2026-12-02T18:26:07.520Z",
+   "last_success": "2026-12-02T18:28:45.468Z",
+   "last_collection": "2026-12-02T18:28:45.468Z",
    "records_last": 32,
    "records_unique_total": 0,
    "account": {
     "plan": "FREE",
-    "platform_usage_usd": 0.000002258084714412689,
+    "platform_usage_usd": 0.10102353274761439,
     "platform_limit_usd": 5
    },
    "errors": [],
    "valid_last": 0,
    "usage": {
     "month": "2026-12",
-    "calls": 3,
-    "records": 32,
-    "cost_usd": 0.005
+    "calls": 6,
+    "records": 64,
+    "cost_usd": 0.01
    }
   },
   {
