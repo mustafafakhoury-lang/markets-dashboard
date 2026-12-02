@@ -9,12 +9,12 @@ const dark = () => { const t = document.documentElement.dataset.theme; return t 
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 
 // ---------------------------------------------------------------- watchlist
 // g = the list an asset belongs to ('' = only under All)
 const DEFAULT_WL = [
-  { tv: 'AMEX:SPY', name: 'S&P 500 ETF', g: 'Stocks' },
+  { tv: 'FOREXCOM:SPXUSD', name: 'S&P 500', g: 'Stocks' },
   { tv: 'NASDAQ:NVDA', name: 'Nvidia', g: 'Stocks' },
   { tv: 'NASDAQ:AAPL', name: 'Apple', g: 'Stocks' },
   { tv: 'NASDAQ:MSFT', name: 'Microsoft', g: 'Stocks' },
@@ -243,36 +243,39 @@ async function loadMeters() {
   } catch (e) {
     meterState.crypto = setMeter('m-crypto', [], `Could not reach Binance (${esc(e.message)}). Some networks block it; try another connection.`);
   }
-  // stocks and metals
-  if (hasKey) {
-    try {
-      const etfs = [];
-      for (const s of ['SPY', 'QQQ', 'DIA', 'IWM']) etfs.push(await Data.hourly({ src: 'td', id: s }, 21).catch(() => null));
-      const ok = etfs.filter(Boolean);
-      meterState.stocks = setMeter('m-stocks', windowsFrom(ok, [['Last hour', 1], ['~1 session', 7, true], ['~3 sessions', 21]]),
-        `Volume-weighted close location on hourly bars of ${ok.length} index ETFs (a proxy: stocks do not publish buyer/seller-initiated volume for free). ${timeNote}`, 'estimated');
-    } catch (e) { meterState.stocks = setMeter('m-stocks', [], esc(e.message)); }
-    try {
-      const m = [];
-      for (const s of ['GLD', 'SLV']) m.push(await Data.hourly({ src: 'td', id: s }, 21).catch(() => null));
-      const ok = m.filter(Boolean);
-      meterState.metals = setMeter('m-metals', windowsFrom(ok, [['Last hour', 1], ['~1 session', 7, true], ['~3 sessions', 21]]),
-        `From hourly volume in the GLD and SLV ETFs. ${timeNote}`, 'estimated');
-    } catch (e) { meterState.metals = setMeter('m-metals', [], esc(e.message)); }
-  } else {
-    meterState.stocks = setMeter('m-stocks', [], 'Add a free Twelve Data key in <a href="#setup">Settings</a> to measure stock volume. Meanwhile the indicator gauge below reads the trend.');
-    try {
-      const paxg = await Data.hourly({ src: 'binance', id: 'PAXGUSDT' }, 24);
-      meterState.metals = setMeter('m-metals', windowsFrom([paxg], [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]]),
-        `Gold only, from PAX Gold (a gold-backed token) taker volume. Add a <a href="#setup">Twelve Data key</a> to use the GLD and SLV ETFs. ${timeNote}`, 'reported');
-    } catch { meterState.metals = setMeter('m-metals', [], 'Add a free Twelve Data key in <a href="#setup">Settings</a> for gold and silver volume.'); }
+  // stocks and metals: the user's Twelve Data key (ETF volume), else free Hyperliquid markets that track them
+  const tdSet = async ids => (await Promise.all(ids.map(s => Data.hourly({ src: 'td', id: s }, 21).catch(() => null)))).filter(Boolean);
+  const hlSet = async ids => (await Promise.all(ids.map(s => Data.hourly({ src: 'hl', id: 'xyz:' + s }, 24).catch(() => null)))).filter(Boolean);
+  const TD_WIN = [['Last hour', 1], ['~1 session', 7, true], ['~3 sessions', 21]], HL_WIN = [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]];
+  const HL_NOTE = 'Hyperliquid\'s perpetual markets, which trade around the clock and track the real prices; the volume is traded there, not on the exchange.';
+  {
+    const td = hasKey ? await tdSet(['SPY', 'QQQ', 'DIA', 'IWM']) : [];
+    const hl = td.length ? [] : await hlSet(['SP500', 'XYZ100']);
+    meterState.stocks = td.length
+      ? setMeter('m-stocks', windowsFrom(td, TD_WIN), `Volume-weighted close location on hourly bars of ${td.length} index ETFs (a proxy: stocks do not publish buyer/seller-initiated volume for free). ${timeNote}`, 'estimated')
+      : hl.length
+        ? setMeter('m-stocks', windowsFrom(hl, HL_WIN), `Close location on hourly bars of the S&P 500 and Nasdaq 100 in ${HL_NOTE} Add a <a href="#setup">Twelve Data key</a> to use the SPY, QQQ, DIA and IWM ETFs instead. ${timeNote}`, 'estimated')
+        : setMeter('m-stocks', [], 'Could not reach a stock data source. Check your connection, or add a Twelve Data key in <a href="#setup">Settings</a>.');
+  }
+  {
+    const td = hasKey ? await tdSet(['GLD', 'SLV']) : [];
+    const hl = td.length ? [] : await hlSet(['GOLD', 'SILVER']);
+    if (td.length) meterState.metals = setMeter('m-metals', windowsFrom(td, TD_WIN), `From hourly volume in the GLD and SLV ETFs. ${timeNote}`, 'estimated');
+    else if (hl.length) meterState.metals = setMeter('m-metals', windowsFrom(hl, HL_WIN), `Close location on hourly bars of gold and silver in ${HL_NOTE} ${timeNote}`, 'estimated');
+    else {
+      try {
+        const paxg = await Data.hourly({ src: 'binance', id: 'PAXGUSDT' }, 24);
+        meterState.metals = setMeter('m-metals', windowsFrom([paxg], HL_WIN), `Gold only, from PAX Gold (a gold-backed token) taker volume. ${timeNote}`, 'reported');
+        meterState.metals.goldOnly = true;
+      } catch { meterState.metals = setMeter('m-metals', [], 'Could not reach a gold or silver data source. Check your connection.'); }
+    }
   }
   if (Object.values(meterState).some(Boolean)) lastData = Date.now();
   status();
   writeHeadline();
 }
 function writeHeadline() {
-  const parts = [['Crypto', meterState.crypto], ['US stocks', meterState.stocks], [settings().tdKey ? 'Gold and silver' : 'Gold', meterState.metals]].filter(x => x[1]);
+  const parts = [['Crypto', meterState.crypto], ['US stocks', meterState.stocks], [meterState.metals && meterState.metals.goldOnly ? 'Gold' : 'Gold and silver', meterState.metals]].filter(x => x[1]);
   if (!parts.length) { $('#headline').textContent = 'Live markets, pressure meters waiting for data'; return; }
   parts.sort((a, b) => Math.abs(b[1].share - 0.5) - Math.abs(a[1].share - 0.5));
   const [name, m] = parts[0];
@@ -349,21 +352,23 @@ function renderWl() {
       if (on('bias')) body += `<td class="c-bias">${a.bias ? `<span class="pill ${a.bias.state}">${esc(a.bias.label)}</span>` : '–'}</td>`;
       if (on('sigs')) body += `<td class="c-sigs">${sigs.map(([k, n]) => pill(a[k], n)).join('') || '<span class="plabel">No playbooks chosen (Columns)</span>'}</td>`;
     } else {
-      const msg = !r ? '<span class="skel" style="width:10em"></span><span class="sr">Loading…</span>' : r.err === 'nokey' ? 'Add a free data key in <a href="#setup">Settings</a> for signals' : errText(r.err);
+      const msg = !r ? '<span class="skel" style="width:10em"></span><span class="sr">Loading…</span>' : r.err === 'nokey' ? 'No free data source for this asset. A free Twelve Data key in <a href="#setup">Settings</a> adds it' : errText(r.err);
       if (on('price')) body += '<td class="num c-price">–</td>';
       if (on('chg')) body += '<td class="num c-chg">–</td>';
       if (data.length) body += `<td colspan="${data.length}" class="c-sigs"><span class="plabel">${msg}</span></td>`;
       else note = `<span class="plabel">${msg}</span>`;
     }
-    return `<tr data-i="${i}" tabindex="0"${a ? '' : ' class="nodata"'}><td class="sym"><b>${esc(label(w))}</b><span>${esc(w.tv)}${!tab && w.g ? ` · ${esc(w.g)}` : ''}</span>${note}</td>${body}
+    return `<tr data-i="${i}" tabindex="0"${a ? '' : ' class="nodata"'}><td class="sym"><b>${esc(label(w))}</b><span>${esc(w.tv)}${!tab && w.g ? ` · ${esc(w.g)}` : ''}${r && r.src === 'hl' ? ' · Hyperliquid' : ''}</span>${note}</td>${body}
       <td class="c-act"><button class="icon-btn" data-rm="${i}" aria-label="Remove ${esc(label(w))}" title="Remove from watchlist"><svg class="ico"><use href="#i-x"/></svg></button></td></tr>`;
   }).join('');
-  const needKey = wl.some(w => mapSymbol(w.tv).src === 'td') && !settings().tdKey;
-  $('#wl-data-note').innerHTML = needKey ? 'Crypto signals use free Binance data. Stocks, ETFs, gold and silver need a free Twelve Data key in <a href="#setup">Settings</a>. Live prices in the quotes board above work without a key.' : 'Signals use daily bars and refresh every few minutes. Hover or tap a pill for the reasoning.';
+  const anyHl = wl.some(w => (results.get(w.tv) || {}).src === 'hl'), needKey = wl.some(w => (results.get(w.tv) || {}).err === 'nokey');
+  $('#wl-data-note').innerHTML = 'Signals use daily bars and refresh every few minutes. Hover or tap a pill for the reasoning. Crypto uses Binance.' +
+    (anyHl ? ' Rows marked “Hyperliquid” use its free markets that track the stock or metal: prices follow the real ones, but the volume is traded on Hyperliquid, not the exchange.' : '') +
+    (anyHl || needKey ? ' A free Twelve Data key in <a href="#setup">Settings</a> switches them to exchange data and covers every US stock.' : '');
 }
 async function loadAll() {
   const jobs = wl.map(async w => {
-    try { const { bars } = await Data.daily(w.tv); results.set(w.tv, { a: analyse(bars, settings()) }); }
+    try { const { bars, map } = await Data.daily(w.tv); results.set(w.tv, { a: analyse(bars, settings()), src: map.src }); }
     catch (e) { results.set(w.tv, { err: e.code || e.message }); }
     if (!$('#v-watchlist').hidden) renderWl();
     if (!$('#v-playbooks').hidden) renderMatrix();
@@ -399,7 +404,7 @@ function openDetail(i) {
   const listPick = `<label class="d-list"><svg class="ico"><use href="#i-folder"/></svg>List<select id="d-list" data-i="${i}"><option value="">No list (All only)</option>${allLists().map(n => `<option${n === w.g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   $('#d-signals').innerHTML = listPick + (a
     ? Object.keys(names).filter(k => a[k]).map(k => `<div class="sig"><h4>${names[k]} ${pill(a[k])}</h4><p>${esc(a[k].detail)}</p></div>`).join('') + rmBtn
-    : `<p class="fine">${r && r.err === 'nokey' ? 'Signals need a free Twelve Data key (Settings). The chart and gauge above work without one.' : 'Signals are not available for this symbol yet.'}</p>${rmBtn}`);
+    : `<p class="fine">${r && r.err === 'nokey' ? 'There is no free data source for this asset\'s signals; a free Twelve Data key (Settings) adds it. The chart and gauge above work without one.' : 'Signals are not available for this symbol yet.'}</p>${rmBtn}`);
 }
 function removeAt(i) {
   wl.splice(i, 1); saveWl();
@@ -417,7 +422,7 @@ function addSymbol(raw, name) {
   wl.push({ tv: v, name: (name || (known ? known[1] : '')).slice(0, 60), g: tab });
   saveWl();
   renderWl(); drawQuotes();
-  Data.daily(v).then(({ bars }) => results.set(v, { a: analyse(bars, settings()) }))
+  Data.daily(v).then(({ bars, map }) => results.set(v, { a: analyse(bars, settings()), src: map.src }))
     .catch(e2 => results.set(v, { err: e2.code || e2.message })).finally(renderWl);
   return '';
 }
@@ -709,7 +714,6 @@ function initDayTrade() {
     const me = ++run, n = +$('#scan-or').value, R = +$('#scan-r').value, scope = $('#scan-scope').value;
     const status = $('#scan-status'), skip = $('#scan-skip');
     skip.textContent = '';
-    if (!settings().tdKey) { rows = []; draw(); status.innerHTML = 'The scanner reads 5-minute bars from Twelve Data. Add your free key in <a href="#setup">Settings</a> to use it.'; return; }
     let list = scope === 'dow' ? DOW30.map(t => ({ t, name: t })) : tickers();
     list = list.filter((x, i) => list.findIndex(y => y.t === x.t) === i);
     if (scope === 'wl') {
@@ -723,16 +727,19 @@ function initDayTrade() {
     const now = DT.nyNow();
     let done = 0;
     const dates = {};
-    status.textContent = `Checking ${list.length} stock${list.length === 1 ? '' : 's'}… the free data plan allows 8 requests a minute, so this takes about ${Math.max(1, Math.round(list.length * 7.6 / 60))} min.`;
+    const srcs = new Set();
+    status.textContent = `Checking ${list.length} stock${list.length === 1 ? '' : 's'}…${settings().tdKey ? ` Twelve Data's free plan allows 8 requests a minute, so this takes about ${Math.max(1, Math.round(list.length * 7.6 / 60))} min.` : ''}`;
     for (const r of rows) {
       try {
-        const days = DT.sessions(await Data.bars5(r.t, 100), now);
+        const bars = await Data.bars5(r.t, 100);
+        srcs.add(bars.src);
+        const days = DT.sessions(bars, now);
         const d = Object.keys(days).sort().pop();
         if (!d) throw new Error('no regular-session bars');
         r.res = Object.assign(DT.orb(days[d], n), { date: d });
         if (r.res.state === 'triggered') r.res.plan = DT.plan(r.res, R);
         dates[d] = (dates[d] || 0) + 1;
-      } catch (err) { r.res = { state: 'error', err: err.code === 'nokey' ? 'No Twelve Data key' : err.message }; }
+      } catch (err) { r.res = { state: 'error', err: err.code === 'nokey' ? 'no free 5-minute data for this stock (a Twelve Data key adds it)' : err.message }; }
       if (me !== run) return;
       done++;
       draw();
@@ -743,7 +750,8 @@ function initDayTrade() {
     const live = d === now.d && now.m < 16 * 60;
     const hits = rows.filter(r => r.res.state === 'triggered').length;
     status.textContent = !d ? 'No session data came back. Try again in a minute.'
-      : `${hits} of ${rows.length} triggered. Session: ${DT.dayLabel(d)}${live ? `, today (bars up to ${DT.clock(Math.floor((now.m) / 5) * 5)} New York time)` : ' (latest full session; the market is closed now)'}. Checked at ${hhmm(Date.now())}.`;
+      : `${hits} of ${rows.length} triggered. Session: ${DT.dayLabel(d)}${live ? `, today (bars up to ${DT.clock(Math.floor((now.m) / 5) * 5)} New York time)` : ' (latest full session; the market is closed now)'}. Checked at ${hhmm(Date.now())}. ` +
+        (srcs.has('hl') ? `Data: ${srcs.has('td') ? 'Twelve Data and ' : ''}Hyperliquid's markets that track these stocks (free, no key; prices follow the real stocks, volume is traded on Hyperliquid).` : 'Data: Twelve Data.');
   });
   wrap.addEventListener('click', e => {
     const b = e.target.closest('[data-tm]'); if (!b) return;
@@ -770,9 +778,8 @@ function initDayTrade() {
       : !(at >= DT.OPEN + 5 && at <= 15 * 60 + 55 && at % 5 === 0) ? 'Pick an entry time between 9:35 AM and 3:55 PM, on a 5-minute mark.' : '';
     tmErr.textContent = bad;
     if (bad) return;
-    if (!settings().tdKey) { out.innerHTML = '<p class="fine">The Time Machine reads ~60 days of 5-minute bars from Twelve Data. Add your free key in <a href="#setup">Settings</a> to use it.</p>'; return; }
     $('#tm-go').disabled = true;
-    out.innerHTML = `<p class="fine"><span class="skel" style="width:1em"></span> Fetching about 60 days of 5-minute bars for ${esc(sym)} and replaying the session 10,000 times…</p>`;
+    out.innerHTML = `<p class="fine"><span class="skel" style="width:1em"></span> Fetching recent 5-minute bars for ${esc(sym)} and replaying the session 10,000 times…</p>`;
     try {
       const bars = await Data.bars5(sym, 5000);
       const days = DT.sessions(bars);
@@ -780,14 +787,15 @@ function initDayTrade() {
       if (!date) throw new Error('No regular-session bars came back for ' + sym + '.');
       await new Promise(r => setTimeout(r, 30)); // let the loading line paint
       const p = { date, k: (at - DT.OPEN) / 5 - 1, entry, stop, target, orBars: +(tmf.dataset.or || $('#scan-or').value), rTarget: tmf.dataset.r ? +tmf.dataset.r : null };
-      out.innerHTML = renderTM(sym, p, at, DT.timeMachine(bars, p));
+      // the free source keeps ~17 days of 5-minute bars, so it runs on fewer sessions and says so
+      out.innerHTML = renderTM(sym, p, at, DT.timeMachine(bars, p, { minSessions: bars.src === 'hl' ? 8 : DT.MIN_SESSIONS }), bars.src);
     } catch (err) {
-      out.innerHTML = `<p class="err">${err.code === 'nokey' ? 'No Twelve Data key.' : esc(/credit|limit|too many/i.test(err.message) ? 'Twelve Data rate limit reached. Wait a minute and run it again.' : err.message)}</p>`;
+      out.innerHTML = `<p class="err">${err.code === 'nokey' ? 'There is no free 5-minute data for this stock. A free Twelve Data key in <a href="#setup">Settings</a> adds it.' : esc(/credit|limit|too many/i.test(err.message) ? 'Twelve Data rate limit reached. Wait a minute and run it again.' : err.message)}</p>`;
     }
     $('#tm-go').disabled = false;
   });
 }
-function renderTM(sym, p, at, mc) {
+function renderTM(sym, p, at, mc, src) {
   const pc = x => (100 * x).toFixed(1) + '%';
   const R = x => (x > 0 ? '+' : '') + x.toFixed(2) + 'R';
   const h = mc.history;
@@ -807,8 +815,10 @@ function renderTM(sym, p, at, mc) {
       <dt>Average result</dt><dd>${R(mc.avg_R)} per trade · ${pc(mc.p_green)} finished green</dd>
       <dt>Same rule, real days</dt><dd>${h.triggered ? `Fired on ${h.triggered} of ${h.sessions} sessions: target first ${h.target}, stop first ${h.stop}, open at the close ${h.close} · average ${R(h.avg_R)}` : `Did not fire on any of the ${h.sessions} past sessions`}</dd>
       <dt>Built from</dt><dd>${mc.sessions} full sessions (${range(mc.from)} – ${range(mc.to)}) · ${mc.replays.toLocaleString()} replays · seed ${mc.seed}</dd>
+      <dt>Data</dt><dd>${src === 'hl' ? 'Hyperliquid\'s market that tracks this stock (free, no key). It keeps about 17 days of 5-minute bars' : 'Twelve Data 5-minute bars'}</dd>
     </dl>
-    <p class="fine">A simulation built from the stock's own recent bars, not a prediction: earnings, news and halts can do what the last 60 days never did, and a stop can fill worse than its price in a fast market or a gap. A coin flip is not a reason to take or skip a trade; it is a reason to know what you are buying.</p>
+    ${mc.sessions < DT.MIN_SESSIONS ? `<p class="tm-warn"><svg class="ico"><use href="#i-alert"/></svg><span>Only ${mc.sessions} past sessions: the skill wants at least ${DT.MIN_SESSIONS} and normally uses about 60, so treat these odds as rough. A free Twelve Data key in <a href="#setup">Settings</a> gives about 60 sessions.</span></p>` : ''}
+    <p class="fine">A simulation built from the stock's own recent bars, not a prediction: earnings, news and halts can do what those days never did, and a stop can fill worse than its price in a fast market or a gap. A coin flip is not a reason to take or skip a trade; it is a reason to know what you are buying.</p>
   </div>`;
 }
 
@@ -887,7 +897,7 @@ function renderMatrix() {
   t.tBodies[0].innerHTML = wl.map(w => {
     const r = results.get(w.tv), a = r && r.a;
     const nm = `<th scope="row"><b>${esc(w.name || w.tv.split(':').pop())}</b></th>`;
-    if (!a) return `<tr>${nm}<td colspan="${MATRIX_COLS.length + 1}" class="plabel">${!r ? 'Loading…' : r.err === 'nokey' ? 'Needs a free data key (<a href="#setup">Settings</a>)' : 'No data'}</td></tr>`;
+    if (!a) return `<tr>${nm}<td colspan="${MATRIX_COLS.length + 1}" class="plabel">${!r ? 'Loading…' : r.err === 'nokey' ? 'No free source: needs a Twelve Data key (<a href="#setup">Settings</a>)' : 'No data'}</td></tr>`;
     return `<tr>${nm}${MATRIX_COLS.map(c => `<td>${a[c[0]] ? pill(a[c[0]]) : '<span class="plabel">Not enough history</span>'}</td>`).join('')}<td>${a.bias ? `<span class="pill ${a.bias.state}">${esc(a.bias.label)}</span>` : '–'}</td></tr>`;
   }).join('') || `<tr><td colspan="${MATRIX_COLS.length + 2}" class="empty"><b>No assets yet</b>Add assets to your <a href="#watchlist">watchlist</a> to see signals here.</td></tr>`;
 }
@@ -907,7 +917,7 @@ INIT.setup = () => {
   const keyState = () => {
     const has = !!settings().tdKey;
     $('#key-state').className = 'key-state' + (has ? ' on' : '');
-    $('#key-state').textContent = has ? 'A key is saved in this browser.' : 'No key saved. Crypto signals still work.';
+    $('#key-state').textContent = has ? 'A key is saved in this browser.' : 'No key saved. Free sources still cover crypto, most large US stocks, gold and silver.';
   };
   keyState();
   $('#key-show').addEventListener('click', e => {

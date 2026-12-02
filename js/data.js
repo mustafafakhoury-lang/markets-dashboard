@@ -82,8 +82,9 @@
     const key = settings().tdKey;
     if (!key) throw Object.assign(new Error('No Twelve Data key'), { code: 'nokey' });
     return tdQueue(async () => {
-      const u = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=${size}&apikey=${encodeURIComponent(key)}`;
-      const r = await fetch(u);
+      // The key goes in a header, so it never appears in a URL, the browser history or server logs.
+      const u = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=${size}`;
+      const r = await fetch(u, { headers: { Authorization: 'apikey ' + key } });
       const j = await r.json();
       if (j.status === 'error' || !j.values) throw new Error(j.message || 'Twelve Data error');
       return j.values.slice().reverse();
@@ -95,37 +96,123 @@
     }));
   }
 
-  // ---- public API ------------------------------------------------------------
-  async function daily(tv) {
-    const m = mapSymbol(tv);
-    const key = `d:${m.src}:${m.id}`;
-    const hit = cached(key, m.src === 'binance' ? 5 * 60e3 : 30 * 60e3);
-    if (hit) return { bars: hit, map: m };
-    const bars = m.src === 'binance' ? await binanceKlines(m.id, '1d', 320) : await tdSeries(m.id, '1day', 320);
-    putCache(key, bars);
-    return { bars, map: m };
+  // ---- Hyperliquid (free, no key) ---------------------------------------------
+  // Its "xyz" market lists perpetual futures that track US stocks, indices, metals and FX. Prices follow
+  // the real assets closely, but the volume is traded on Hyperliquid, not on the stock exchange,
+  // and the contracts trade around the clock. 5-minute history is about 17 days.
+  const HL = 'https://api.hyperliquid.xyz/info';
+  const US_EX = ['', 'NASDAQ', 'NYSE', 'AMEX', 'ARCA', 'NYSEARCA', 'BATS', 'CBOE'];
+  const HL_ALIAS = { XAUUSD: 'GOLD', XAGUSD: 'SILVER', XPTUSD: 'PLATINUM', XPDUSD: 'PALLADIUM', XCUUSD: 'COPPER', COPPER: 'COPPER',
+    DXY: 'DXY', SPX: 'SP500', SPXUSD: 'SP500', US500: 'SP500', NDX: 'XYZ100', NSXUSD: 'XYZ100', NAS100: 'XYZ100', VIX: 'VIX',
+    EURUSD: 'EUR', GBPUSD: 'GBP', USDJPY: 'JPY' };
+  async function hlPost(body) {
+    const r = await fetch(HL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(`Hyperliquid ${r.status}`);
+    return r.json();
+  }
+  let hlNames = null;
+  async function hlUniverse() {
+    if (hlNames) return hlNames;
+    let names = cached('hl-uni', 864e5);
+    if (!names) {
+      const m = await hlPost({ type: 'meta', dex: 'xyz' });
+      names = m.universe.filter(u => !u.isDelisted).map(u => u.name.replace(/^xyz:/, ''));
+      putCache('hl-uni', names);
+    }
+    return (hlNames = new Set(names));
+  }
+  // TradingView symbol -> Hyperliquid coin ('xyz:AAPL'), or null when it has no market for it.
+  // Stocks match by exact ticker on US exchanges only; metals, indices and FX through HL_ALIAS.
+  // Hyperliquid names that are commodities, indices or currencies, so a stock with the same ticker
+  // (NYSE:GOLD is Gold.com, NYSE:CL is Colgate) is never matched to them.
+  const HL_NOT_STOCK = new Set(['GOLD', 'SILVER', 'COPPER', 'CL', 'NATGAS', 'URANIUM', 'ALUMINIUM', 'PLATINUM', 'PALLADIUM', 'DXY', 'VIX',
+    'SP500', 'XYZ100', 'JPY', 'EUR', 'GBP', 'KRW', 'CORN', 'WHEAT', 'BRENTOIL', 'TTF', 'HO', 'JP225', 'KR200', 'NIFTY', 'IBOV', 'H100', 'VOL', 'DRAM']);
+  async function hlCoin(tv) {
+    const [ex, tk] = tv.includes(':') ? tv.toUpperCase().split(':') : ['', tv.toUpperCase()];
+    const name = US_EX.includes(ex) ? (HL_NOT_STOCK.has(tk) ? null : tk) : HL_ALIAS[tk];
+    if (!name) return null;
+    const u = await hlUniverse().catch(() => null);
+    return u && u.has(name) ? 'xyz:' + name : null;
+  }
+  const HL_MS = { '5m': 3e5, '1h': 36e5, '1d': 864e5 };
+  async function hlCandles(coin, interval, n) {
+    const end = Date.now();
+    const a = await hlPost({ type: 'candleSnapshot', req: { coin, interval, startTime: end - (n + 2) * HL_MS[interval], endTime: end } });
+    if (!Array.isArray(a) || !a.length) throw new Error('No Hyperliquid data for ' + coin.replace('xyz:', ''));
+    return a.map(x => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v })).slice(-n);
   }
 
+  // ---- public API ------------------------------------------------------------
+  // Stocks, ETFs, metals and FX: the user's Twelve Data key when there is one (real exchange volume, longer
+  // history), otherwise Hyperliquid. If Twelve Data fails (rate limit, unknown symbol) Hyperliquid fills in.
+  const nokey = () => Object.assign(new Error('No Twelve Data key'), { code: 'nokey' });
+  async function viaHl(tv, err) {
+    const coin = await hlCoin(tv);
+    if (!coin) throw err;
+    return coin;
+  }
+  async function daily(tv) {
+    const m = mapSymbol(tv);
+    if (m.src === 'binance') {
+      const key = `d:binance:${m.id}`;
+      const hit = cached(key, 5 * 60e3);
+      if (hit) return { bars: hit, map: m };
+      const bars = await binanceKlines(m.id, '1d', 320);
+      putCache(key, bars);
+      return { bars, map: m };
+    }
+    if (settings().tdKey) {
+      const key = `d:td:${m.id}`;
+      const hit = cached(key, 30 * 60e3);
+      if (hit) return { bars: hit, map: m };
+      try { const bars = await tdSeries(m.id, '1day', 320); putCache(key, bars); return { bars, map: m }; }
+      catch (e) { var tdErr = e; }
+    }
+    const coin = await viaHl(tv, tdErr || nokey());
+    const map = { src: 'hl', id: coin };
+    const key = `d:hl:${coin}`;
+    const hit = cached(key, 15 * 60e3);
+    if (hit) return { bars: hit, map };
+    const bars = await hlCandles(coin, '1d', 320);
+    putCache(key, bars);
+    return { bars, map };
+  }
+
+  // m: {src: 'binance'|'td'|'hl', id}
   async function hourly(m, n = 24) {
     const key = `h:${m.src}:${m.id}:${n}`;
-    const hit = cached(key, m.src === 'binance' ? 2 * 60e3 : 15 * 60e3);
+    const hit = cached(key, m.src === 'td' ? 15 * 60e3 : 2 * 60e3);
     if (hit) return hit;
-    const bars = m.src === 'binance' ? await binanceKlines(m.id, '1h', n) : await tdSeries(m.id, '1h', n);
+    const bars = m.src === 'binance' ? await binanceKlines(m.id, '1h', n) : m.src === 'hl' ? await hlCandles(m.id, '1h', n) : await tdSeries(m.id, '1h', n);
     putCache(key, bars);
     return bars;
   }
 
   // 5-minute bars of a US stock in New York time, for the day-trade tools. Kept in memory only:
-  // 60 days of them is too large for localStorage.
+  // 60 days of them is too large for localStorage. The array's .src says which source answered.
+  const NY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const nyParts = t => { const p = {}; for (const x of NY.formatToParts(t)) p[x.type] = x.value; return { d: `${p.year}-${p.month}-${p.day}`, m: (+p.hour % 24) * 60 + +p.minute }; };
   const mem = new Map();
   async function bars5(ticker, size) {
     const key = ticker + ':' + size;
     const hit = mem.get(key);
     if (hit && Date.now() - hit.t < 2 * 60e3) return hit.d;
-    const d = (await tdValues(ticker, '5min', size)).map(v => ({
-      d: v.datetime.slice(0, 10), m: +v.datetime.slice(11, 13) * 60 + +v.datetime.slice(14, 16),
-      o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: v.volume != null ? +v.volume : 0,
-    }));
+    let d, tdErr;
+    if (settings().tdKey) {
+      try {
+        d = (await tdValues(ticker, '5min', size)).map(v => ({
+          d: v.datetime.slice(0, 10), m: +v.datetime.slice(11, 13) * 60 + +v.datetime.slice(14, 16),
+          o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: v.volume != null ? +v.volume : 0,
+        }));
+        d.src = 'td';
+      } catch (e) { tdErr = e; }
+    }
+    if (!d) {
+      const coin = await viaHl(ticker, tdErr || nokey());
+      // the free history is ~5000 bars (24/7); a scan needs the last session, which can be 4 days back over a holiday weekend
+      d = (await hlCandles(coin, '5m', size >= 1000 ? 5000 : 1500)).map(b => Object.assign(nyParts(b.t), { o: b.o, h: b.h, l: b.l, c: b.c, v: b.v }));
+      d.src = 'hl';
+    }
     mem.set(key, { t: Date.now(), d });
     return d;
   }
@@ -139,5 +226,5 @@
   }
 
   pruneCache();
-  g.Data = { store, settings, mapSymbol, daily, hourly, bars5, search };
+  g.Data = { store, settings, mapSymbol, daily, hourly, bars5, search, hlCoin };
 })(window);

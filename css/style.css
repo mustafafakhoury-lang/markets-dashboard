@@ -580,3 +580,6 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+.tm-warn{display:flex;gap:var(--s2);align-items:flex-start;margin-top:var(--s3);padding:10px 12px;border-radius:var(--r-sm);font-size:13.5px;color:var(--text);
+  background:color-mix(in srgb,var(--warn) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+.tm-warn .ico{color:var(--warn);margin-top:1px}

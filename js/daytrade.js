@@ -10,6 +10,11 @@
   const COIN_FLIP = 0.05, STRONG = 0.15, MANY_NEITHER = 0.40;
   // 1:00 p.m. closes, from the skill (nyse.com/markets/hours-calendars)
   const EARLY_CLOSE = { '2026-11-27': 'day after Thanksgiving', '2026-12-24': 'Christmas Eve', '2027-11-26': 'day after Thanksgiving' };
+  // Full-day closures, from the skill (trader-alerts). Sources that trade around the clock have bars on these days.
+  const HOLIDAYS = new Set(['2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07',
+    '2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05',
+    '2027-09-06', '2027-11-25', '2027-12-24']);
+  const tradingDay = d => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w > 0 && w < 6 && !HOLIDAYS.has(d); };
   const US_EX = ['NASDAQ', 'NYSE', 'AMEX', 'ARCA', 'NYSEARCA', 'BATS', 'CBOE'];
 
   // The rules only make sense for US-listed stocks and ETFs.
@@ -26,7 +31,7 @@
   }
   const clock = m => `${(Math.floor(m / 60) % 12) || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`;
   const dayLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const lastSlot = d => (EARLY_CLOSE[d] ? (13 * 60 - OPEN) / 5 : SESSION_BARS) - 1;
+  function lastSlot(d) { return (EARLY_CLOSE[d] ? (13 * 60 - OPEN) / 5 : SESSION_BARS) - 1; }
   const r2 = x => Math.round(x * 100) / 100;
   const centsDown = x => Math.floor(Math.round(x * 1e6) / 1e4) / 100;
 
@@ -35,7 +40,7 @@
     const days = {};
     for (const b of bars) {
       const s = (b.m - OPEN) / 5;
-      if (!Number.isInteger(s) || s < 0 || s >= SESSION_BARS) continue;
+      if (!Number.isInteger(s) || s < 0 || s > lastSlot(b.d) || !tradingDay(b.d)) continue;
       if (b.d > now.d || (b.d === now.d && b.m + 5 > now.m)) continue; // still forming
       (days[b.d] = days[b.d] || []).push(Object.assign({ s }, b));
     }
@@ -85,10 +90,10 @@
   // 2. Each replay walks bars k+1..last from the entry price, drawing bar i from slots i±2.
   //    The stop is checked before the target inside a bar (the conservative call).
   // 3. History: the same opening-range rule re-run on every past full session.
-  function timeMachine(bars, p, { replays = 10000, seed = 19, window = 2, now } = {}) {
+  function timeMachine(bars, p, { replays = 10000, seed = 19, window = 2, now, minSessions = MIN_SESSIONS } = {}) {
     const days = sessions(bars, now);
     const full = Object.keys(days).filter(d => d < p.date && days[d].length === SESSION_BARS).sort().map(d => [d, days[d]]);
-    if (full.length < MIN_SESSIONS) throw new Error(`Only ${full.length} full past sessions in the data; the Time Machine needs at least ${MIN_SESSIONS}.`);
+    if (full.length < minSessions) throw new Error(`Only ${full.length} full past sessions in the data; the Time Machine needs at least ${minSessions}.`);
     const last = lastSlot(p.date);
     if (!(p.k >= 0 && p.k < last)) throw new Error('The entry time must be after 9:30 AM and before the close.');
     const risk = p.entry - p.stop;
@@ -179,5 +184,5 @@
     return out;
   }
 
-  g.DT = { OPEN, SESSION_BARS, EARLY_CLOSE, isUS, nyNow, clock, dayLabel, sessions, orb, plan, timeMachine, lastSlot };
+  g.DT = { OPEN, SESSION_BARS, EARLY_CLOSE, MIN_SESSIONS, isUS, nyNow, clock, dayLabel, sessions, orb, plan, timeMachine, lastSlot };
 })(window);

@@ -15,9 +15,10 @@ A free, installable web app for following stocks, gold, silver and crypto:
 | --- | --- | --- |
 | Prices, charts, news, calendar, screener | TradingView embeddable widgets | No |
 | Crypto volume and signals | Binance public market data | No |
-| Stock, ETF, gold and silver volume and signals | [Twelve Data](https://twelvedata.com/pricing) free plan | Yes, your own, entered in Settings and stored only in your browser |
+| Stocks, indices, gold and silver without a key (prices, signals, pressure, day-trade tools) | [Hyperliquid](https://hyperliquid.xyz) public API: its "xyz" perpetual markets that track US stocks, the S&P 500, Nasdaq 100, gold and silver | No |
+| Stock, ETF, gold and silver exchange data (real volume, every US stock, longer history) | [Twelve Data](https://twelvedata.com/pricing) free plan | Optional, your own, entered in Settings, stored only in your browser and sent in a request header (never in a URL) |
 
-No API keys are stored in this repository.
+No API keys are stored in this repository. With a key, Twelve Data is used first and Hyperliquid fills in when it fails. Hyperliquid prices track the real assets closely, but its markets trade around the clock and the volume is traded on Hyperliquid, not on the stock exchange; the app labels those rows.
 
 ## How the pressure meter works
 
@@ -26,7 +27,7 @@ No API keys are stored in this repository.
 
 ## Day-trade tools
 
-US stocks and ETFs only (the rules need the 9:30 AM to 4:00 PM New York session), long side only, and nothing places a trade. Both need a Twelve Data key; the free plan allows 8 requests a minute, so scanning the Dow 30 takes about 4 minutes.
+US stocks and ETFs only (the rules need the 9:30 AM to 4:00 PM New York session), long side only, and nothing places a trade. Without a key they use Hyperliquid (stocks it lists; it keeps about 17 days of 5-minute bars, so the Time Machine runs on ~11 sessions and warns that the odds are rough). With a Twelve Data key every US stock works and the Time Machine gets ~60 sessions; that free plan allows 8 requests a minute, so scanning the Dow 30 takes about 4 minutes. Weekends and NYSE holidays are skipped.
 
 - **Scanner**: opening range = first 15 (or 30) minutes; a setup triggers on the first 5-minute bar that closes above the range high. Plan: stop at the range midpoint (rounded down to the cent), target at 1R, 2R or 3R.
 - **Time Machine**: builds a pool of each past full session's 5-minute bars (as ratios to the previous close), replays the rest of the day 10,000 times with seed 19 (stop checked before target inside a bar), and re-runs the same rule on every past session. On the skill's TSLA test data it gives the same history (33 of 59 days, 13 target / 15 stop) and the same verdict; the replay odds differ by a few tenths of a percent because the random generator differs.
