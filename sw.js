@@ -1,5 +1,5 @@
 // App-shell cache so the app opens fast and installs on phones. Market data is never cached here.
-const CACHE = 'markets-pulse-v8';
+const CACHE = 'markets-pulse-v9';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/daytrade.js', 'js/scenario.js', 'js/app.js', 'manifest.webmanifest', 'icons/logo-mark.png', 'icons/favicon-64.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
 // Network first for our own files (so updates show up), cache as offline fallback.
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/data/')) return; // price data: always from the network
   e.respondWith(
     fetch(e.request).then(r => {
       const copy = r.clone();

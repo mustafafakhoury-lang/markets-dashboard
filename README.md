@@ -42,6 +42,27 @@ Bull, Base and Bear cases for the next 1, 2 or 4 weeks for any stock, metal or c
 - **Setups** (day-trader-skill's daily scan): 20-day closing-high breakout, bull flag, reclaimed 20-day average, oversold (RSI under 30), oversold bounce.
 - **Triggers**: only scheduled events in the window, worded as conditions (trader-skill's news rule: report what is scheduled, never say what the price will do): the Fed (FOMC list), US CPI and jobs reports (BLS's official schedule, loaded to April 13, 2027), China CPI and PMI (their usual timing, marked approximate, until the 2027 NBS calendar is out) and, for stocks, earnings: Twelve Data's date with a key, otherwise estimated from the company's past earnings filings (8-K item 2.02) on SEC EDGAR.
 
+## Lebanon tab
+
+- **USD/LBP rate**: [ExchangeRate-API](https://www.exchangerate-api.com)'s free open endpoint (updated daily, attribution shown on the page). Every lira amount on the tab uses this rate, and the page shows it.
+- **Gold and silver**: the site's live international spot price (Twelve Data with a key, otherwise Hyperliquid), per ounce and per gram, in USD and LBP. Zoughaib & Sons answers automated requests with a CAPTCHA and Boghos lists its products without prices, so no shop price is read automatically.
+- **Jewellery price per gram** (18K, 21K, 24K): gold value = ounce price ÷ 31.1035 × purity (0.750 / 0.875 / 0.999). You pay = gold value × (1 + markup) + making charge per gram; you get back = gold value × (1 − buyback discount); spread = pay − get, also as a % of the price. Defaults $8/g, 5%, 4%, editable in Settings (saved as `mp-jewel`). A calculator gives the cost of buying and the amount from selling for any weight and karat. "My shop quotes" (saved as `mp-lb-quotes`) averages the per-gram prices you are actually quoted and compares them with the estimate.
+- **Fuel**: the Ministry of Energy and Water's official price table (gasoline 95 and 98 and diesel per 20 litres, the 10 kg gas cylinder), with the decision number and date and the change from the previous schedule.
+- **Updates**: `.github/workflows/lebanon-data.yml` runs `scripts/update-lebanon.mjs` every hour and commits `data/lebanon.json` only when a price or the rate changes (or every 6 hours to refresh the check time). If a source fails, the last good data is kept and the error is shown on the page. The page reads the file from the repository first, so a new schedule shows up without waiting for a Pages rebuild. Run it by hand from the Actions tab (Lebanon data → Run workflow).
+
+### Rent map
+
+An OpenStreetMap map (Leaflet) with filters for property type, bedrooms and size, reading `data/rents.json`. It is empty for now: darna.me blocks automated access (a Cloudflare challenge, and its robots.txt bars AI crawlers from listings), and REVERA Realty's terms forbid copying without permission. Once a source allows it (for example darna.me granting permission or a data feed), add one record per area and segment:
+
+```json
+{ "source": "darna.me", "source_url": "https://darna.me/homes/rentals", "updated": "2026-12-02",
+  "areas": [
+    { "name": "Achrafieh", "district": "Beirut", "lat": 33.888, "lon": 35.52, "type": "apartment",
+      "bedrooms": 2, "sqm": 120, "rent_usd": 900, "listings": 14, "date": "2026-12-02" } ] }
+```
+
+`type` is `apartment` or `house`; `rent_usd` is the average monthly asking rent of those `listings`. The map averages records per area, weighted by `listings`, colours areas by rent (five steps) and sizes circles by the number of listings.
+
 ## Design system and themes
 
 - All colours, spacing and radii are CSS custom properties at the top of `css/style.css` (dark tokens on `:root`, light tokens on `:root[data-theme=light]`). Green and red are reserved for market direction and always come with a sign, arrow or word.

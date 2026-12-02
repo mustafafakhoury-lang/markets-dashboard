@@ -74,6 +74,10 @@
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="i-cedar" viewBox="0 0 24 24"><path d="M12 3l3 4h-2l3.5 4H14l4 5H6l4-5H7.5L11 7H9zM12 16v5"/></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16M3 21h12M7 8h4M14 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="14.5" r="6"/><path d="M9.5 8.8L8 5l2-2h4l2 2-1.5 3.8"/></symbol>
     <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h10M4 12h7M4 18h4M17 5v14M14 16l3 3 3-3"/></symbol>
   </defs>
 </svg>
@@ -92,6 +96,7 @@
     <a href="#news" data-tab="news"><svg class="ico"><use href="#i-news"/></svg><span>News</span></a>
     <a href="#screener" data-tab="screener"><svg class="ico"><use href="#i-screener"/></svg><span>Screener</span></a>
     <a href="#playbooks" data-tab="playbooks"><svg class="ico"><use href="#i-playbooks"/></svg><span>Playbooks</span></a>
+    <a href="#lebanon" data-tab="lebanon"><svg class="ico"><use href="#i-cedar"/></svg><span>Lebanon</span></a>
     <a href="#setup" data-tab="setup"><svg class="ico"><use href="#i-settings"/></svg><span>Settings</span></a>
   </nav>
   <div class="top-tools">
@@ -421,6 +426,80 @@
   </section>
 </section>
 
+<!-- LEBANON -->
+<section class="view" id="v-lebanon" aria-labelledby="h-lb" hidden>
+  <div class="page-head">
+    <p class="eyebrow">Local prices</p>
+    <h1 id="h-lb">Lebanon</h1>
+    <p class="sub">Gold and silver in dollars and lira with jeweller estimates, official fuel prices from the Ministry of Energy and Water, and a rent map.</p>
+  </div>
+  <div class="card lb-rate" id="lb-rate" aria-live="polite"><span class="skel" style="width:16em"></span></div>
+  <nav class="chips jump" aria-label="Jump to section">
+    <button type="button" data-jump="s-lb-metals">Gold &amp; silver</button><button type="button" data-jump="s-lb-jewel">Jewellery</button>
+    <button type="button" data-jump="s-lb-fuel">Fuel</button><button type="button" data-jump="s-lb-rent">Rent map</button>
+  </nav>
+
+  <section class="section" id="s-lb-metals" aria-labelledby="h-lb-metals">
+    <div class="section-head"><h2 id="h-lb-metals"><svg class="ico"><use href="#i-metals"/></svg>Gold and silver</h2><span class="meta" id="lb-metals-upd"></span></div>
+    <div class="lb-grid" id="lb-metals"></div>
+    <p class="fine" id="lb-metals-note"></p>
+  </section>
+
+  <section class="section" id="s-lb-jewel" aria-labelledby="h-lb-jewel">
+    <div class="section-head"><h2 id="h-lb-jewel"><svg class="ico"><use href="#i-ring"/></svg>Jewellery price per gram</h2><span class="kind estimated">Estimate</span></div>
+    <article class="card flush">
+      <header class="card-head pad"><h3>What a finished piece costs at a jeweller</h3><span class="meta" id="lb-jewel-upd"></span></header>
+      <p class="fine pad-x" id="lb-jewel-formula"></p>
+      <div class="scroll"><table class="lb-table" id="lb-jewel"></table></div>
+    </article>
+    <div class="grid2 lb-tools">
+      <article class="card" aria-labelledby="h-lb-calc">
+        <header class="card-head"><h3 id="h-lb-calc">Calculator</h3><a class="link" href="#setup">Edit charges in Settings</a></header>
+        <form class="lb-calc" id="lb-calc" novalidate>
+          <label>Weight (grams)<input id="lb-g" type="number" inputmode="decimal" min="0" step="0.01" value="10"></label>
+          <label>Karat<select id="lb-k"><option value="18">18K</option><option value="21">21K</option><option value="24">24K</option></select></label>
+        </form>
+        <div class="lb-calc-out" id="lb-calc-out" aria-live="polite"></div>
+      </article>
+      <article class="card" aria-labelledby="h-lb-quotes">
+        <header class="card-head"><h3 id="h-lb-quotes">My shop quotes</h3><span class="meta">Real prices you were quoted</span></header>
+        <p class="fine lb-q-help">Jewellers such as Zoughaib &amp; Sons and Boghos do not publish per-gram jewellery prices that a site can read, so add the prices you are quoted. The average per karat is compared with the estimate.</p>
+        <form class="lb-qform" id="lb-qform" autocomplete="off" novalidate>
+          <label>Shop<input id="lb-q-shop" maxlength="40" placeholder="e.g. Zoughaib &amp; Sons"></label>
+          <label>Karat<select id="lb-q-k"><option value="18">18K</option><option value="21">21K</option><option value="24">24K</option></select></label>
+          <label>Price per gram<input id="lb-q-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="USD"></label>
+          <button class="btn primary" type="submit"><svg class="ico"><use href="#i-plus"/></svg>Add</button>
+        </form>
+        <p class="err" id="lb-q-err" role="alert"></p>
+        <div id="lb-quotes"></div>
+      </article>
+    </div>
+    <p class="fine">Estimates built from the international gold price and the charges in Settings. Real prices vary by shop, design and weight; always ask for the per-gram price and the making charge before buying.</p>
+  </section>
+
+  <section class="section" id="s-lb-fuel" aria-labelledby="h-lb-fuel">
+    <div class="section-head"><h2 id="h-lb-fuel"><svg class="ico"><use href="#i-fuel"/></svg>Fuel prices</h2><span class="kind reported">Official</span></div>
+    <div class="lb-grid" id="lb-fuel"><span class="skel" style="width:20em"></span></div>
+    <p class="fine" id="lb-fuel-note"></p>
+  </section>
+
+  <section class="section" id="s-lb-rent" aria-labelledby="h-lb-rent">
+    <div class="section-head"><h2 id="h-lb-rent"><svg class="ico"><use href="#i-map"/></svg>Average rent map</h2><span class="meta" id="lb-rent-upd"></span></div>
+    <article class="card">
+      <form class="toolbar lb-rent-f" id="lb-rent-f">
+        <label>Property<select id="lb-r-type"><option value="">Any</option><option value="apartment">Apartment</option><option value="house">House</option></select></label>
+        <label>Bedrooms<select id="lb-r-bed"><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></label>
+        <label>Size<select id="lb-r-sqm"><option value="">Any</option><option value="0-80">Under 80 m²</option><option value="80-150">80 – 150 m²</option><option value="150-250">150 – 250 m²</option><option value="250-99999">Over 250 m²</option></select></label>
+      </form>
+      <div class="lb-map-wrap"><div class="lb-map" id="lb-map" role="region" aria-label="Map of average rents in Lebanon"></div><div class="lb-map-msg" id="lb-map-msg" hidden></div></div>
+      <div class="lb-legend" id="lb-legend"></div>
+      <div class="scroll"><table class="lb-table" id="lb-rent-table"></table></div>
+      <p class="fine" id="lb-rent-note"></p>
+    </article>
+  </section>
+  <p class="scn-note"><svg class="ico"><use href="#i-info"/></svg>For information only, not financial advice. Check prices with the shop, station or landlord before acting.</p>
+</section>
+
 <!-- SETTINGS -->
 <section class="view" id="v-setup" aria-labelledby="h-set" hidden>
   <div class="page-head">
@@ -488,6 +567,23 @@
       </div>
     </section>
 
+    <section class="card set" aria-labelledby="h-jewel-set">
+      <header class="card-head"><h2 id="h-jewel-set"><svg class="ico"><use href="#i-ring"/></svg>Jewellery pricing (Lebanon tab)</h2></header>
+      <form id="jewel-form" novalidate>
+        <div class="three">
+          <div><label for="j-making">Making charge ($ per gram)</label><input id="j-making" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
+          <div><label for="j-markup">Jeweller markup (% of gold value)</label><input id="j-markup" type="number" min="0" max="50" step="0.5" inputmode="decimal"></div>
+          <div><label for="j-buyback">Buyback discount (%)</label><input id="j-buyback" type="number" min="0" max="50" step="0.5" inputmode="decimal"></div>
+        </div>
+        <p class="fine" id="jewel-preview"></p>
+        <div class="form-foot">
+          <button class="btn primary" type="submit">Save jewellery pricing</button>
+          <button class="btn ghost" type="button" id="jewel-reset">Defaults ($8, 5%, 4%)</button>
+          <p class="ok" id="jewel-ok" role="status"></p>
+        </div>
+      </form>
+    </section>
+
     <section class="card set" aria-labelledby="h-move">
       <header class="card-head"><h2 id="h-move"><svg class="ico"><use href="#i-list"/></svg>Move your watchlist</h2></header>
       <textarea id="wl-json" rows="6" spellcheck="false" aria-label="Watchlist as text"></textarea>
@@ -519,6 +615,7 @@
   <a href="#news" data-tab="news"><svg class="ico"><use href="#i-news"/></svg>News</a>
   <a href="#screener" data-tab="screener"><svg class="ico"><use href="#i-screener"/></svg>Screener</a>
   <a href="#playbooks" data-tab="playbooks"><svg class="ico"><use href="#i-playbooks"/></svg>Playbooks</a>
+  <a href="#lebanon" data-tab="lebanon"><svg class="ico"><use href="#i-cedar"/></svg>Lebanon</a>
 </nav>
 
 <script src="js/indicators.js"></script>

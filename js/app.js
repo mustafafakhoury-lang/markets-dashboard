@@ -9,7 +9,7 @@ const dark = () => { const t = document.documentElement.dataset.theme; return t 
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 
 // ---------------------------------------------------------------- watchlist
 // g = the list an asset belongs to ('' = only under All)
@@ -159,7 +159,7 @@ addEventListener('online', status);
 addEventListener('offline', status);
 
 // ---------------------------------------------------------------- router
-const VIEWS = ['overview', 'watchlist', 'signals', 'news', 'screener', 'playbooks', 'setup'];
+const VIEWS = ['overview', 'watchlist', 'signals', 'news', 'screener', 'playbooks', 'lebanon', 'setup'];
 const inited = new Set();
 const INIT = {};
 function route() {
@@ -170,6 +170,7 @@ function route() {
   if (!inited.has(id)) { inited.add(id); INIT[id] && INIT[id](); }
   redrawStale();
   if (id === 'playbooks') renderMatrix();
+  if (id === 'lebanon') { if (lb.map) setTimeout(() => lb.map.invalidateSize(), 0); if (lb.gold) lbJewel(); }
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -1008,6 +1009,201 @@ INIT.playbooks = () => {
   }).join('');
 };
 
+// ---------------------------------------------------------------- Lebanon
+// Fuel prices and the USD/LBP rate come from data/lebanon.json, written hourly by a GitHub Action
+// (scripts/update-lebanon.mjs). Gold and silver use the live prices the rest of the site uses.
+const OZ = 31.1035;
+const KARATS = [[18, 0.750], [21, 0.875], [24, 0.999]];
+const JEWEL_DEF = { making: 8, markup: 5, buyback: 4 };
+const jewelSet = () => Object.assign({}, JEWEL_DEF, store.get('mp-jewel', {}));
+// What you pay at the jeweller = gold value x (1 + markup) + making charge; what they pay you = gold value x (1 - buyback).
+function jewelPrice(spotOz, purity, s = jewelSet()) {
+  const raw = spotOz / OZ * purity;
+  const sell = raw * (1 + s.markup / 100) + s.making;
+  const buy = raw * (1 - s.buyback / 100);
+  return { raw, sell, buy, spread: sell - buy, spreadPct: (sell - buy) / sell * 100 };
+}
+const DATA_RAW = 'https://raw.githubusercontent.com/mustafafakhoury-lang/markets-dashboard/main/data/';
+const lb = { data: null, rents: null, gold: null, silver: null, at: 0, map: null, layer: null };
+const usd2 = x => '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const lbpFmt = x => Math.round(x).toLocaleString('en-US') + ' LBP';
+const lbRate = () => lb.data && lb.data.rate ? lb.data.rate.usd_lbp : null;
+const both = x => `<b>${usd2(x)}</b><span>${lbRate() ? lbpFmt(x * lbRate()) : 'LBP: rate unavailable'}</span>`;
+const longDay = d => new Date(d + (d.length === 10 ? 'T12:00:00Z' : '')).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: d.length === 10 ? 'UTC' : undefined });
+const when = t => `${new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${hhmm(t)}`;
+// The committed file on GitHub is fresher than the copy Pages last built; fall back to the local copy.
+async function lbJson(name) {
+  for (const u of [`${DATA_RAW}${name}?t=${Math.floor(Date.now() / 3e5)}`, `data/${name}`]) {
+    try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) return await r.json(); } catch { /* try the next one */ }
+  }
+  return null;
+}
+
+function lbRateBanner() {
+  const r = lb.data && lb.data.rate;
+  $('#lb-rate').innerHTML = r
+    ? `<span class="tile-ico"><svg class="ico"><use href="#i-globe"/></svg></span><div><small>USD/LBP rate used on this page</small><b>1 USD = ${r.usd_lbp.toLocaleString('en-US')} LBP</b></div>
+       <span class="meta">Source: <a href="${esc(r.url)}" target="_blank" rel="noopener">Rates By Exchange Rate API</a> · as of ${when(r.as_of)}</span>`
+    : '<span class="tile-ico"><svg class="ico"><use href="#i-alert"/></svg></span><div><b>Exchange rate unavailable</b><small>Lira amounts are hidden until the rate loads.</small></div>';
+}
+
+async function lbMetals() {
+  const box = $('#lb-metals');
+  const get = async tv => { try { const { bars, map } = await Data.daily(tv); const b = bars[bars.length - 1], p = bars[bars.length - 2]; return { price: b.c, chg: p ? (b.c / p.c - 1) * 100 : null, src: map.src }; } catch (e) { return { err: e.code || e.message }; } };
+  const [g, s] = await Promise.all([get('OANDA:XAUUSD'), get('OANDA:XAGUSD')]);
+  lb.gold = g; lb.silver = s; lb.at = Date.now();
+  const card = (name, m) => m.err ? `<article class="card lb-card is-na"><h3>${name}</h3><p class="plabel">No price available right now (${esc(m.err === 'nokey' ? 'no data source' : m.err)}).</p></article>`
+    : `<article class="card lb-card"><header class="lb-card-head"><h3>${name}</h3><span class="chg ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : 'flat'}">${m.chg == null ? '' : (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '% today'}</span></header>
+       <div class="lb-two"><div class="lb-val"><small>Per ounce</small>${both(m.price)}</div><div class="lb-val"><small>Per gram (pure)</small>${both(m.price / OZ)}</div></div>
+       <p class="meta">International spot price via ${SRC_NAME[m.src] || m.src}</p></article>`;
+  box.innerHTML = card('Gold', g) + card('Silver', s);
+  $('#lb-metals-upd').textContent = `Updated ${hhmm(lb.at)}`;
+  $('#lb-metals-note').innerHTML = 'Spot prices for pure metal, not a shop\'s price. Zoughaib &amp; Sons blocks automated access and Boghos lists its bars and coins without prices, so shop prices cannot be read here; add quotes you receive under <a href="#lebanon" data-jump-to="s-lb-jewel">My shop quotes</a>.';
+  lbJewel();
+}
+
+function lbJewel() {
+  const t = $('#lb-jewel'), s = jewelSet(), g = lb.gold;
+  if (!g || g.err) { t.innerHTML = '<tbody><tr><td class="empty"><b>No gold price</b>The jeweller estimate needs the live gold price.</td></tr></tbody>'; $('#lb-calc-out').innerHTML = ''; lbQuotes(); return; }
+  $('#lb-jewel-upd').textContent = `Gold ${usd2(g.price)}/oz · updated ${hhmm(lb.at)}`;
+  $('#lb-jewel-formula').innerHTML = `<b>You pay</b> = gold value + ${s.markup}% jeweller markup + ${usd2(s.making)} making charge per gram. <b>You get back</b> (selling used gold) = gold value − ${s.buyback}% buyback discount. Gold value per gram = ounce price ÷ 31.1035 × purity.`;
+  t.innerHTML = `<thead><tr><th scope="col">Karat</th><th scope="col" class="num">Gold value / g</th><th scope="col" class="num">You pay / g<small>jeweller sells</small></th><th scope="col" class="num">You get / g<small>jeweller buys</small></th><th scope="col" class="num">Jeweller's spread / g</th></tr></thead><tbody>` +
+    KARATS.map(([k, pur]) => {
+      const p = jewelPrice(g.price, pur, s);
+      return `<tr${k === 18 ? ' class="lb-hl"' : ''}><th scope="row"><b>${k}K</b><span>${(pur * 1000).toFixed(0)} purity</span></th><td class="num lb-cell" data-label="Gold value / g">${both(p.raw)}</td><td class="num lb-cell" data-label="You pay / g">${both(p.sell)}</td><td class="num lb-cell" data-label="You get / g">${both(p.buy)}</td><td class="num lb-cell" data-label="Spread / g">${both(p.spread)}<span>${p.spreadPct.toFixed(1)}% of the price</span></td></tr>`;
+    }).join('') + '</tbody>';
+  lbCalc(); lbQuotes();
+}
+
+function lbCalc() {
+  const out = $('#lb-calc-out'), g = lb.gold, grams = +$('#lb-g').value, k = +$('#lb-k').value;
+  if (!g || g.err) { out.innerHTML = ''; return; }
+  if (!(grams > 0 && grams <= 100000)) { out.innerHTML = '<p class="err">Enter a weight in grams, more than 0.</p>'; return; }
+  const p = jewelPrice(g.price, KARATS.find(x => x[0] === k)[1]);
+  const pay = p.sell * grams, get = p.buy * grams;
+  out.innerHTML = `<div class="lb-two"><div class="lb-val"><small>You would pay to buy</small>${both(pay)}</div><div class="lb-val"><small>You would get if you sell</small>${both(get)}</div></div>
+    <p class="fine">${grams} g of ${k}K: ${usd2(p.sell)}/g to buy, ${usd2(p.buy)}/g to sell. Buying and selling straight back would cost about ${usd2(pay - get)} (${p.spreadPct.toFixed(1)}%).</p>`;
+}
+
+function lbQuotes() {
+  const list = store.get('mp-lb-quotes', []), box = $('#lb-quotes'), g = lb.gold;
+  if (!list.length) { box.innerHTML = '<p class="plabel">No quotes yet.</p>'; return; }
+  const avg = KARATS.map(([k, pur]) => {
+    const q = list.filter(x => x.k === k);
+    if (!q.length) return '';
+    const a = q.reduce((s, x) => s + x.usd, 0) / q.length;
+    const est = g && !g.err ? jewelPrice(g.price, pur).sell : null;
+    return `<div class="lb-avg"><small>${k}K average of ${q.length} quote${q.length === 1 ? '' : 's'}</small>${both(a)}${est ? `<span class="plabel">${a >= est ? '+' : ''}${((a / est - 1) * 100).toFixed(1)}% vs the estimate (${usd2(est)})</span>` : ''}</div>`;
+  }).join('');
+  box.innerHTML = `<div class="lb-avgs">${avg}</div><div class="scroll"><table class="lb-table lb-qt"><thead><tr><th scope="col">Shop</th><th scope="col">Karat</th><th scope="col" class="num">Per gram</th><th scope="col">Added</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>${
+    list.map((x, i) => `<tr><td>${esc(x.shop || '–')}</td><td>${x.k}K</td><td class="num">${usd2(x.usd)}${lbRate() ? `<span class="plabel"> · ${lbpFmt(x.usd * lbRate())}</span>` : ''}</td><td>${esc(longDay(x.d))}</td><td class="c-act"><button class="icon-btn" type="button" data-q-rm="${i}" aria-label="Remove quote from ${esc(x.shop || 'shop')}"><svg class="ico"><use href="#i-x"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function lbFuel() {
+  const f = lb.data && lb.data.fuel, box = $('#lb-fuel'), r = lbRate();
+  if (!f) { box.innerHTML = '<div class="card empty"><b>Fuel prices unavailable</b>The data file could not be loaded. Check your connection and reload.</div>'; $('#lb-fuel-note').textContent = ''; return; }
+  box.innerHTML = f.items.map(x => {
+    const d = x.prev ? x.lbp - x.prev : null;
+    return `<article class="card lb-card"><header class="lb-card-head"><h3>${esc(x.name)}</h3>${d != null ? `<span class="chg ${d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}" title="Previous ${x.prev.toLocaleString('en-US')} LBP${x.prevDate ? ' on ' + esc(longDay(x.prevDate)) : ''}">${d > 0 ? '+' : ''}${d.toLocaleString('en-US')} LBP (${d > 0 ? '+' : ''}${(d / x.prev * 100).toFixed(1)}%)</span>` : ''}</header>
+      <div class="lb-val lb-big"><small>Per ${esc(x.unit)}</small><b>${x.lbp.toLocaleString('en-US')} LBP</b><span>${r ? usd2(x.lbp / r) : 'USD: rate unavailable'}</span></div>
+      <p class="meta">${x.date ? esc(longDay(x.date)) : ''}${x.decision ? ` · decision ${esc(x.decision)}` : ''}</p></article>`;
+  }).join('');
+  const err = lb.data.errors && lb.data.errors.fuel;
+  $('#lb-fuel-note').innerHTML = `Official prices from the <a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.source)}</a>, in lira; dollars at the rate above. Checked automatically every hour; last check ${when(lb.data.checked)}.` +
+    (err ? ` <span class="err">The last check could not reach the ministry (${esc(err)}); showing the latest schedule it had.</span>` : '');
+}
+
+// ---- rent map (Leaflet + OpenStreetMap), from data/rents.json
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'; document.head.appendChild(l);
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';
+    s.onload = res; s.onerror = () => rej(new Error('The map library could not load. Your network or an ad blocker may be blocking it.'));
+    document.head.appendChild(s);
+  });
+}
+function rentRows() {
+  const areas = (lb.rents && lb.rents.areas) || [], type = $('#lb-r-type').value, bed = $('#lb-r-bed').value, sqm = $('#lb-r-sqm').value;
+  const [lo, hi] = sqm ? sqm.split('-').map(Number) : [0, Infinity];
+  const byArea = new Map();
+  for (const a of areas) {
+    if (type && a.type !== type) continue;
+    if (bed && !(bed === '4' ? a.bedrooms >= 4 : a.bedrooms === +bed)) continue;
+    if (sqm && !(a.sqm >= lo && a.sqm < hi)) continue;
+    if (!(a.rent_usd > 0) || !isFinite(a.lat) || !isFinite(a.lon)) continue;
+    const k = a.name + '|' + (a.district || ''), n = a.listings > 0 ? a.listings : 1;
+    const x = byArea.get(k) || { name: a.name, district: a.district, lat: a.lat, lon: a.lon, sum: 0, n: 0, date: a.date };
+    x.sum += a.rent_usd * n; x.n += n; if (a.date > (x.date || '')) x.date = a.date;
+    byArea.set(k, x);
+  }
+  return [...byArea.values()].map(x => Object.assign(x, { avg: x.sum / x.n })).sort((a, b) => b.avg - a.avg);
+}
+const RENT_COLORS = ['#BFDBFE', '#60A5FA', '#3B82F6', '#1D4ED8', '#1E3A8A'];
+function drawRents() {
+  const rows = rentRows(), r = lbRate(), msg = $('#lb-map-msg');
+  const qs = rows.map(x => x.avg).sort((a, b) => a - b);
+  const cut = [0.2, 0.4, 0.6, 0.8].map(p => qs[Math.floor(p * qs.length)]);
+  const bin = v => cut.filter(c => v > c).length;
+  if (lb.layer) lb.layer.clearLayers();
+  if (lb.map && window.L) for (const x of rows) {
+    window.L.circleMarker([x.lat, x.lon], { radius: Math.min(18, 6 + Math.sqrt(x.n) * 2), color: '#0F172A', weight: 1, fillColor: RENT_COLORS[bin(x.avg)], fillOpacity: 0.85 })
+      .bindPopup(`<b>${esc(x.name)}</b>${x.district ? `<br>${esc(x.district)}` : ''}<br>Average rent ${usd2(x.avg)}/month${r ? `<br>${lbpFmt(x.avg * r)}` : ''}<br>${x.n} listing${x.n === 1 ? '' : 's'}${x.date ? ` · ${esc(x.date)}` : ''}`)
+      .addTo(lb.layer);
+  }
+  const empty = !(lb.rents && lb.rents.areas && lb.rents.areas.length);
+  msg.hidden = rows.length > 0;
+  msg.innerHTML = empty ? '<b>No rent data yet</b>darna.me blocks automated access and other listing sites do not allow copying, so no averages are shown. The map fills in as soon as rent data is added from a source that allows it.' : '<b>No areas match</b>Try a wider filter.';
+  $('#lb-legend').innerHTML = rows.length ? `<span class="legend-txt">Average monthly rent</span>${RENT_COLORS.map((c, i) => `<span class="lb-sw"><i style="background:${c}"></i>${i === 0 ? 'up to ' + usd2(cut[0] || qs[0]) : i === 4 ? 'over ' + usd2(cut[3]) : usd2(cut[i - 1]) + ' – ' + usd2(cut[i])}</span>`).join('')}<span class="legend-txt">· circle size = number of listings</span>` : '';
+  $('#lb-rent-table').innerHTML = rows.length ? `<thead><tr><th scope="col">Area</th><th scope="col">District</th><th scope="col" class="num">Average rent / month</th><th scope="col" class="num">Listings</th></tr></thead><tbody>${rows.map(x => `<tr><th scope="row">${esc(x.name)}</th><td>${esc(x.district || '–')}</td><td class="num lb-cell">${both(x.avg)}</td><td class="num">${x.n}</td></tr>`).join('')}</tbody>` : '';
+  const src = lb.rents && lb.rents.source;
+  $('#lb-rent-upd').textContent = lb.rents && lb.rents.updated ? `Updated ${longDay(lb.rents.updated)}` : 'No data yet';
+  $('#lb-rent-note').innerHTML = src ? `Asking rents from <a href="${esc(lb.rents.source_url || '#')}" target="_blank" rel="noopener">${esc(src)}</a>, averaged per area and weighted by the number of listings. Asking rents, not signed leases.` : 'Map tiles © OpenStreetMap contributors. Rent data source: none yet (see the project README, "Rent map").';
+}
+async function initRentMap() {
+  ['#lb-r-type', '#lb-r-bed', '#lb-r-sqm'].forEach(s => $(s).addEventListener('change', drawRents));
+  try {
+    await loadLeaflet();
+    const L = window.L;
+    lb.map = L.map('lb-map', { scrollWheelZoom: false, minZoom: 7, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).fitBounds([[33.05, 35.1], [34.69, 36.62]]);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(lb.map);
+    lb.layer = L.layerGroup().addTo(lb.map);
+  } catch (e) {
+    $('#lb-map').innerHTML = `<div class="tv-err"><svg class="ico"><use href="#i-alert"/></svg><span>${esc(e.message)}</span></div>`;
+  }
+  drawRents();
+}
+
+INIT.lebanon = async () => {
+  $('#v-lebanon .jump').addEventListener('click', e => {
+    const b = e.target.closest('[data-jump]'); if (!b) return;
+    document.getElementById(b.dataset.jump).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  $('#v-lebanon').addEventListener('click', e => {
+    const j = e.target.closest('[data-jump-to]'); if (j) { e.preventDefault(); document.getElementById(j.dataset.jumpTo).scrollIntoView(); }
+    const rm = e.target.closest('[data-q-rm]');
+    if (rm) { const l = store.get('mp-lb-quotes', []); l.splice(+rm.dataset.qRm, 1); store.set('mp-lb-quotes', l); lbQuotes(); }
+  });
+  ['#lb-g', '#lb-k'].forEach(s => $(s).addEventListener('input', lbCalc));
+  $('#lb-k').addEventListener('change', lbCalc);
+  $('#lb-qform').addEventListener('submit', e => {
+    e.preventDefault();
+    const shop = $('#lb-q-shop').value.trim().slice(0, 40), k = +$('#lb-q-k').value, usd = +$('#lb-q-price').value;
+    const pur = KARATS.find(x => x[0] === k)[1], raw = lb.gold && !lb.gold.err ? lb.gold.price / OZ * pur : null;
+    const err = !shop ? 'Add the shop name.' : !(usd > 0 && usd < 10000) ? 'Enter the price per gram in US dollars.'
+      : raw && usd < raw * 0.8 ? `That is well below the gold value of ${k}K (${usd2(raw)}/g). Check it is per gram and in dollars.` : '';
+    $('#lb-q-err').textContent = err;
+    if (err) return;
+    const l = store.get('mp-lb-quotes', []); l.push({ shop, k, usd, d: new Date().toISOString().slice(0, 10) }); store.set('mp-lb-quotes', l);
+    $('#lb-q-price').value = ''; lbQuotes();
+  });
+  const [d, rents] = await Promise.all([lbJson('lebanon.json'), lbJson('rents.json')]);
+  lb.data = d; lb.rents = rents;
+  lbRateBanner(); lbFuel();
+  await Promise.all([lbMetals(), initRentMap()]);
+  setInterval(() => { if (!$('#v-lebanon').hidden && !document.hidden) lbMetals(); }, 5 * 60e3);
+};
+
 // ---------------------------------------------------------------- settings
 INIT.setup = () => {
   const s = settings();
@@ -1050,13 +1246,40 @@ INIT.setup = () => {
     if (n.tdKey !== prev) { results.clear(); loadMeters(); }
     loadAll();
   });
+  // jewellery pricing for the Lebanon tab
+  const js = jewelSet();
+  $('#j-making').value = js.making; $('#j-markup').value = js.markup; $('#j-buyback').value = js.buyback;
+  const checkJewel = () => {
+    const v = { making: +$('#j-making').value, markup: +$('#j-markup').value, buyback: +$('#j-buyback').value };
+    const bad = { making: !($('#j-making').value !== '' && v.making >= 0 && v.making <= 100), markup: !($('#j-markup').value !== '' && v.markup >= 0 && v.markup <= 50), buyback: !($('#j-buyback').value !== '' && v.buyback >= 0 && v.buyback <= 50) };
+    for (const k in bad) $('#j-' + k).setAttribute('aria-invalid', bad[k]);
+    const p = $('#jewel-preview'), anyBad = Object.values(bad).some(Boolean);
+    p.className = anyBad ? 'err' : 'fine';
+    p.textContent = anyBad ? 'Making charge must be 0 to 100 $/g; markup and buyback 0% to 50%.'
+      : `On ${usd2(100)} of gold value: you pay ${usd2(100 * (1 + v.markup / 100) + v.making)} per gram, the jeweller pays ${usd2(100 * (1 - v.buyback / 100))}.`;
+    return anyBad ? null : v;
+  };
+  ['#j-making', '#j-markup', '#j-buyback'].forEach(s => $(s).addEventListener('input', checkJewel));
+  checkJewel();
+  const jewelSaved = t => { $('#jewel-ok').className = 'ok'; $('#jewel-ok').textContent = t; setTimeout(() => { $('#jewel-ok').textContent = ''; }, 2500); if (inited.has('lebanon')) lbJewel(); };
+  $('#jewel-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = checkJewel();
+    if (!v) { $('#jewel-ok').className = 'err'; $('#jewel-ok').textContent = 'Not saved: fix the highlighted field.'; return; }
+    store.set('mp-jewel', v); jewelSaved('Saved.');
+  });
+  $('#jewel-reset').addEventListener('click', () => {
+    store.set('mp-jewel', JEWEL_DEF);
+    $('#j-making').value = JEWEL_DEF.making; $('#j-markup').value = JEWEL_DEF.markup; $('#j-buyback').value = JEWEL_DEF.buyback;
+    checkJewel(); jewelSaved('Back to the defaults.');
+  });
   const refresh = () => { $('#wl-json').value = JSON.stringify(wl, null, 1); };
   refresh();
   const msg = (t, bad) => { $('#wl-msg').className = bad ? 'err' : 'ok'; $('#wl-msg').textContent = t; setTimeout(() => { $('#wl-msg').textContent = ''; }, 3000); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#app-info').innerHTML = [['Version', APP_VERSION], ['Running as', standalone ? 'Installed app' : 'Browser tab'],
     ['Offline shell', 'serviceWorker' in navigator && location.protocol === 'https:' ? 'Available' : 'Not available on this connection'],
-    ['Saved in this browser', 'Watchlist and its lists, table columns, settings, theme and a short-lived market data cache']]
+    ['Saved in this browser', 'Watchlist and its lists, table columns, scenarios, jewellery charges and shop quotes, settings, theme and a short-lived market data cache']]
     .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('#wl-copy').addEventListener('click', async () => {
     refresh();

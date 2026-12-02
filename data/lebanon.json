@@ -1,0 +1,19 @@
+{
+ "checked": "2026-12-02T17:10:00.000Z",
+ "rate": {
+  "usd_lbp": 89500,
+  "as_of": "2026-12-02T00:02:32.000Z",
+  "source": "ExchangeRate-API",
+  "url": "https://www.exchangerate-api.com"
+ },
+ "fuel": {
+  "source": "Ministry of Energy and Water, Lebanon",
+  "url": "https://www.energyandwater.gov.lb/ar/prices?type=1",
+  "items": [
+   { "key": "gas95", "name": "Gasoline 95 octane", "unit": "20 litres", "lbp": 2135000, "date": "2026-12-01", "decision": "256", "prev": 2158000, "prevDate": "2026-11-27" },
+   { "key": "gas98", "name": "Gasoline 98 octane", "unit": "20 litres", "lbp": 2153000, "date": "2026-12-01", "decision": "256", "prev": 2176000, "prevDate": "2026-11-27" },
+   { "key": "diesel", "name": "Diesel (vehicles)", "unit": "20 litres", "lbp": 2259000, "date": "2026-12-01", "decision": "256", "prev": 2295000, "prevDate": "2026-11-27" },
+   { "key": "lpg", "name": "Gas cylinder 10 kg", "unit": "cylinder", "url": "https://www.energyandwater.gov.lb/ar/prices?type=5", "lbp": 1596000, "date": "2026-12-01", "decision": "258", "prev": 1636000, "prevDate": "2026-11-17" }
+  ]
+ }
+}

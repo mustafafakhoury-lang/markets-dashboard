@@ -615,3 +615,71 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 .scn-trig{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:6px}
 .scn-trig li{display:flex;flex-direction:column;gap:1px}
 .scn-trig .when{font-size:11.5px;font-weight:600;color:var(--accent-text);font-variant-numeric:tabular-nums}
+
+/* ------------------------------------------------------------------ Lebanon */
+.lb-rate{display:flex;align-items:center;gap:var(--s3) var(--s4);flex-wrap:wrap;margin-bottom:var(--s5);border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+.lb-rate>div{flex:1 1 220px}
+.lb-rate small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.lb-rate b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:var(--s4)}
+#lb-metals{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))}
+.lb-card{display:flex;flex-direction:column;gap:var(--s3)}
+.lb-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);flex-wrap:wrap}
+.lb-card-head h3{font-size:16px}
+.lb-card-head .chg{font-size:13px;font-weight:500}
+.lb-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.lb-val small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.lb-val b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lb-val span{display:block;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.lb-big b{font-size:22px}
+.pad-x{padding:0 var(--s5);margin:0 0 var(--s3)}
+.lb-table th small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.lb-table tbody th{text-align:left;font-size:14px;color:var(--text);border-bottom:1px solid var(--divider);padding:12px;background:none}
+.lb-table tbody th span{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.lb-table tbody tr:last-child th{border-bottom:0}
+.lb-cell b{display:block;font-weight:600;font-size:15px}
+.lb-cell span{display:block;font-size:12px;color:var(--muted)}
+.lb-hl{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.lb-tools{margin-top:var(--s4)}
+.lb-calc,.lb-qform{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--s3);align-items:end}
+.lb-calc label,.lb-qform label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.lb-calc input,.lb-qform input{width:100%}
+.lb-calc-out{margin-top:var(--s4)}
+.lb-calc-out .lb-two{background:var(--surface-2);border-radius:var(--r-sm);padding:12px 14px}
+.lb-q-help{margin:0 0 var(--s3)}
+.lb-avgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--s3);margin:var(--s3) 0}
+.lb-avg{background:var(--surface-2);border-radius:var(--r-sm);padding:10px 12px}
+.lb-avg small{display:block;font-size:12px;color:var(--muted)}
+.lb-avg b{display:block;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.lb-avg span{display:block;font-size:12.5px;color:var(--text-2)}
+.lb-qt td,.lb-qt th{padding:8px 10px}
+.lb-rent-f{margin-bottom:var(--s3)}
+.lb-map-wrap{position:relative}
+.lb-map{height:min(560px,70vh);border-radius:var(--r-sm);overflow:hidden;background:var(--surface-2);z-index:0}
+.lb-map .leaflet-control-attribution{font-size:10.5px}
+:root[data-theme=dark] .lb-map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6)}
+.lb-map-msg{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:500;max-width:min(420px,calc(100% - 32px));padding:14px 16px;border-radius:var(--r);
+  background:var(--elev);border:1px solid var(--border);box-shadow:var(--shadow-lg);font-size:13.5px;color:var(--text-2);text-align:center;pointer-events:none}
+.lb-map-msg b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.lb-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:var(--s3);font-size:12.5px;color:var(--text-2)}
+.lb-legend:empty{display:none}
+.lb-sw{display:inline-flex;align-items:center;gap:6px}
+.lb-sw i{width:14px;height:14px;border-radius:50%;border:1px solid var(--border)}
+#lb-rent-table:not(:empty){margin-top:var(--s3)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+.three label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+.three input{width:100%}
+@media (max-width:640px){
+  .three{grid-template-columns:minmax(0,1fr)}
+  .lb-two{grid-template-columns:minmax(0,1fr)}
+  .pad-x{padding:0 var(--s4)}
+}
+@media (max-width:640px){
+  #lb-jewel thead{display:none}
+  #lb-jewel tbody{display:block}
+  #lb-jewel tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;padding:14px 16px;border-bottom:1px solid var(--divider)}
+  #lb-jewel tr:last-child{border-bottom:0}
+  #lb-jewel th,#lb-jewel td{border:0;padding:0;text-align:left}
+  #lb-jewel th{grid-column:1/-1}
+  #lb-jewel td::before{content:attr(data-label);display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+}

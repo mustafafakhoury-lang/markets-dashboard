@@ -1,0 +1,40 @@
+# Refreshes data/lebanon.json (official fuel prices + USD/LBP rate) for the Lebanon tab.
+# Hourly: the ministry publishes a new schedule about twice a week, so more often only adds load on its site.
+# Commits only when the data changed (or every 6 hours to refresh the "last checked" time).
+name: Lebanon data
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lebanon-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch fuel prices and USD/LBP rate
+        run: node scripts/update-lebanon.mjs
+      - name: Commit if the data changed
+        run: |
+          if git diff --quiet -- data/lebanon.json && [ -z "$(git status --porcelain data/lebanon.json)" ]; then
+            echo "No change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/lebanon.json
+          git commit -m "Update Lebanon fuel prices and USD/LBP rate"
+          git pull --rebase --autostash
+          git push
