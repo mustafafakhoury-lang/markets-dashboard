@@ -109,7 +109,8 @@ export const MAPPERS = {
       bathrooms: num(r.numBathrooms ?? r.bathrooms),
       furnished: furnishing(r.furnished, r.title),
       type: propertyType(r.propertyType, r.category, r.subcategory, r.title),
-      city: addr.locality || r.city, neighborhood: r.neighborhood || addr.subLocality || null, region: addr.region || null,
+      // this actor's address.locality is the neighbourhood; its city field (or address.region) is the town
+      city: r.city || addr.region || addr.locality, neighborhood: r.neighborhood || addr.locality || null, region: addr.region || null,
       lat: num(r.geo && r.geo.lat), lon: num(r.geo && (r.geo.lng ?? r.geo.lon)),
       listed: isoDay(r.postedAt || r.insertedDate || r.publishedAt || r.datePosted || r.date),
       status: r.postStatus || r.status || 'active',
@@ -158,7 +159,7 @@ export const MAPPERS = {
 };
 
 // ---------------------------------------------------------------- validation and USD per month
-export const LIMITS = { rentMin: 50, rentMax: 25000, sqmMin: 15, sqmMax: 3000, perSqmMin: 0.5, perSqmMax: 120 };
+export const LIMITS = { rentMin: 100, rentMax: 25000, sqmMin: 15, sqmMax: 3000, perSqmMin: 0.5, perSqmMax: 120 };
 
 export function toMonthlyUsd(price, currency, period, usdLbp) {
   if (!(price > 0)) return { usd: null, why: 'no price' };
@@ -171,8 +172,11 @@ export function toMonthlyUsd(price, currency, period, usdLbp) {
   else if (cur === 'lbp' || cur === 'll' || cur === 'lp') { if (!(usdLbp > 0)) return { usd: null, why: 'no LBP rate' }; usd = price / usdLbp; }
   else return { usd: null, why: `currency ${currency}` };
   if (period === 'daily' || period === 'weekly') return { usd: null, why: `${period} rental` };
-  if (period === 'yearly') usd /= 12;
-  return { usd, why: null };
+  // "Yearly" on Lebanese listings usually means a one-year lease with a monthly price ($1,200 for 130 m² in Achrafieh).
+  // Only an amount too high to be a monthly rent (over $6,000) is treated as a yearly total and divided by 12.
+  const yearly = period === 'yearly' && usd > 6000;
+  if (yearly) usd /= 12;
+  return { usd, why: null, yearly };
 }
 
 // raw provider record -> common schema listing, or {reject: reason}
@@ -184,14 +188,17 @@ export function normalize(providerId, raw, { usdLbp, collectedAt }) {
   if (m.channel && /buy|sale/i.test(m.channel)) return { reject: 'for sale' };
   if (m.type === 'commercial') return { reject: 'commercial' };
   if (m.status && /sold|removed|deleted|expired/i.test(m.status)) return { reject: 'not active' };
-  const { usd, why } = toMonthlyUsd(m.price, m.currency, m.period, usdLbp);
+  const { usd, why, yearly } = toMonthlyUsd(m.price, m.currency, m.period, usdLbp);
   if (usd == null) return { reject: why };
   if (usd < LIMITS.rentMin || usd > LIMITS.rentMax) return { reject: 'rent out of range' };
   let sqm = m.sqm > 0 ? m.sqm : null;
   if (sqm != null && (sqm < LIMITS.sqmMin || sqm > LIMITS.sqmMax)) sqm = null;
   const perSqm = sqm ? usd / sqm : null;
   if (perSqm != null && (perSqm < LIMITS.perSqmMin || perSqm > LIMITS.perSqmMax)) return { reject: 'rent per m² out of range' };
-  if (!str(m.city) && !str(m.neighborhood)) return { reject: 'no location' };
+  const placeholder = s => !str(s) || /^(other|others|أخرى|اخرى)$/i.test(str(s));
+  if (placeholder(m.neighborhood)) m.neighborhood = null;
+  if (placeholder(m.city)) m.city = null;
+  if (!m.city && !m.neighborhood) return { reject: 'no location' };
   const lat = m.lat >= 33 && m.lat <= 34.75 ? m.lat : null, lon = m.lon >= 35 && m.lon <= 36.7 ? m.lon : null;
   return {
     listing_id: m.opensooq_id ? `opensooq:${m.opensooq_id}` : `${providerId}:${m.source_id || m.url}`,
@@ -207,7 +214,7 @@ export function normalize(providerId, raw, { usdLbp, collectedAt }) {
     bedrooms: m.bedrooms != null && m.bedrooms >= 0 && m.bedrooms <= 12 ? m.bedrooms : null,
     bathrooms: m.bathrooms != null && m.bathrooms >= 0 && m.bathrooms <= 12 ? m.bathrooms : null,
     furnishing: m.furnished, type: m.type || 'apartment',
-    rental_frequency: m.period === 'yearly' ? 'yearly (÷12)' : 'monthly',
+    rental_frequency: yearly ? 'yearly total (÷12)' : m.period === 'yearly' ? 'monthly (one-year lease)' : 'monthly',
     listing_date: m.listed, collected: collectedAt, first_seen: collectedAt, last_seen: collectedAt,
     status: 'active', price_history: [[collectedAt, Math.round(usd * 100) / 100]],
   };
