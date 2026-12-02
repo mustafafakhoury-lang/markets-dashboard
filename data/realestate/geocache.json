@@ -122,5 +122,195 @@
   "neighborhood": null,
   "query": "Achrafieh, Achrafieh",
   "matched": "exact"
+ },
+ "aicha bakkar|beirut": {
+  "lat": 33.8899302,
+  "lon": 35.4876007,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Sanayeh",
+  "neighborhood": "Aicha Bakkar",
+  "query": "Aicha Bakkar, Beirut",
+  "matched": "exact"
+ },
+ "dam and farez|tripoli": {
+  "lat": 34.4373616,
+  "lon": 35.8348551,
+  "governorate": "North",
+  "district": "Tripoli",
+  "city": "Tripoli",
+  "neighborhood": null,
+  "query": "Tripoli",
+  "matched": "city"
+ },
+ "bhamdoun|aley": {
+  "lat": 33.8030684,
+  "lon": 35.6594457,
+  "governorate": "Mount Lebanon",
+  "district": "Aley",
+  "city": "Bhamdoun",
+  "neighborhood": null,
+  "query": "Bhamdoun, Aley",
+  "matched": "exact"
+ },
+ "aamchit|jbeil": {
+  "lat": 34.1479997,
+  "lon": 35.6427388,
+  "governorate": "Keserwan-Jbeil",
+  "district": "Jbeil",
+  "city": "Aamchit",
+  "neighborhood": null,
+  "query": "Aamchit, Jbeil",
+  "matched": "exact"
+ },
+ "kfarshima|baabda": {
+  "lat": 33.8147275,
+  "lon": 35.5322125,
+  "governorate": "Mount Lebanon",
+  "district": "Baabda",
+  "city": "Kfar Shima",
+  "neighborhood": null,
+  "query": "Kfarshima, Baabda",
+  "matched": "exact"
+ },
+ "dekwaneh|matn": {
+  "lat": 33.880408,
+  "lon": 35.546644,
+  "governorate": "Mount Lebanon",
+  "district": "Matn",
+  "city": "Dekwaneh",
+  "neighborhood": null,
+  "query": "Dekwaneh, Matn",
+  "matched": "exact"
+ },
+ "ras beirut|beirut": {
+  "lat": 33.8935736,
+  "lon": 35.4751968,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Beirut",
+  "neighborhood": "Ras Beirut",
+  "query": "Ras Beirut, Beirut",
+  "matched": "exact"
+ },
+ "kraytem|beirut": {
+  "lat": 33.8892265,
+  "lon": 35.5025585,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Basta Tahta",
+  "neighborhood": null,
+  "query": "Beirut",
+  "matched": "city"
+ },
+ "aoukar|matn": {
+  "lat": 33.9318808,
+  "lon": 35.6078171,
+  "governorate": "Mount Lebanon",
+  "district": "Matn",
+  "city": "Mazraet Deir Aoukar",
+  "neighborhood": null,
+  "query": "Aoukar, Matn",
+  "matched": "exact"
+ },
+ "|beirut": {
+  "lat": 33.8892265,
+  "lon": 35.5025585,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Basta Tahta",
+  "neighborhood": null,
+  "query": "Beirut",
+  "matched": "exact"
+ },
+ "manara|beirut": {
+  "lat": 33.8945159,
+  "lon": 35.4720936,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Beirut",
+  "neighborhood": "Manara",
+  "query": "Manara, Beirut",
+  "matched": "exact"
+ },
+ "jdaide|matn": {
+  "lat": 33.9097245,
+  "lon": 35.7167947,
+  "governorate": "Mount Lebanon",
+  "district": "Matn",
+  "city": null,
+  "neighborhood": null,
+  "query": "Matn",
+  "matched": "city"
+ },
+ "aaramoun|aley": {
+  "lat": 33.761118,
+  "lon": 35.5203387,
+  "governorate": "Mount Lebanon",
+  "district": "Aley",
+  "city": "Aramoun",
+  "neighborhood": null,
+  "query": "Aaramoun, Aley",
+  "matched": "exact"
+ },
+ "chekka|batroun": {
+  "lat": 34.3246764,
+  "lon": 35.741633,
+  "governorate": "North",
+  "district": "Batroun",
+  "city": "Chekka",
+  "neighborhood": null,
+  "query": "Chekka, Batroun",
+  "matched": "exact"
+ },
+ "maameltein|kesrouane": {
+  "lat": 33.8920177,
+  "lon": 35.5328563,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Corniche Al Naher",
+  "neighborhood": null,
+  "query": "Kesrouane",
+  "matched": "city"
+ },
+ "hamra|beirut": {
+  "lat": 33.8967449,
+  "lon": 35.4829649,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Beirut",
+  "neighborhood": "El Hamra",
+  "query": "Hamra, Beirut",
+  "matched": "exact"
+ },
+ "baabdat|matn": {
+  "lat": 33.8872681,
+  "lon": 35.6675434,
+  "governorate": "Mount Lebanon",
+  "district": "Matn",
+  "city": "Baabdat",
+  "neighborhood": null,
+  "query": "Baabdat, Matn",
+  "matched": "exact"
+ },
+ "achrafieh|beirut": {
+  "lat": 33.8842137,
+  "lon": 35.5215023,
+  "governorate": "Beirut",
+  "district": null,
+  "city": "Achrafieh",
+  "neighborhood": null,
+  "query": "Achrafieh, Beirut",
+  "matched": "exact"
+ },
+ "|sidon": {
+  "lat": 33.5642272,
+  "lon": 35.3753211,
+  "governorate": "South",
+  "district": "Sidon",
+  "city": "Sidon",
+  "neighborhood": null,
+  "query": "Sidon",
+  "matched": "exact"
  }
 }

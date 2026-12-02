@@ -1,0 +1,1048 @@
+{
+ "schema": 1,
+ "updated": "2026-12-02T18:40:51.815Z",
+ "kind": "advertised asking rents (not signed leases)",
+ "count": 28,
+ "listings": [
+  {
+   "listing_id": "opensooq:290901352",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290901352",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Aicha Bakkar",
+   "lat": 33.8899302,
+   "lon": 35.4876007,
+   "rent_usd": 1200,
+   "price_original": 1200,
+   "currency_original": "LBP",
+   "sqm": 250,
+   "price_per_sqm": 4.8,
+   "bedrooms": 2,
+   "bathrooms": 4,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-12-02",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     1200
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290826912",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290826912",
+   "governorate": "North",
+   "district": "Tripoli",
+   "city": "Tripoli",
+   "neighborhood": "Dam and Farez",
+   "lat": 34.4373616,
+   "lon": 35.8348551,
+   "rent_usd": 1000,
+   "price_original": 1000,
+   "currency_original": "LBP",
+   "sqm": 110,
+   "price_per_sqm": 9.09,
+   "bedrooms": 2,
+   "bathrooms": 2,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-30",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     1000
+    ]
+   ],
+   "geo_precision": "city",
+   "neighborhood_unmatched": true
+  },
+  {
+   "listing_id": "opensooq:290737458",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290737458",
+   "governorate": "Mount Lebanon",
+   "district": "Aley",
+   "city": "Aley",
+   "neighborhood": "Bhamdoun",
+   "lat": 33.8030684,
+   "lon": 35.6594457,
+   "rent_usd": 350,
+   "price_original": 350,
+   "currency_original": "LBP",
+   "sqm": 100,
+   "price_per_sqm": 3.5,
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "furnishing": "semi-furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-28",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     350
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290671726",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290671726",
+   "governorate": "Keserwan-Jbeil",
+   "district": "Jbeil",
+   "city": "Jbeil",
+   "neighborhood": "Aamchit",
+   "lat": 34.1479997,
+   "lon": 35.6427388,
+   "rent_usd": 400,
+   "price_original": 400,
+   "currency_original": "LBP",
+   "sqm": 70,
+   "price_per_sqm": 5.71,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-27",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     400
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290656738",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290656738",
+   "governorate": "Mount Lebanon",
+   "district": "Baabda",
+   "city": "Baabda",
+   "neighborhood": "Kfarshima",
+   "lat": 33.8147275,
+   "lon": 35.5322125,
+   "rent_usd": 550,
+   "price_original": 550,
+   "currency_original": "LBP",
+   "sqm": 130,
+   "price_per_sqm": 4.23,
+   "bedrooms": 2,
+   "bathrooms": 2,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-26",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     550
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290646608",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290646608",
+   "governorate": "Mount Lebanon",
+   "district": "Matn",
+   "city": "Matn",
+   "neighborhood": "Dekwaneh",
+   "lat": 33.880408,
+   "lon": 35.546644,
+   "rent_usd": 400,
+   "price_original": 400,
+   "currency_original": "LBP",
+   "sqm": 110,
+   "price_per_sqm": 3.64,
+   "bedrooms": 4,
+   "bathrooms": 1,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-26",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     400
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290643620",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290643620",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Ras Beirut",
+   "lat": 33.8935736,
+   "lon": 35.4751968,
+   "rent_usd": 800,
+   "price_original": 800,
+   "currency_original": "LBP",
+   "sqm": 85,
+   "price_per_sqm": 9.41,
+   "bedrooms": 3,
+   "bathrooms": 1,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-26",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     800
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290628294",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290628294",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Kraytem",
+   "lat": 33.8892265,
+   "lon": 35.5025585,
+   "rent_usd": 4500,
+   "price_original": 4500,
+   "currency_original": "LBP",
+   "sqm": 420,
+   "price_per_sqm": 10.71,
+   "bedrooms": 4,
+   "bathrooms": 5,
+   "furnishing": "semi-furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-26",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     4500
+    ]
+   ],
+   "geo_precision": "city",
+   "neighborhood_unmatched": true
+  },
+  {
+   "listing_id": "opensooq:290574208",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290574208",
+   "governorate": "Mount Lebanon",
+   "district": "Matn",
+   "city": "Matn",
+   "neighborhood": "Aoukar",
+   "lat": 33.9318808,
+   "lon": 35.6078171,
+   "rent_usd": 1000,
+   "price_original": 1000,
+   "currency_original": "LBP",
+   "sqm": 70,
+   "price_per_sqm": 14.29,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-24",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     1000
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290520306",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290520306",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": null,
+   "lat": 33.8892265,
+   "lon": 35.5025585,
+   "rent_usd": 500,
+   "price_original": 500,
+   "currency_original": "LBP",
+   "sqm": 150,
+   "price_per_sqm": 3.33,
+   "bedrooms": 5,
+   "bathrooms": 2,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-24",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     500
+    ]
+   ],
+   "geo_precision": "city"
+  },
+  {
+   "listing_id": "opensooq:290460816",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290460816",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Manara",
+   "lat": 33.8945159,
+   "lon": 35.4720936,
+   "rent_usd": 1300,
+   "price_original": 1300,
+   "currency_original": "LBP",
+   "sqm": 180,
+   "price_per_sqm": 7.22,
+   "bedrooms": 3,
+   "bathrooms": 2,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-23",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     1300
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290498138",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290498138",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Manara",
+   "lat": 33.8945159,
+   "lon": 35.4720936,
+   "rent_usd": 3333.33,
+   "price_original": 40000,
+   "currency_original": "LBP",
+   "sqm": 250,
+   "price_per_sqm": 13.33,
+   "bedrooms": 3,
+   "bathrooms": 3,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "yearly total (÷12)",
+   "listing_date": "2026-11-23",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     3333.33
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290477864",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290477864",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Aicha Bakkar",
+   "lat": 33.8899302,
+   "lon": 35.4876007,
+   "rent_usd": 1300,
+   "price_original": 1300,
+   "currency_original": "LBP",
+   "sqm": 250,
+   "price_per_sqm": 5.2,
+   "bedrooms": 3,
+   "bathrooms": 4,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-22",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     1300
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290470916",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290470916",
+   "governorate": "Mount Lebanon",
+   "district": "Matn",
+   "city": "Matn",
+   "neighborhood": "Jdaide",
+   "lat": 33.9097245,
+   "lon": 35.7167947,
+   "rent_usd": 350,
+   "price_original": 350,
+   "currency_original": "LBP",
+   "sqm": 60,
+   "price_per_sqm": 5.83,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-22",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     350
+    ]
+   ],
+   "geo_precision": "city",
+   "neighborhood_unmatched": true
+  },
+  {
+   "listing_id": "opensooq:290289390",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290289390",
+   "governorate": "Mount Lebanon",
+   "district": "Aley",
+   "city": "Aley",
+   "neighborhood": "Aaramoun",
+   "lat": 33.761118,
+   "lon": 35.5203387,
+   "rent_usd": 800,
+   "price_original": 800,
+   "currency_original": "LBP",
+   "sqm": 225,
+   "price_per_sqm": 3.56,
+   "bedrooms": 3,
+   "bathrooms": 4,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-18",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     800
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290168356",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290168356",
+   "governorate": "North",
+   "district": "Batroun",
+   "city": "Batroun",
+   "neighborhood": "Chekka",
+   "lat": 34.3246764,
+   "lon": 35.741633,
+   "rent_usd": 650,
+   "price_original": 650,
+   "currency_original": "LBP",
+   "sqm": 65,
+   "price_per_sqm": 10,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-16",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     650
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290168298",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290168298",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Kesrouane",
+   "neighborhood": "Maameltein",
+   "lat": 33.8920177,
+   "lon": 35.5328563,
+   "rent_usd": 850,
+   "price_original": 850,
+   "currency_original": "LBP",
+   "sqm": 65,
+   "price_per_sqm": 13.08,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-16",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     850
+    ]
+   ],
+   "geo_precision": "city",
+   "neighborhood_unmatched": true
+  },
+  {
+   "listing_id": "opensooq:290150422",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290150422",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Hamra",
+   "lat": 33.8967449,
+   "lon": 35.4829649,
+   "rent_usd": 2000,
+   "price_original": 2000,
+   "currency_original": "LBP",
+   "sqm": 300,
+   "price_per_sqm": 6.67,
+   "bedrooms": 6,
+   "bathrooms": 4,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-16",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     2000
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290104570",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290104570",
+   "governorate": "Mount Lebanon",
+   "district": "Matn",
+   "city": "Matn",
+   "neighborhood": "Baabdat",
+   "lat": 33.8872681,
+   "lon": 35.6675434,
+   "rent_usd": 500,
+   "price_original": 500,
+   "currency_original": "LBP",
+   "sqm": 115,
+   "price_per_sqm": 4.35,
+   "bedrooms": 2,
+   "bathrooms": 2,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-15",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     500
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290063924",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290063924",
+   "governorate": "Mount Lebanon",
+   "district": "Matn",
+   "city": "Matn",
+   "neighborhood": "Dekwaneh",
+   "lat": 33.880408,
+   "lon": 35.546644,
+   "rent_usd": 320,
+   "price_original": 320,
+   "currency_original": "LBP",
+   "sqm": 70,
+   "price_per_sqm": 4.57,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-14",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     320
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290063876",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290063876",
+   "governorate": "Mount Lebanon",
+   "district": "Matn",
+   "city": "Matn",
+   "neighborhood": "Dekwaneh",
+   "lat": 33.880408,
+   "lon": 35.546644,
+   "rent_usd": 550,
+   "price_original": 550,
+   "currency_original": "LBP",
+   "sqm": 140,
+   "price_per_sqm": 3.93,
+   "bedrooms": 3,
+   "bathrooms": 2,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-14",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     550
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290011886",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290011886",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Hamra",
+   "lat": 33.8967449,
+   "lon": 35.4829649,
+   "rent_usd": 850,
+   "price_original": 850,
+   "currency_original": "LBP",
+   "sqm": 40,
+   "price_per_sqm": 21.25,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-13",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     850
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:290005710",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/290005710",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Achrafieh",
+   "lat": 33.8842137,
+   "lon": 35.5215023,
+   "rent_usd": 1200,
+   "price_original": 1200,
+   "currency_original": "LBP",
+   "sqm": 130,
+   "price_per_sqm": 9.23,
+   "bedrooms": 2,
+   "bathrooms": 2,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-13",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     1200
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:289862170",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/289862170",
+   "governorate": "South",
+   "district": "Sidon",
+   "city": "Sidon",
+   "neighborhood": null,
+   "lat": 33.5642272,
+   "lon": 35.3753211,
+   "rent_usd": 500,
+   "price_original": 500,
+   "currency_original": "LBP",
+   "sqm": 100,
+   "price_per_sqm": 5,
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-09",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     500
+    ]
+   ],
+   "geo_precision": "city"
+  },
+  {
+   "listing_id": "opensooq:289861556",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/289861556",
+   "governorate": "South",
+   "district": "Sidon",
+   "city": "Sidon",
+   "neighborhood": null,
+   "lat": 33.5642272,
+   "lon": 35.3753211,
+   "rent_usd": 500,
+   "price_original": 500,
+   "currency_original": "LBP",
+   "sqm": 100,
+   "price_per_sqm": 5,
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-09",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     500
+    ]
+   ],
+   "geo_precision": "city"
+  },
+  {
+   "listing_id": "opensooq:289691678",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/289691678",
+   "governorate": "Beirut",
+   "district": null,
+   "city": "Beirut",
+   "neighborhood": "Achrafieh",
+   "lat": 33.8842137,
+   "lon": 35.5215023,
+   "rent_usd": 1200,
+   "price_original": 1200,
+   "currency_original": "LBP",
+   "sqm": 130,
+   "price_per_sqm": 9.23,
+   "bedrooms": 2,
+   "bathrooms": 2,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly (one-year lease)",
+   "listing_date": "2026-11-06",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     1200
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:289657022",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/289657022",
+   "governorate": "Mount Lebanon",
+   "district": "Baabda",
+   "city": "Baabda",
+   "neighborhood": "Kfarshima",
+   "lat": 33.8147275,
+   "lon": 35.5322125,
+   "rent_usd": 500,
+   "price_original": 500,
+   "currency_original": "LBP",
+   "sqm": 110,
+   "price_per_sqm": 4.55,
+   "bedrooms": 2,
+   "bathrooms": 2,
+   "furnishing": "unfurnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-05",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     500
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  },
+  {
+   "listing_id": "opensooq:289569334",
+   "provider": "apify-opensooq-re",
+   "providers": [
+    "apify-opensooq-re"
+   ],
+   "source": "OpenSooq",
+   "url": "https://lb.opensooq.com/en/search/289569334",
+   "governorate": "Mount Lebanon",
+   "district": "Matn",
+   "city": "Matn",
+   "neighborhood": "Aoukar",
+   "lat": 33.9318808,
+   "lon": 35.6078171,
+   "rent_usd": 400,
+   "price_original": 400,
+   "currency_original": "LBP",
+   "sqm": 30,
+   "price_per_sqm": 13.33,
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "furnishing": "furnished",
+   "type": "apartment",
+   "rental_frequency": "monthly",
+   "listing_date": "2026-11-03",
+   "collected": "2026-12-02",
+   "first_seen": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "status": "active",
+   "price_history": [
+    [
+     "2026-12-02",
+     400
+    ]
+   ],
+   "geo_precision": "neighborhood"
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "date": "2026-12-02",
+ "unique_listings": 28,
+ "providers": [
+  "apify-opensooq-re"
+ ],
+ "levels": {
+  "governorate": [
+   {
+    "name": "Beirut",
+    "parent": null,
+    "n": 12,
+    "median_rent": 1200,
+    "median_per_sqm": 9.23,
+    "p25": 850,
+    "p75": 1475
+   },
+   {
+    "name": "Mount Lebanon",
+    "parent": null,
+    "n": 11,
+    "median_rent": 500,
+    "median_per_sqm": 4.35,
+    "p25": 375,
+    "p75": 550
+   }
+  ],
+  "district": [
+   {
+    "name": "Matn",
+    "parent": "Mount Lebanon",
+    "n": 7,
+    "median_rent": 400,
+    "median_per_sqm": 4.57,
+    "p25": 375,
+    "p75": 525
+   }
+  ],
+  "city": [
+   {
+    "name": "Beirut",
+    "parent": "Beirut",
+    "n": 11,
+    "median_rent": 1200,
+    "median_per_sqm": 9.23,
+    "p25": 1025,
+    "p75": 1650
+   },
+   {
+    "name": "Matn",
+    "parent": "Matn",
+    "n": 7,
+    "median_rent": 400,
+    "median_per_sqm": 4.57,
+    "p25": 375,
+    "p75": 525
+   }
+  ],
+  "neighborhood": [
+   {
+    "name": "Dekwaneh",
+    "parent": "Matn",
+    "n": 3,
+    "median_rent": 400,
+    "median_per_sqm": 3.93,
+    "p25": 360,
+    "p75": 475
+   }
+  ]
+ }
+}
