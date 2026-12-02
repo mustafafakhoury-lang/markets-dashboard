@@ -273,108 +273,44 @@
 <!-- SIGNALS -->
 <section class="view" id="v-signals" aria-labelledby="h-signals" hidden>
   <div class="page-head">
-    <p class="eyebrow">Macro intelligence</p>
-    <h1 id="h-signals">Signals</h1>
-    <p class="sub">Day-trade setups on your stocks, the Dow Jones, and the central banks, rates, dollar and China that move every market on this site. Open "Why it matters" on any card for how to read it.</p>
+    <p class="eyebrow">Signals · scenario simulator</p>
+    <h1 id="h-signals">Where could it go next?</h1>
+    <p class="sub">Pick metals, stocks or crypto and see Bull, Base and Bear cases for the coming weeks: a target and range, the odds, what would trigger each case, the key levels and a stop, built with the rules of the Day Trader and Trader skill packs.</p>
   </div>
-  <nav class="chips jump" aria-label="Jump to section">
-    <button type="button" data-jump="s-dt">Day trading</button><button type="button" data-jump="s-scn">Scenarios</button><button type="button" data-jump="s-dow">Dow Jones</button>
-    <button type="button" data-jump="s-us">United States</button><button type="button" data-jump="s-cn">China</button><button type="button" data-jump="s-cal">Calendar</button>
-  </nav>
-  <div class="fomc card" id="fomc"></div>
 
-  <section class="section" id="s-dt" aria-labelledby="h-dt">
-    <div class="section-head"><h2 id="h-dt"><svg class="ico"><use href="#i-pulse"/></svg>Day trading: opening-range breakouts</h2><span class="kind calc">Calculated</span></div>
-    <p class="sub sec-sub">Rules from the open-source Day Trader skill pack: the opening range is the first 15 minutes after 9:30 AM New York time, and a setup triggers on the first 5-minute bar that <b>closes</b> above the range high. The stop goes at the range midpoint and the target at a multiple (R) of that risk. Long side only. Nothing here places a trade.</p>
-    <div class="dt">
-      <article class="card" aria-labelledby="h-scan">
-        <header class="card-head"><h3 id="h-scan">Opening-range scanner</h3><span class="meta">5-minute bars: free Hyperliquid data, or Twelve Data with a key</span></header>
-        <form class="toolbar" id="scan-form">
-          <label>Scan<select id="scan-scope"><option value="wl">My watchlist (US stocks)</option><option value="dow">Dow 30 stocks</option></select></label>
-          <label>Opening range<select id="scan-or"><option value="3">15 minutes</option><option value="6">30 minutes</option></select></label>
-          <label>Target<select id="scan-r"><option value="1">1R</option><option value="2" selected>2R</option><option value="3">3R</option></select></label>
-          <button class="btn primary" type="submit" id="scan-go"><svg class="ico"><use href="#i-refresh"/></svg>Scan</button>
-        </form>
-        <p class="fine" id="scan-status" role="status"></p>
-        <div class="scroll" id="scan-wrap"></div>
-        <p class="fine" id="scan-skip"></p>
-      </article>
-      <article class="card" id="tm-card" aria-labelledby="h-tm">
-        <header class="card-head"><h3 id="h-tm">Time Machine</h3><span class="kind estimated">Simulation</span></header>
-        <p class="fine tm-intro">Replays the rest of the session 10,000 times, each 5-minute bar drawn from the stock's own bars at that time of day over its recent sessions (about 60 with a Twelve Data key, about 11 from the free source), then re-runs the rule on every one of those real days. Pick <b>Time Machine</b> on a scanner row to fill this in.</p>
-        <form class="tm-form" id="tm-form" novalidate>
-          <label class="tm-sym">Stock<input id="tm-sym" list="tm-syms" placeholder="TSLA" spellcheck="false" autocomplete="off" required></label>
-          <datalist id="tm-syms"></datalist>
-          <label>Entry<input id="tm-entry" type="number" inputmode="decimal" step="0.01" min="0" required></label>
-          <label>Stop<input id="tm-stop" type="number" inputmode="decimal" step="0.01" min="0" required></label>
-          <label>Target<input id="tm-target" type="number" inputmode="decimal" step="0.01" min="0" required></label>
-          <label>Entry time (New York)<input id="tm-time" type="time" min="09:35" max="15:55" step="300" value="10:00" required></label>
-          <button class="btn primary" type="submit" id="tm-go"><svg class="ico"><use href="#i-play"/></svg>Run 10,000 replays</button>
-        </form>
-        <p class="err" id="tm-err" role="alert"></p>
-        <div id="tm-out" aria-live="polite"></div>
-      </article>
-    </div>
-  </section>
-
-  <section class="section" id="s-scn" aria-labelledby="h-scn">
-    <div class="section-head"><h2 id="h-scn"><svg class="ico"><use href="#i-gauge"/></svg>Scenario simulator</h2><span class="kind estimated">Rule-based estimate</span></div>
-    <p class="sub sec-sub">Bull, Base and Bear cases for the assets you add. Ranges are sized by each asset's own volatility, stops by its ATR, the odds come from 10,000 replays of its own recent daily moves, nudged by its buy/sell pressure and playbook signals, and the triggers are the scheduled events in the window.</p>
+  <section id="s-scn" aria-label="Scenario simulator">
     <div class="card scn-tools">
-      <form class="toolbar scn-form" id="scn-form" autocomplete="off" novalidate>
-        <label class="scn-sym">Add a stock, metal or crypto<input id="scn-sym" list="scn-list" placeholder="NASDAQ:NVDA, OANDA:XAUUSD, BINANCE:BTCUSDT" spellcheck="false" aria-describedby="scn-err"></label>
-        <datalist id="scn-list"></datalist>
-        <button class="btn primary" type="submit"><svg class="ico"><use href="#i-plus"/></svg>Add</button>
-        <label>Timeframe<select id="scn-weeks"><option value="1">Next week</option><option value="2">Next 2 weeks</option><option value="4">Next 4 weeks</option></select></label>
-        <button class="btn" type="button" id="scn-recalc"><svg class="ico"><use href="#i-refresh"/></svg>Recalculate</button>
-      </form>
+      <div class="scn-cats" id="scn-cats" role="tablist" aria-label="Asset class"></div>
+      <div class="scn-picks" id="scn-picks" aria-label="Quick picks"></div>
+      <div class="scn-bar">
+        <form class="scn-form" id="scn-form" autocomplete="off" novalidate>
+          <label class="sr" for="scn-sym">Add another symbol</label>
+          <div class="input-ico"><svg class="ico"><use href="#i-search"/></svg><input id="scn-sym" list="scn-list" spellcheck="false" aria-describedby="scn-err"></div>
+          <datalist id="scn-list"></datalist>
+          <button class="btn" type="submit"><svg class="ico"><use href="#i-plus"/></svg>Add</button>
+        </form>
+        <div class="scn-weeks" id="scn-weeks" role="group" aria-label="Timeframe">
+          <button type="button" data-w="1" aria-pressed="false">1 week</button><button type="button" data-w="2" aria-pressed="true">2 weeks</button><button type="button" data-w="4" aria-pressed="false">4 weeks</button>
+        </div>
+        <button class="btn primary" type="button" id="scn-recalc"><svg class="ico"><use href="#i-refresh"/></svg>Recalculate</button>
+      </div>
       <p class="err" id="scn-err" role="alert"></p>
       <p class="fine" id="scn-status" role="status"></p>
     </div>
     <div class="scn-list" id="scn-out"></div>
+
+    <details class="card scn-how">
+      <summary><svg class="ico"><use href="#i-info"/></svg>The trader-skill rules behind every scenario</summary>
+      <ul>
+        <li><b>Odds:</b> the Time Machine method from the Day Trader skill. 10,000 replays of the coming days drawn from the asset's own last year of daily moves (fixed seed, so results repeat). The share ending in each zone is its probability, so the three always add up to 100%.</li>
+        <li><b>Setups:</b> the Chart Scanner's daily setups (20-day closing-high breakout, bull flag, reclaimed 20-day average, oversold, oversold bounce). An active setup is named on the card and adds a "follow-through" trigger.</li>
+        <li><b>Levels and stop:</b> support and resistance from the 20-day low and high, the 50- and 200-day averages and the 52-week range. The stop sits just under support, or 2 × ATR below the price (Seykota) when support is further away, as the Exit Planner requires a stop before any trade.</li>
+        <li><b>Position size:</b> the Budget and Risk Manager rule: size the position so that a hit stop loses only the risk per trade set in <a href="#setup">Settings</a>.</li>
+        <li><b>Catalysts:</b> the Trader skill's News Monitor rule: only scheduled events (Fed decisions, US CPI and jobs reports, China data, earnings) worded as conditions, never as predictions.</li>
+        <li><b>Tilt:</b> the site's buy/sell pressure and playbook trend bias move the odds by at most 10 points between Bull and Bear.</li>
+      </ul>
+    </details>
     <p class="scn-note"><svg class="ico"><use href="#i-info"/></svg>Scenarios are rule-based estimates, not financial advice.</p>
-  </section>
-
-  <section class="section" id="s-dow" aria-labelledby="h-dow">
-    <div class="section-head"><h2 id="h-dow"><span class="cc">DJ</span>Dow Jones Industrial Average</h2></div>
-    <div class="grid2 wide-left">
-      <article class="card" aria-labelledby="h-dow-chart">
-        <header class="card-head"><h3 id="h-dow-chart">Dow 30</h3><span class="meta">FOREXCOM:DJI via TradingView</span></header>
-        <div class="tv" id="tv-dow-chart" style="height:420px"></div>
-      </article>
-      <article class="card" aria-labelledby="h-dow-ta">
-        <header class="card-head"><h3 id="h-dow-ta">Technical analysis</h3><span class="kind trend">TradingView rating · Dow ETF (DIA)</span></header>
-        <div class="tv" id="tv-dow-ta" style="height:420px"></div>
-      </article>
-    </div>
-    <article class="card dow-heat" aria-labelledby="h-dow-heat">
-      <header class="card-head"><h3 id="h-dow-heat">The 30 Dow stocks</h3><span class="meta">Sized by market cap, coloured by today's change</span></header>
-      <div class="tv" id="tv-dow-heat" style="height:520px"></div>
-      <div id="dow-why"></div>
-    </article>
-  </section>
-
-  <section class="section" id="s-us" aria-labelledby="h-us">
-    <div class="section-head"><h2 id="h-us"><span class="cc">US</span>United States: rates, dollar, liquidity</h2></div>
-    <div class="inds" id="mini-us"></div>
-    <div class="cards3" id="read-us"></div>
-  </section>
-
-  <section class="section" id="s-cn" aria-labelledby="h-cn">
-    <div class="section-head"><h2 id="h-cn"><span class="cc">CN</span>China: equities, yuan, copper and gold</h2></div>
-    <div class="inds" id="mini-cn"></div>
-    <div class="cards3" id="read-cn"></div>
-  </section>
-
-  <section class="section" id="s-cal" aria-labelledby="h-cal">
-    <article class="card">
-      <header class="card-head">
-        <h2 id="h-cal"><svg class="ico"><use href="#i-calendar"/></svg>Economic calendar</h2>
-        <div class="legend"><span class="cc">US</span><span class="cc">CN</span><span class="kind warn">High impact</span><span class="kind info">Medium impact</span></div>
-      </header>
-      <p class="fine">US and China events rated high or medium impact by TradingView. Times are shown in your local time zone.</p>
-      <div class="tv" id="tv-cal" style="height:620px"></div>
-    </article>
   </section>
 </section>
 

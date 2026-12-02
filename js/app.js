@@ -9,7 +9,7 @@ const dark = () => { const t = document.documentElement.dataset.theme; return t 
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '10';
+const APP_VERSION = '11';
 
 // ---------------------------------------------------------------- watchlist
 // g = the list an asset belongs to ('' = only under All)
@@ -604,322 +604,153 @@ INIT.watchlist = () => {
   renderWl(); drawQuotes();
 };
 
-// ---------------------------------------------------------------- Signals (Fed & China)
+// ---------------------------------------------------------------- Signals: scenario simulator
+// Bull / Base / Bear cases built with the rules of the Day Trader and Trader skill packs (see js/scenario.js).
+// FOMC decision days feed the catalysts.
 const FOMC = [
   ['2026-12-09', 'Dec 8–9, 2026', 'with projections'], ['2027-01-27', 'Jan 26–27, 2027', ''], ['2027-03-17', 'Mar 16–17, 2027', ''],
   ['2027-04-28', 'Apr 27–28, 2027', ''], ['2027-06-09', 'Jun 8–9, 2027', ''], ['2027-07-28', 'Jul 27–28, 2027', ''],
   ['2027-09-15', 'Sep 14–15, 2027', ''], ['2027-10-27', 'Oct 26–27, 2027', 'strategy only, no rate decision'], ['2027-11-17', 'Nov 16–17, 2027', ''],
 ];
-const READ_US = [
-  ['Fed funds rate (DFF) and 2-year yield', 'DFF is the Fed\'s actual overnight rate. The 2-year yield tracks where traders expect it to go: 2-year well below DFF means cuts are priced in; above it, hikes. Rising rates are a headwind for growth stocks, gold and crypto.'],
-  ['Yield curve (10-year minus 2-year)', 'Below zero (inverted) has often preceded recessions. A curve re-steepening back above zero as short rates fall often comes close to the slowdown itself.'],
-  ['Dollar index (DXY)', 'A rising dollar tightens global liquidity and usually pressures gold, silver, crypto and emerging markets. A falling dollar is a tailwind for all of them.'],
-  ['VIX fear gauge', 'Under 15: calm, trend-friendly. Above 20: stress rising. Above 30: panic, where contrarian buyers start to look.'],
-  ['Fed balance sheet (WALCL)', 'Druckenmiller\'s favourite: "liquidity moves markets". A growing balance sheet (QE) adds liquidity; shrinking (QT) drains it.'],
-  ['FOMC days', 'Decisions land at 2:00 p.m. New York time on the second day, with the press conference at 2:30. Volatility spikes; many traders cut size beforehand.'],
+// One-tap picks per asset class (all have a free data source: Hyperliquid for metals and stocks, Binance for crypto)
+const SCN_CATS = [
+  ['metal', 'Metals', 'i-metals', [['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['OANDA:XPTUSD', 'Platinum'], ['OANDA:XPDUSD', 'Palladium'], ['OANDA:XCUUSD', 'Copper']]],
+  ['stock', 'Stocks', 'i-stocks', [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'],
+    ['NASDAQ:TSLA', 'Tesla'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:META', 'Meta'], ['NASDAQ:GOOGL', 'Alphabet']]],
+  ['crypto', 'Crypto', 'i-coins', [['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum'], ['BINANCE:SOLUSDT', 'Solana'], ['BINANCE:XRPUSDT', 'XRP'], ['BINANCE:BNBUSDT', 'BNB'], ['BINANCE:DOGEUSDT', 'Dogecoin']]],
 ];
-const READ_CN = [
-  ['Shanghai and Hang Seng', 'The pulse of Chinese risk appetite. Stimulus headlines from Beijing tend to show up here first, then in copper, iron ore and Asian currencies.'],
-  ['USD/CNH (offshore yuan)', 'A rising line means a weaker yuan: capital pressure or deliberate easing. Sharp yuan weakness has historically unsettled global markets.'],
-  ['Policy moves from Beijing', 'PBoC cuts to the loan prime rate or bank reserve ratio, and fiscal stimulus packages, tend to lift Chinese stocks, copper and the yuan. Watch for them on the calendar below.'],
-  ['Copper', '"Dr. Copper" is a growth gauge, and China buys about half the world\'s supply. Rising copper with rising Chinese stocks points to real demand.'],
-  ['Gold and China', 'The PBoC and Chinese households have been large gold buyers. Reports of central-bank gold purchases are bullish for gold.'],
-  ['China data calendar', 'PMIs (start of month), trade balance, CPI/PPI and credit data move Asian markets, metals and the yuan. All appear in the calendar below.'],
-];
-// [TradingView symbol, card title, index of its explanation in READ_US / READ_CN]
-const IND_US = [['FRED:DFF', 'Fed funds rate', 0], ['FRED:DGS2', '2-year Treasury yield', 0], ['FRED:T10Y2Y', 'Yield curve (10Y minus 2Y)', 1],
-  ['FRED:WALCL', 'Fed balance sheet', 4], ['CAPITALCOM:DXY', 'US dollar index', 2], ['CAPITALCOM:VIX', 'VIX volatility index', 3]];
-const IND_CN = [['SSE:000001', 'Shanghai Composite', 0], ['SZSE:399001', 'Shenzhen Component', 0], ['HSI:HSI', 'Hang Seng', 0],
-  ['FX:USDCNH', 'USD/CNH (offshore yuan)', 1], ['OANDA:XCUUSD', 'Copper', 3], ['OANDA:XAUUSD', 'Gold', 4]];
-const why = (title, text, open) => `<details class="why"${open ? ' open' : ''}><summary><svg class="ico"><use href="#i-chevron"/></svg>Why it matters</summary><p><b>${esc(title)}.</b> ${esc(text)}</p></details>`;
-INIT.signals = () => {
-  const now = Date.now();
-  const next = FOMC.find(f => Date.parse(f[0] + 'T18:00:00Z') > now);
-  const cal = `<a class="btn" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">Fed calendar<svg class="ico"><use href="#i-external"/></svg></a>`;
-  const days = next && Math.ceil((Date.parse(next[0] + 'T18:00:00Z') - now) / 864e5);
-  $('#fomc').innerHTML = `<span class="tile-ico"><svg class="ico"><use href="#i-calendar"/></svg></span>` + (next
-    ? `<div class="fomc-main"><small>Next Fed decision (FOMC)</small><b>${esc(next[1])}</b> ${next[2] ? `<span>(${esc(next[2])})</span>` : ''}</div><span class="count">in ${days} ${days === 1 ? 'day' : 'days'}</span>${cal}`
-    : `<div class="fomc-main"><small>Next Fed decision (FOMC)</small><span>See the Fed's meeting calendar for upcoming dates.</span></div>${cal}`) +
-    why(READ_US[5][0], READ_US[5][1]);
-  const mini = (box, list, reads) => {
-    const id = box.slice(1);
-    $(box).innerHTML = list.map(([sym, name, r], i) => `<article class="card ind">
-      <header class="ind-head"><h3>${esc(name)}</h3><span class="meta">${esc(sym)}</span></header>
-      <div class="tv" id="${id}-${i}"></div>
-      <div class="ind-src"><span>Data: ${esc(sym.split(':')[0])} via TradingView</span><span>12-month chart</span></div>
-      ${why(reads[r][0], reads[r][1])}</article>`).join('');
-    list.forEach(([s], i) => tv(`${id}-${i}`, 'mini-symbol-overview', { symbol: s, dateRange: '12M', autosize: true, chartOnly: false, noTimeScale: false }));
-  };
-  mini('#mini-us', IND_US, READ_US);
-  mini('#mini-cn', IND_CN, READ_CN);
-  // notes that are not tied to a single chart
-  const used = l => new Set(l.map(x => x[2]));
-  const cards = (l, skip) => l.filter((_, i) => !skip.has(i)).map(([h, p]) => `<div class="read"><h4>${esc(h)}</h4><p>${esc(p)}</p></div>`).join('');
-  $('#read-us').innerHTML = cards(READ_US, new Set([...used(IND_US), 5]));
-  $('#read-cn').innerHTML = cards(READ_CN, used(IND_CN));
-  tv('tv-cal', 'events', { importanceFilter: '0,1', countryFilter: 'us,cn' });
-  $('.jump').addEventListener('click', e => {
-    const b = e.target.closest('[data-jump]'); if (!b) return;
-    document.getElementById(b.dataset.jump).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
-  // Dow Jones
-  tv('tv-dow-chart', 'symbol-overview', () => ({
-    symbols: [['Dow 30', 'FOREXCOM:DJI|12M']], chartOnly: false, autosize: true, chartType: 'area', lineWidth: 2, showVolume: false, hideDateRanges: false,
-    scalePosition: 'right', changeMode: 'price-and-percent', lineColor: cssVar('--accent'),
-    topColor: hexA(cssVar('--accent'), 0.28), bottomColor: hexA(cssVar('--accent'), 0),
-    dateRanges: ['1d|1', '1m|30', '3m|60', '12m|1D', '60m|1W', 'all|1M'],
-  }));
-  tv('tv-dow-ta', 'technical-analysis', { interval: '1D', symbol: 'AMEX:DIA', showIntervalTabs: true, displayMode: 'single' });
-  tv('tv-dow-heat', 'stock-heatmap', { dataSource: 'DJDJI', blockSize: 'market_cap_basic', blockColor: 'change', grouping: 'sector', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false });
-  $('#dow-why').innerHTML = why('Reading the Dow', 'The Dow Jones Industrial Average tracks 30 large US companies and is price-weighted: a $500 share moves it far more than a $50 one, whatever the company\'s size. It is narrower than the S&P 500, so compare the two: when one rises while the other lags, leadership is narrow. Dow Theory adds a check: a new high in the Dow Industrials means more when the Dow Transports make one too.');
-  initDayTrade();
-  initScenario();
-};
-
-// ---------------------------------------------------------------- day trading (opening-range scanner + Time Machine)
-// Dow members after the June 29, 2026 change (Alphabet replaced Verizon); the heatmap above always shows the current list.
-const DOW30 = ['AAPL', 'AMGN', 'AMZN', 'AXP', 'BA', 'CAT', 'CRM', 'CSCO', 'CVX', 'DIS', 'GS', 'HD', 'HON', 'IBM', 'JNJ', 'JPM', 'KO', 'MCD', 'MMM', 'MRK', 'MSFT', 'NKE', 'NVDA', 'PG', 'SHW', 'TRV', 'UNH', 'V', 'WMT', 'GOOGL'];
-const money2 = x => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function initDayTrade() {
-  const form = $('#scan-form'), go = $('#scan-go'), wrap = $('#scan-wrap');
-  let run = 0, rows = [];
-  const tickers = () => wl.filter(w => DT.isUS(w.tv)).map(w => ({ t: w.tv.split(':')[1], name: label(w) }));
-  $('#tm-syms').innerHTML = [...new Set(tickers().map(x => x.t).concat(DOW30))].map(t => `<option value="${t}">`).join('');
-  const cell = r => {
-    const x = r.res;
-    if (!x) return ['<span class="skel" style="width:6em"></span><span class="sr">Checking…</span>', '', '', ''];
-    const range = x.oh != null ? `${money2(x.ol)} – ${money2(x.oh)}` : '–';
-    switch (x.state) {
-      case 'triggered': return [`<span class="pill up">Triggered ${DT.clock(x.at)}</span>`, range,
-        `<b>${money2(x.price)}</b> <span class="plabel">+${x.pct.toFixed(2)}% over the high</span>`,
-        x.plan ? `Stop ${money2(x.plan.stop)} · target ${money2(x.plan.target)} <span class="plabel">(${x.plan.rTarget}R, risk ${money2(x.plan.risk)}/share)</span>` : '–'];
-      case 'waiting': return ['<span class="pill flat">Waiting</span>', range, `${money2(x.price)} <span class="plabel">${x.gap.toFixed(2)}% under the high</span>`, '<span class="plabel">No close above the range yet</span>'];
-      case 'below': return ['<span class="pill down">Below range</span>', range, `${money2(x.price)} <span class="plabel">under the range low</span>`, '<span class="plabel">Long-only rule: no entry</span>'];
-      case 'range': return ['<span class="pill flat">Range just set</span>', range, money2(x.price), '<span class="plabel">Waiting for the first bar after the range</span>'];
-      case 'forming': return ['<span class="pill flat">Range forming</span>', '–', '–', `<span class="plabel">${x.bars} of ${+$('#scan-or').value} opening bars in</span>`];
-      case 'gaps': return ['<span class="pill flat">Skipped</span>', '–', '–', '<span class="plabel">Missing 5-minute bars (a halt or thin trading)</span>'];
-      default: return ['<span class="pill flat">No data</span>', '–', '–', `<span class="plabel">${errText(x.err)}</span>`];
-    }
-  };
-  const draw = () => {
-    if (!rows.length) { wrap.innerHTML = ''; return; }
-    const order = { triggered: 0, waiting: 1, range: 2, forming: 3, below: 4 };
-    const sorted = rows.map((r, i) => [r, i]).sort((a, b) => (a[0].res ? order[a[0].res.state] ?? 5 : 6) - (b[0].res ? order[b[0].res.state] ?? 5 : 6));
-    wrap.innerHTML = `<table class="scan"><thead><tr><th scope="col">Stock</th><th scope="col">Status</th><th scope="col">Opening range</th><th scope="col">Price</th><th scope="col">Plan</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>${sorted.map(([r, i]) => {
-      const [st, range, price, plan] = cell(r);
-      const tm = r.res && r.res.plan ? `<button class="btn sm" type="button" data-tm="${i}"><svg class="ico"><use href="#i-play"/></svg>Time Machine</button>` : '';
-      return `<tr><th scope="row" class="sym"><b>${esc(r.t)}</b>${r.name !== r.t ? `<span>${esc(r.name)}</span>` : ''}</th><td class="c-st">${st}</td><td class="num" data-label="Opening range">${range}</td><td class="num" data-label="Price">${price}</td><td data-label="Plan">${plan}</td><td class="c-act">${tm}</td></tr>`;
-    }).join('')}</tbody></table>`;
-  };
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const me = ++run, n = +$('#scan-or').value, R = +$('#scan-r').value, scope = $('#scan-scope').value;
-    const status = $('#scan-status'), skip = $('#scan-skip');
-    skip.textContent = '';
-    let list = scope === 'dow' ? DOW30.map(t => ({ t, name: t })) : tickers();
-    list = list.filter((x, i) => list.findIndex(y => y.t === x.t) === i);
-    if (scope === 'wl') {
-      const other = wl.filter(w => !DT.isUS(w.tv)).map(label);
-      if (other.length) skip.textContent = `Not scanned: ${other.join(', ')}. The rule needs the 9:30 AM to 4:00 PM New York stock session.`;
-    } else skip.textContent = 'Dow members as of the June 29, 2026 change (Alphabet replaced Verizon). The heatmap below always shows the current 30.';
-    if (!list.length) { rows = []; draw(); status.textContent = 'No US stocks or ETFs on your watchlist yet. Add some, or scan the Dow 30.'; return; }
-    rows = list.map(x => Object.assign({ res: null }, x));
-    draw();
-    go.disabled = true;
-    const now = DT.nyNow();
-    let done = 0;
-    const dates = {};
-    const srcs = new Set();
-    status.textContent = `Checking ${list.length} stock${list.length === 1 ? '' : 's'}…${settings().tdKey ? ` Twelve Data's free plan allows 8 requests a minute, so this takes about ${Math.max(1, Math.round(list.length * 7.6 / 60))} min.` : ''}`;
-    for (const r of rows) {
-      try {
-        const bars = await Data.bars5(r.t, 100);
-        srcs.add(bars.src);
-        const days = DT.sessions(bars, now);
-        const d = Object.keys(days).sort().pop();
-        if (!d) throw new Error('no regular-session bars');
-        r.res = Object.assign(DT.orb(days[d], n), { date: d });
-        if (r.res.state === 'triggered') r.res.plan = DT.plan(r.res, R);
-        dates[d] = (dates[d] || 0) + 1;
-      } catch (err) { r.res = { state: 'error', err: err.code === 'nokey' ? 'no free 5-minute data for this stock (a Twelve Data key adds it)' : err.message }; }
-      if (me !== run) return;
-      done++;
-      draw();
-      if (done < rows.length) status.textContent = `Checked ${done} of ${rows.length}…`;
-    }
-    go.disabled = false;
-    const d = Object.keys(dates).sort((a, b) => dates[b] - dates[a])[0];
-    const live = d === now.d && now.m < 16 * 60;
-    const hits = rows.filter(r => r.res.state === 'triggered').length;
-    status.textContent = !d ? 'No session data came back. Try again in a minute.'
-      : `${hits} of ${rows.length} triggered. Session: ${DT.dayLabel(d)}${live ? `, today (bars up to ${DT.clock(Math.floor((now.m) / 5) * 5)} New York time)` : ' (latest full session; the market is closed now)'}. Checked at ${hhmm(Date.now())}. ` +
-        (srcs.has('hl') ? `Data: ${srcs.has('td') ? 'Twelve Data and ' : ''}Hyperliquid's markets that track these stocks (free, no key; prices follow the real stocks, volume is traded on Hyperliquid).` : 'Data: Twelve Data.');
-  });
-  wrap.addEventListener('click', e => {
-    const b = e.target.closest('[data-tm]'); if (!b) return;
-    const r = rows[+b.dataset.tm], x = r.res;
-    $('#tm-sym').value = r.t; $('#tm-entry').value = x.plan.entry; $('#tm-stop').value = x.plan.stop; $('#tm-target').value = x.plan.target;
-    $('#tm-time').value = `${String(Math.floor(x.at / 60)).padStart(2, '0')}:${String(x.at % 60).padStart(2, '0')}`;
-    const f = $('#tm-form');
-    f.dataset.date = x.date; f.dataset.r = x.plan.rTarget; f.dataset.or = x.n;
-    $('#tm-card').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    f.requestSubmit();
-  });
-  // Time Machine
-  const tmf = $('#tm-form'), out = $('#tm-out'), tmErr = $('#tm-err');
-  ['tm-sym'].forEach(id => $('#' + id).addEventListener('input', () => { delete tmf.dataset.date; delete tmf.dataset.r; delete tmf.dataset.or; }));
-  tmf.addEventListener('submit', async e => {
-    e.preventDefault();
-    const sym = $('#tm-sym').value.trim().toUpperCase().replace(/^[A-Z]+:/, '');
-    const entry = +$('#tm-entry').value, stop = +$('#tm-stop').value, target = +$('#tm-target').value;
-    const [hh, mm] = ($('#tm-time').value || '').split(':').map(Number), at = hh * 60 + mm;
-    const bad = !/^[A-Z][A-Z0-9.]{0,9}$/.test(sym) ? 'Enter a US stock ticker, like TSLA.'
-      : !(entry > 0 && stop > 0 && target > 0) ? 'Fill in the entry, stop and target prices.'
-      : !(stop < entry) ? 'The stop must be below the entry (this rule is long only).'
-      : !(target > entry) ? 'The target must be above the entry.'
-      : !(at >= DT.OPEN + 5 && at <= 15 * 60 + 55 && at % 5 === 0) ? 'Pick an entry time between 9:35 AM and 3:55 PM, on a 5-minute mark.' : '';
-    tmErr.textContent = bad;
-    if (bad) return;
-    $('#tm-go').disabled = true;
-    out.innerHTML = `<p class="fine"><span class="skel" style="width:1em"></span> Fetching recent 5-minute bars for ${esc(sym)} and replaying the session 10,000 times…</p>`;
-    try {
-      const bars = await Data.bars5(sym, 5000);
-      const days = DT.sessions(bars);
-      const date = tmf.dataset.date || Object.keys(days).sort().pop();
-      if (!date) throw new Error('No regular-session bars came back for ' + sym + '.');
-      await new Promise(r => setTimeout(r, 30)); // let the loading line paint
-      const p = { date, k: (at - DT.OPEN) / 5 - 1, entry, stop, target, orBars: +(tmf.dataset.or || $('#scan-or').value), rTarget: tmf.dataset.r ? +tmf.dataset.r : null };
-      // the free source keeps ~17 days of 5-minute bars, so it runs on fewer sessions and says so
-      out.innerHTML = renderTM(sym, p, at, DT.timeMachine(bars, p, { minSessions: bars.src === 'hl' ? 8 : DT.MIN_SESSIONS }), bars.src);
-    } catch (err) {
-      out.innerHTML = `<p class="err">${err.code === 'nokey' ? 'There is no free 5-minute data for this stock. A free Twelve Data key in <a href="#setup">Settings</a> adds it.' : esc(/credit|limit|too many/i.test(err.message) ? 'Twelve Data rate limit reached. Wait a minute and run it again.' : err.message)}</p>`;
-    }
-    $('#tm-go').disabled = false;
-  });
-}
-function renderTM(sym, p, at, mc, src) {
-  const pc = x => (100 * x).toFixed(1) + '%';
-  const R = x => (x > 0 ? '+' : '') + x.toFixed(2) + 'R';
-  const h = mc.history;
-  const range = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  return `<div class="tm-res">
-    <p class="tm-plan"><b>${esc(sym)}</b> · ${DT.dayLabel(p.date)} · entry ${money2(p.entry)} at ${DT.clock(at)} · stop ${money2(p.stop)} · target ${money2(p.target)} (${+mc.r_at_target.toFixed(2)}R) · until ${mc.until}</p>
-    <div class="tm-bar" role="img" aria-label="Target first ${pc(mc.p_target)}, stop first ${pc(mc.p_stop)}, still open ${pc(mc.p_neither)}">
-      <i class="t" style="width:${100 * mc.p_target}%"></i><i class="s" style="width:${100 * mc.p_stop}%"></i><i class="n" style="width:${100 * mc.p_neither}%"></i></div>
-    <div class="tm-stats">
-      <div><small>Hit the target first</small><b class="up">▲ ${pc(mc.p_target)}</b></div>
-      <div><small>Hit the stop first</small><b class="down">▼ ${pc(mc.p_stop)}</b></div>
-      <div><small>Still open at ${mc.until}</small><b class="flat">● ${pc(mc.p_neither)}</b></div>
-    </div>
-    <div class="tm-verdict ${mc.verdict.state}"><b>${esc(mc.verdict.head)}</b><p>${esc(mc.verdict.text)}</p>${mc.notes.map(n => `<p>${esc(n)}</p>`).join('')}</div>
-    <dl class="facts">
-      <dt>Price at ${mc.until}</dt><dd>median ${money2(mc.close_med)} · 90% of replays between ${money2(mc.close_p5)} and ${money2(mc.close_p95)}</dd>
-      <dt>Average result</dt><dd>${R(mc.avg_R)} per trade · ${pc(mc.p_green)} finished green</dd>
-      <dt>Same rule, real days</dt><dd>${h.triggered ? `Fired on ${h.triggered} of ${h.sessions} sessions: target first ${h.target}, stop first ${h.stop}, open at the close ${h.close} · average ${R(h.avg_R)}` : `Did not fire on any of the ${h.sessions} past sessions`}</dd>
-      <dt>Built from</dt><dd>${mc.sessions} full sessions (${range(mc.from)} – ${range(mc.to)}) · ${mc.replays.toLocaleString()} replays · seed ${mc.seed}</dd>
-      <dt>Data</dt><dd>${src === 'hl' ? 'Hyperliquid\'s market that tracks this stock (free, no key). It keeps about 17 days of 5-minute bars' : 'Twelve Data 5-minute bars'}</dd>
-    </dl>
-    ${mc.sessions < DT.MIN_SESSIONS ? `<p class="tm-warn"><svg class="ico"><use href="#i-alert"/></svg><span>Only ${mc.sessions} past sessions: the skill wants at least ${DT.MIN_SESSIONS} and normally uses about 60, so treat these odds as rough. A free Twelve Data key in <a href="#setup">Settings</a> gives about 60 sessions.</span></p>` : ''}
-    <p class="fine">A simulation built from the stock's own recent bars, not a prediction: earnings, news and halts can do what those days never did, and a stop can fill worse than its price in a fast market or a gap. A coin flip is not a reason to take or skip a trade; it is a reason to know what you are buying.</p>
-  </div>`;
-}
-
-// ---------------------------------------------------------------- scenario simulator
-const SCN_SUGGEST = [['NASDAQ:NVDA', 'Nvidia'], ['OANDA:XAUUSD', 'Gold'], ['BINANCE:BTCUSDT', 'Bitcoin']];
+const SCN_DEFAULT = [['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['FOREXCOM:SPXUSD', 'S&P 500'], ['NASDAQ:NVDA', 'Nvidia'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']];
+const scnCat = tv => { const m = mapSymbol(tv); const k = Scn.kindOf(tv, m.src); return k === 'crypto' ? 'crypto' : k === 'metal' ? 'metal' : 'stock'; };
 const SRC_NAME = { binance: 'Binance', td: 'Twelve Data', hl: 'Hyperliquid' };
 const sgn = x => (x >= 0 ? '+' : '') + x.toFixed(1) + '%';
 const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const units = (x, crypto) => crypto ? (x >= 1 ? x.toFixed(2) : x.toPrecision(2)) : x >= 10 ? Math.floor(x).toLocaleString('en-US') : x.toFixed(2);
+
 function scnCard(w, i, r) {
-  const head = `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${r && r.s ? ` · last ${fmt(r.s.price)} · ${SRC_NAME[r.s.src] || ''}` : ''}</span></div>
+  const head = s => `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${s ? ` · ${SRC_NAME[s.src] || ''}` : ''}</span></div>
+    ${s ? `<div class="scn-price"><b>${fmt(s.price)}</b><span>last price</span></div>` : ''}
     <button class="icon-btn" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator" title="Remove"><svg class="ico"><use href="#i-x"/></svg></button></header>`;
-  if (!r) return `<article class="card scn" aria-busy="true">${head}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
-  if (r.err) return `<article class="card scn is-na">${head}<p class="plabel">${r.err === 'nokey' ? 'No free data source for this asset. A free Twelve Data key in <a href="#setup">Settings</a> adds it.' : esc(/credit|limit|too many/i.test(r.err) ? 'Twelve Data rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
-  const s = r.s;
+  if (!r) return `<article class="card scn" aria-busy="true">${head()}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
+  if (r.err) return `<article class="card scn is-na">${head()}<p class="plabel">${r.err === 'nokey' ? 'No free data source for this asset. A free Twelve Data key in <a href="#setup">Settings</a> adds it.' : esc(/credit|limit|too many/i.test(r.err) ? 'Rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
+  const s = r.s, [bull, base, bear] = s.scenarios;
+  const lead = [bull, base, bear].reduce((a, b) => (b.p > a.p ? b : a));
   const tf = `Next ${s.weeks === 1 ? 'week' : s.weeks + ' weeks'} (to ${shortDay(s.to)})`;
   const lvl = x => x ? `${fmt(x[0])} <span class="plabel">${x[1]}</span>` : '<span class="plabel">none nearby</span>';
   const tiltTxt = s.tilt ? `${Math.abs(s.tilt)} pts toward ${s.tilt > 0 ? 'Bull' : 'Bear'}` : 'none';
-  const cards = s.scenarios.map(c => `<section class="scn-card ${c.key}" aria-label="${c.name} scenario, ${c.p}% probability">
-      <div class="scn-top"><h4><span aria-hidden="true">${c.arrow}</span>${c.name}</h4><b class="scn-p">${c.p}%</b></div>
+  // trader-budget / trader-risk: size so that a hit stop loses only the risk set in Settings
+  const st = settings(), riskUsd = st.acct * st.risk / 100, perUnit = s.price - s.scenarios[0].levels.stop;
+  const size = perUnit > 0 ? riskUsd / perUnit : null;
+  const cards = s.scenarios.map(c => `<section class="scn-card ${c.key}${c === lead ? ' lead' : ''}" aria-label="${c.name} scenario, ${c.p}% probability">
+      <div class="scn-top"><h4><span aria-hidden="true">${c.arrow}</span>${c.name}${c === lead ? '<em>Most likely</em>' : ''}</h4><b class="scn-p">${c.p}%</b></div>
       <p class="scn-target">${fmt(c.mid)} <span class="chg ${c.pct(c.mid) > 0 ? 'up' : c.pct(c.mid) < 0 ? 'down' : 'flat'}">${sgn(c.pct(c.mid))}</span></p>
       <p class="scn-range">Range ${fmt(c.lo)} – ${fmt(c.hi)} <span>(${sgn(c.pct(c.lo))} to ${sgn(c.pct(c.hi))})</span></p>
       <dl class="scn-dl">
         <dt>Trigger (any of)</dt><dd><ul class="scn-trig">${c.trigger.map(t => `<li${t.title ? ` title="${esc(t.title)}"` : ''}><span class="when">${t.when ? esc(t.when) + ' · ' : ''}${esc(t.tag)}</span>${esc(t.text)}</li>`).join('')}</ul></dd>
-        <dt>Key levels</dt><dd>Support ${lvl(c.levels.support)}<br>Resistance ${lvl(c.levels.resistance)}<br>Stop ${fmt(c.levels.stop)} <span class="plabel">${esc(c.levels.stopWhy)}</span></dd>
         <dt>Invalidated by</dt><dd>${esc(c.invalid)}</dd>
-        <dt>Timeframe</dt><dd>${tf}</dd>
       </dl></section>`).join('');
+  const rules = [
+    ['Odds', '10,000 replays of its own daily moves', 'Time Machine method (Day Trader skill)'],
+    ['Setup', s.setups.length ? s.setups.map(x => x[1]).join(', ') : 'none active', 'Chart Scanner daily setups (Day Trader skill)'],
+    ['Stop', `${fmt(bull.levels.stop)}, ${bull.levels.stopWhy}`, 'Exit Planner / Seykota 2 × ATR'],
+    ['Catalysts', s.events.length ? `${s.events.length} scheduled` : 'none scheduled', 'News Monitor rule: scheduled events only, no predictions (Trader skill)'],
+    ['Tilt', tiltTxt, 'pressure meter and playbook trend bias, at most 10 points'],
+  ];
   const evs = s.events.length ? s.events.map(e => `${shortDay(e.d)}: ${esc(e.label)}${e.approx ? ' (approximate)' : ''}`).join(' · ') : 'none in this window';
   const earn = s.kind === 'stock' ? (r.earn ? ` Earnings: next ${r.earn.estimated ? 'estimated around' : 'on'} ${shortDay(r.earn.next)} (${esc(r.earn.src)}${r.earn.last ? `, last ${shortDay(r.earn.last)}` : ''}).` : ' Earnings date: not found.') : '';
-  return `<article class="card scn">${head}
-    <div class="tm-bar" role="img" aria-label="Bull ${s.scenarios[0].p}%, Base ${s.scenarios[1].p}%, Bear ${s.scenarios[2].p}%"><i class="t" style="width:${s.scenarios[0].p}%"></i><i class="n" style="width:${s.scenarios[1].p}%"></i><i class="s" style="width:${s.scenarios[2].p}%"></i></div>
-    <p class="scn-ctx">${tf} · daily volatility ${s.volPct.toFixed(1)}% · ATR ${fmt(s.atr)}${s.volRatio ? ` · volume ${s.volRatio.toFixed(1)}× its 50-day average` : ''}${s.setups.length ? ` · setups: ${s.setups.map(x => x[1]).join(', ')}` : ''} · signals tilt: ${tiltTxt}</p>
+  return `<article class="card scn">${head(s)}
+    <div class="scn-odds" role="img" aria-label="Bull ${bull.p}%, Base ${base.p}%, Bear ${bear.p}%">
+      <i class="t" style="flex:${bull.p}"><span>▲ ${bull.p}%</span></i><i class="n" style="flex:${base.p}"><span>● ${base.p}%</span></i><i class="s" style="flex:${bear.p}"><span>▼ ${bear.p}%</span></i></div>
+    <div class="scn-rules">${rules.map(([k, v, t]) => `<span class="scn-rule" title="${esc(t)}"><b>${k}</b>${esc(v)}</span>`).join('')}</div>
     <div class="scn-cards">${cards}</div>
+    <div class="scn-levels">
+      <div><small>Support</small>${lvl(bull.levels.support)}</div><div><small>Resistance</small>${lvl(bull.levels.resistance)}</div>
+      <div><small>Stop</small>${fmt(bull.levels.stop)}</div>
+      <div><small>Size for your risk</small>${size ? `${units(size, s.kind === 'crypto')} units <span class="plabel">risking $${Math.round(riskUsd).toLocaleString('en-US')} (${st.risk}% of $${Math.round(st.acct).toLocaleString('en-US')})</span>` : '–'}</div>
+      <div><small>Timeframe</small>${tf}</div>
+    </div>
     <details class="why"><summary><svg class="ico"><use href="#i-chevron"/></svg>How this was worked out</summary>
-      <p>Base range = price ± half a typical ${s.days}-day move (daily close-to-close volatility of the last 60 days × √${s.days}); ATR sets the stops. Counted in ${s.kind === 'crypto' ? 'days' : 'trading days'}. Odds from 10,000 replays of the next ${s.days} days drawn from the last ${s.rets} daily moves (seed 19): Bull ${s.raw[0]}%, Base ${s.raw[1]}%, Bear ${s.raw[2]}%. Signals tilt (at most 10 points): ${tiltTxt}, from the playbooks' trend bias (${s.bias >= 0 ? '+' : ''}${s.bias.toFixed(2)}) and 20-day buy pressure (${s.s20 != null ? Math.round(s.s20 * 100) + '%' : 'n/a'}). Targets are the median replay in each zone; ranges its middle half.</p>
+      <p>Base range = price ± half a typical ${s.days}-day move (daily close-to-close volatility ${s.volPct.toFixed(1)}% of the last 60 days × √${s.days}); ATR ${fmt(s.atr)} sets the stop. Counted in ${s.kind === 'crypto' ? 'days' : 'trading days'}. Odds from 10,000 replays of the next ${s.days} days drawn from the last ${s.rets} daily moves (seed 19): Bull ${s.raw[0]}%, Base ${s.raw[1]}%, Bear ${s.raw[2]}% before the signals tilt (${tiltTxt}; trend bias ${s.bias >= 0 ? '+' : ''}${s.bias.toFixed(2)}, 20-day buy pressure ${s.s20 != null ? Math.round(s.s20 * 100) + '%' : 'n/a'}). Targets are the median replay in each zone; ranges its middle half. Position size = your risk per trade ÷ (price − stop), from Settings.${s.volRatio ? ` Volume is ${s.volRatio.toFixed(1)}× its 50-day average.` : ''}</p>
       <p>Events in the window: ${evs}. US CPI and jobs dates are BLS's official schedule up to ${shortDay(Scn.US_DATA_UNTIL)}; China dates follow the usual timing until its 2027 calendar is out.${earn}</p>
     </details></article>`;
 }
-function initScenario() {
-  let list = store.get('mp-scenarios', []);
-  if (!Array.isArray(list)) list = [];
+
+INIT.signals = () => {
+  let list = store.get('mp-scenarios', null);
+  if (!Array.isArray(list)) list = SCN_DEFAULT.map(([tv, name]) => ({ tv, name }));
   const save = () => store.set('mp-scenarios', list);
-  const out = $('#scn-out'), status = $('#scn-status'), err = $('#scn-err'), weeks = $('#scn-weeks');
-  weeks.value = String([1, 2, 4].includes(store.get('mp-scn-weeks', 2)) ? store.get('mp-scn-weeks', 2) : 2);
-  $('#scn-list').innerHTML = CATALOG.map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
-  const res = new Map();
-  let run = 0, updated = 0;
-  const draw = () => {
-    out.innerHTML = list.length ? list.map((w, i) => scnCard(w, i, res.get(w.tv))).join('')
-      : `<div class="card empty scn-empty"><b>No assets yet</b>Add any symbol above, or start with: ${SCN_SUGGEST.map(([tv, n]) => `<button class="btn sm" type="button" data-scn-add="${tv}">${n}</button>`).join(' ')}</div>`;
+  const out = $('#scn-out'), status = $('#scn-status'), err = $('#scn-err'), inp = $('#scn-sym');
+  let cat = store.get('mp-scn-cat', 'metal');
+  if (!SCN_CATS.some(c => c[0] === cat)) cat = 'metal';
+  let weeks = [1, 2, 4].includes(store.get('mp-scn-weeks', 2)) ? store.get('mp-scn-weeks', 2) : 2;
+  const res = new Map(), shown = () => list.map((w, i) => [w, i]).filter(([w]) => scnCat(w.tv) === cat);
+  const C = () => SCN_CATS.find(c => c[0] === cat);
+  const drawTabs = () => {
+    $('#scn-cats').innerHTML = SCN_CATS.map(([k, n, ico]) => `<button type="button" role="tab" aria-selected="${k === cat}" data-cat="${k}"><svg class="ico"><use href="#${ico}"/></svg>${n}<span class="count">${list.filter(w => scnCat(w.tv) === k).length}</span></button>`).join('');
+    $('#scn-picks').innerHTML = `<span class="scn-picks-lbl">Tap to add or remove</span>` + C()[3].map(([tv, n]) => `<button type="button" class="scn-pick" aria-pressed="${list.some(w => w.tv === tv)}" data-pick="${tv}" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+    inp.placeholder = cat === 'metal' ? 'Other metal, e.g. AMEX:GLD' : cat === 'crypto' ? 'Other coin, e.g. BINANCE:ADAUSDT or ADA' : 'Other stock, e.g. NYSE:JPM or TSLA';
+    $('#scn-list').innerHTML = CATALOG.filter(p => scnCat(p[0]) === cat).map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
+    $$('#scn-weeks button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === weeks));
   };
-  const one = async (w, wk) => {
+  const draw = () => {
+    drawTabs();
+    const items = shown();
+    out.innerHTML = items.length ? items.map(([w, i]) => scnCard(w, i, res.get(w.tv))).join('')
+      : `<div class="card empty scn-empty"><b>No ${C()[1].toLowerCase()} selected</b>Tap one of the picks above, or add another symbol.</div>`;
+  };
+  const one = async w => {
     try {
       const { bars, map } = await Data.daily(w.tv);
       const a = analyse(bars, settings());
       const kind = Scn.kindOf(w.tv, map.src);
       const earn = kind === 'stock' && DT.isUS(w.tv) ? await Data.earnings(w.tv.split(':').pop()).catch(() => null) : null;
-      const s = Scn.build({ tv: w.tv, bars, src: map.src, a, weeks: wk, fomc: FOMC.map(f => [f[0], f[1]]), earn });
+      const s = Scn.build({ tv: w.tv, bars, src: map.src, a, weeks, fomc: FOMC.map(f => [f[0], f[1]]), earn });
       s.src = map.src;
       return { s, earn };
     } catch (e) { return { err: e.code || e.message }; }
   };
-  const calc = async (only) => {
-    const me = only ? run : ++run, wk = +weeks.value; // a single added asset never cancels a full run
+  let run = 0;
+  const calc = async only => {
+    const me = only ? run : ++run; // adding one asset never cancels a full run
     const todo = only ? list.filter(w => w.tv === only) : list;
     todo.forEach(w => res.delete(w.tv));
     draw();
     if (!list.length) { status.textContent = ''; return; }
     status.textContent = `Calculating ${todo.length} asset${todo.length === 1 ? '' : 's'}…`;
-    await Promise.all(todo.map(async w => {
-      const r = await one(w, wk);
-      if (me !== run && !only) return;
-      res.set(w.tv, r); draw();
-    }));
+    await Promise.all(todo.map(async w => { const r = await one(w); if (me !== run && !only) return; res.set(w.tv, r); draw(); }));
     if (me !== run && !only) return;
-    updated = Date.now();
-    status.textContent = `Last updated ${hhmm(updated)} · ${list.length} asset${list.length === 1 ? '' : 's'} · timeframe ${weeks.selectedOptions[0].textContent.toLowerCase()}.`;
+    status.textContent = `Last updated ${hhmm(Date.now())} · next ${weeks === 1 ? 'week' : weeks + ' weeks'}`;
   };
   const add = (raw, name) => {
     let v = raw.trim().toUpperCase().replace(/\s+/g, '');
-    if (!/^[A-Z0-9_]+:[A-Z0-9_.!\-/]+$/.test(v)) { err.textContent = 'Use a TradingView symbol with its exchange, like NASDAQ:NVDA, OANDA:XAUUSD or BINANCE:BTCUSDT.'; return; }
-    if (list.some(w => w.tv === v)) { err.textContent = `${v} is already in the simulator.`; return; }
+    if (v && !v.includes(':')) v = cat === 'crypto' ? `BINANCE:${v.replace(/USDT$/, '')}USDT` : (CATALOG.find(p => p[0].split(':')[1] === v) || [`NASDAQ:${v}`])[0];
+    if (!/^[A-Z0-9_]+:[A-Z0-9_.!\-/]+$/.test(v)) { err.textContent = 'Enter a symbol, like NVDA, BTC or OANDA:XAUUSD.'; return; }
+    if (list.some(w => w.tv === v)) { err.textContent = `${label({ tv: v, name })} is already in the simulator.`; return; }
     err.textContent = '';
     const known = CATALOG.find(p => p[0] === v) || wl.find(w => w.tv === v);
     list.push({ tv: v, name: name || (known ? (known[1] || known.name || '') : '') });
-    save(); $('#scn-sym').value = '';
+    save(); inp.value = '';
+    const c2 = scnCat(v);
+    if (c2 !== cat) { cat = c2; store.set('mp-scn-cat', cat); }
     calc(v);
   };
-  $('#scn-form').addEventListener('submit', e => { e.preventDefault(); add($('#scn-sym').value); });
-  out.addEventListener('click', e => {
-    const rm = e.target.closest('[data-scn-rm]');
-    if (rm) { const w = list[+rm.dataset.scnRm]; list.splice(+rm.dataset.scnRm, 1); save(); res.delete(w.tv); draw(); if (!list.length) status.textContent = ''; return; }
-    const ad = e.target.closest('[data-scn-add]');
-    if (ad) add(ad.dataset.scnAdd, ad.textContent);
+  const remove = tv => { list = list.filter(w => w.tv !== tv); save(); res.delete(tv); draw(); };
+  $('#scn-cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; store.set('mp-scn-cat', cat); draw(); });
+  $('#scn-cats').addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const i = SCN_CATS.findIndex(c => c[0] === cat), j = (i + (e.key === 'ArrowRight' ? 1 : SCN_CATS.length - 1)) % SCN_CATS.length;
+    cat = SCN_CATS[j][0]; store.set('mp-scn-cat', cat); draw(); $(`#scn-cats [data-cat="${cat}"]`).focus();
   });
+  $('#scn-picks').addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    if (list.some(w => w.tv === b.dataset.pick)) remove(b.dataset.pick); else add(b.dataset.pick, b.dataset.name);
+  });
+  $('#scn-form').addEventListener('submit', e => { e.preventDefault(); add(inp.value); });
+  out.addEventListener('click', e => { const rm = e.target.closest('[data-scn-rm]'); if (rm) remove(list[+rm.dataset.scnRm].tv); });
+  $('#scn-weeks').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || +b.dataset.w === weeks) return; weeks = +b.dataset.w; store.set('mp-scn-weeks', weeks); calc(); });
   $('#scn-recalc').addEventListener('click', () => calc());
-  weeks.addEventListener('change', () => { store.set('mp-scn-weeks', +weeks.value); calc(); });
   calc();
-}
+};
+
 
 // ---------------------------------------------------------------- news & screener chips
 function chips(box, items, onPick) {
