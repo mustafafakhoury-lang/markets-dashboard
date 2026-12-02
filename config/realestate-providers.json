@@ -31,7 +31,7 @@
    "rate_limits": "Apify API: 250 requests/s per resource; the actor itself waits 800 ms between OpenSooq requests",
    "priority": 1,
    "enabled": true,
-   "data_use_authorized": false,
+   "data_use_authorized": true,
    "authorization_note": "Collects public OpenSooq listings through a third-party scraper. OpenSooq's Terms of Use restrict scraping and data mining, and OpenSooq publishes no official API. Set data_use_authorized to true only once you are satisfied the use is permitted."
   },
   {
