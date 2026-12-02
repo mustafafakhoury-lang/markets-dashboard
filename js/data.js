@@ -225,6 +225,53 @@
     return j.data;
   }
 
+  // Earnings dates of a US stock: {last, next, estimated, src} or null.
+  // With a key, Twelve Data's earnings list; without one (or if that fails), the company's own
+  // earnings-release filings (8-K item 2.02) on SEC EDGAR. A next date worked out from the gap
+  // between past reports is marked estimated.
+  const DAY = 864e5, iso = t => new Date(t).toISOString().slice(0, 10);
+  function nextFrom(dates) {
+    const ds = [...new Set(dates)].sort().reverse().slice(0, 5);
+    if (!ds.length) return null;
+    const gaps = ds.slice(1).map((d, i) => (Date.parse(ds[i]) - Date.parse(d)) / DAY).filter(x => x > 50 && x < 130);
+    const gap = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 91;
+    let n = Date.parse(ds[0]) + gap * DAY;
+    while (n < Date.now() - 3 * DAY) n += gap * DAY;
+    return { last: ds[0], next: iso(n), estimated: true };
+  }
+  async function earnings(ticker) {
+    const key = 'earn:' + ticker;
+    const hit = cached(key, 12 * 36e5);
+    if (hit !== null) return hit.v;
+    let out = null;
+    const k = settings().tdKey;
+    if (k) {
+      try {
+        const r = await tdQueue(() => fetch(`https://api.twelvedata.com/earnings?symbol=${encodeURIComponent(ticker)}`, { headers: { Authorization: 'apikey ' + k } }).then(x => x.json()));
+        const list = (r.earnings || []).map(e => e.date).filter(Boolean);
+        const today = iso(Date.now()), future = list.filter(d => d >= today).sort();
+        if (future.length) out = { last: list.filter(d => d < today).sort().pop() || null, next: future[0], estimated: false, src: 'Twelve Data' };
+        else if (list.length) out = Object.assign(nextFrom(list), { src: 'Twelve Data history' });
+      } catch { /* fall back to SEC */ }
+    }
+    let failed = false;
+    if (!out) {
+      try {
+        const s = await (await fetch(`https://efts.sec.gov/LATEST/search-index?keysTyped=${encodeURIComponent(ticker)}`)).json();
+        const hitE = (s.hits && s.hits.hits || []).find(h => new RegExp(`\\(${ticker.replace('.', '[.-]')}\\b`, 'i').test(h._source.entity));
+        if (hitE) {
+          const sub = await (await fetch(`https://data.sec.gov/submissions/CIK${String(hitE._id).padStart(10, '0')}.json`)).json();
+          const f = sub.filings.recent, dates = [];
+          for (let i = 0; i < f.form.length; i++) if (f.form[i] === '8-K' && /2\.02/.test(f.items[i] || '')) dates.push(f.filingDate[i]);
+          const n = nextFrom(dates);
+          if (n) out = Object.assign(n, { src: 'SEC filings' });
+        }
+      } catch { failed = true; } // network or SEC refused: try again next time
+    }
+    if (out || !failed) putCache(key, { v: out });
+    return out;
+  }
+
   pruneCache();
-  g.Data = { store, settings, mapSymbol, daily, hourly, bars5, search, hlCoin };
+  g.Data = { store, settings, mapSymbol, daily, hourly, bars5, search, hlCoin, earnings };
 })(window);

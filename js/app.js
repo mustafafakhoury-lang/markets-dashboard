@@ -9,7 +9,7 @@ const dark = () => { const t = document.documentElement.dataset.theme; return t 
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 
 // ---------------------------------------------------------------- watchlist
 // g = the list an asset belongs to ('' = only under All)
@@ -672,6 +672,7 @@ INIT.signals = () => {
   tv('tv-dow-heat', 'stock-heatmap', { dataSource: 'DJDJI', blockSize: 'market_cap_basic', blockColor: 'change', grouping: 'sector', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false });
   $('#dow-why').innerHTML = why('Reading the Dow', 'The Dow Jones Industrial Average tracks 30 large US companies and is price-weighted: a $500 share moves it far more than a $50 one, whatever the company\'s size. It is narrower than the S&P 500, so compare the two: when one rises while the other lags, leadership is narrow. Dow Theory adds a check: a new high in the Dow Industrials means more when the Dow Transports make one too.');
   initDayTrade();
+  initScenario();
 };
 
 // ---------------------------------------------------------------- day trading (opening-range scanner + Time Machine)
@@ -820,6 +821,103 @@ function renderTM(sym, p, at, mc, src) {
     ${mc.sessions < DT.MIN_SESSIONS ? `<p class="tm-warn"><svg class="ico"><use href="#i-alert"/></svg><span>Only ${mc.sessions} past sessions: the skill wants at least ${DT.MIN_SESSIONS} and normally uses about 60, so treat these odds as rough. A free Twelve Data key in <a href="#setup">Settings</a> gives about 60 sessions.</span></p>` : ''}
     <p class="fine">A simulation built from the stock's own recent bars, not a prediction: earnings, news and halts can do what those days never did, and a stop can fill worse than its price in a fast market or a gap. A coin flip is not a reason to take or skip a trade; it is a reason to know what you are buying.</p>
   </div>`;
+}
+
+// ---------------------------------------------------------------- scenario simulator
+const SCN_SUGGEST = [['NASDAQ:NVDA', 'Nvidia'], ['OANDA:XAUUSD', 'Gold'], ['BINANCE:BTCUSDT', 'Bitcoin']];
+const SRC_NAME = { binance: 'Binance', td: 'Twelve Data', hl: 'Hyperliquid' };
+const sgn = x => (x >= 0 ? '+' : '') + x.toFixed(1) + '%';
+const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+function scnCard(w, i, r) {
+  const head = `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${r && r.s ? ` · last ${fmt(r.s.price)} · ${SRC_NAME[r.s.src] || ''}` : ''}</span></div>
+    <button class="icon-btn" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator" title="Remove"><svg class="ico"><use href="#i-x"/></svg></button></header>`;
+  if (!r) return `<article class="card scn" aria-busy="true">${head}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
+  if (r.err) return `<article class="card scn is-na">${head}<p class="plabel">${r.err === 'nokey' ? 'No free data source for this asset. A free Twelve Data key in <a href="#setup">Settings</a> adds it.' : esc(/credit|limit|too many/i.test(r.err) ? 'Twelve Data rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
+  const s = r.s;
+  const tf = `Next ${s.weeks === 1 ? 'week' : s.weeks + ' weeks'} (to ${shortDay(s.to)})`;
+  const lvl = x => x ? `${fmt(x[0])} <span class="plabel">${x[1]}</span>` : '<span class="plabel">none nearby</span>';
+  const tiltTxt = s.tilt ? `${Math.abs(s.tilt)} pts toward ${s.tilt > 0 ? 'Bull' : 'Bear'}` : 'none';
+  const cards = s.scenarios.map(c => `<section class="scn-card ${c.key}" aria-label="${c.name} scenario, ${c.p}% probability">
+      <div class="scn-top"><h4><span aria-hidden="true">${c.arrow}</span>${c.name}</h4><b class="scn-p">${c.p}%</b></div>
+      <p class="scn-target">${fmt(c.mid)} <span class="chg ${c.pct(c.mid) > 0 ? 'up' : c.pct(c.mid) < 0 ? 'down' : 'flat'}">${sgn(c.pct(c.mid))}</span></p>
+      <p class="scn-range">Range ${fmt(c.lo)} – ${fmt(c.hi)} <span>(${sgn(c.pct(c.lo))} to ${sgn(c.pct(c.hi))})</span></p>
+      <dl class="scn-dl">
+        <dt>Trigger (any of)</dt><dd><ul class="scn-trig">${c.trigger.map(t => `<li${t.title ? ` title="${esc(t.title)}"` : ''}><span class="when">${t.when ? esc(t.when) + ' · ' : ''}${esc(t.tag)}</span>${esc(t.text)}</li>`).join('')}</ul></dd>
+        <dt>Key levels</dt><dd>Support ${lvl(c.levels.support)}<br>Resistance ${lvl(c.levels.resistance)}<br>Stop ${fmt(c.levels.stop)} <span class="plabel">${esc(c.levels.stopWhy)}</span></dd>
+        <dt>Invalidated by</dt><dd>${esc(c.invalid)}</dd>
+        <dt>Timeframe</dt><dd>${tf}</dd>
+      </dl></section>`).join('');
+  const evs = s.events.length ? s.events.map(e => `${shortDay(e.d)}: ${esc(e.label)}${e.approx ? ' (approximate)' : ''}`).join(' · ') : 'none in this window';
+  const earn = s.kind === 'stock' ? (r.earn ? ` Earnings: next ${r.earn.estimated ? 'estimated around' : 'on'} ${shortDay(r.earn.next)} (${esc(r.earn.src)}${r.earn.last ? `, last ${shortDay(r.earn.last)}` : ''}).` : ' Earnings date: not found.') : '';
+  return `<article class="card scn">${head}
+    <div class="tm-bar" role="img" aria-label="Bull ${s.scenarios[0].p}%, Base ${s.scenarios[1].p}%, Bear ${s.scenarios[2].p}%"><i class="t" style="width:${s.scenarios[0].p}%"></i><i class="n" style="width:${s.scenarios[1].p}%"></i><i class="s" style="width:${s.scenarios[2].p}%"></i></div>
+    <p class="scn-ctx">${tf} · daily volatility ${s.volPct.toFixed(1)}% · ATR ${fmt(s.atr)}${s.volRatio ? ` · volume ${s.volRatio.toFixed(1)}× its 50-day average` : ''}${s.setups.length ? ` · setups: ${s.setups.map(x => x[1]).join(', ')}` : ''} · signals tilt: ${tiltTxt}</p>
+    <div class="scn-cards">${cards}</div>
+    <details class="why"><summary><svg class="ico"><use href="#i-chevron"/></svg>How this was worked out</summary>
+      <p>Base range = price ± half a typical ${s.days}-day move (daily close-to-close volatility of the last 60 days × √${s.days}); ATR sets the stops. Counted in ${s.kind === 'crypto' ? 'days' : 'trading days'}. Odds from 10,000 replays of the next ${s.days} days drawn from the last ${s.rets} daily moves (seed 19): Bull ${s.raw[0]}%, Base ${s.raw[1]}%, Bear ${s.raw[2]}%. Signals tilt (at most 10 points): ${tiltTxt}, from the playbooks' trend bias (${s.bias >= 0 ? '+' : ''}${s.bias.toFixed(2)}) and 20-day buy pressure (${s.s20 != null ? Math.round(s.s20 * 100) + '%' : 'n/a'}). Targets are the median replay in each zone; ranges its middle half.</p>
+      <p>Events in the window: ${evs}. US CPI and jobs dates are BLS's official schedule up to ${shortDay(Scn.US_DATA_UNTIL)}; China dates follow the usual timing until its 2027 calendar is out.${earn}</p>
+    </details></article>`;
+}
+function initScenario() {
+  let list = store.get('mp-scenarios', []);
+  if (!Array.isArray(list)) list = [];
+  const save = () => store.set('mp-scenarios', list);
+  const out = $('#scn-out'), status = $('#scn-status'), err = $('#scn-err'), weeks = $('#scn-weeks');
+  weeks.value = String([1, 2, 4].includes(store.get('mp-scn-weeks', 2)) ? store.get('mp-scn-weeks', 2) : 2);
+  $('#scn-list').innerHTML = CATALOG.map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
+  const res = new Map();
+  let run = 0, updated = 0;
+  const draw = () => {
+    out.innerHTML = list.length ? list.map((w, i) => scnCard(w, i, res.get(w.tv))).join('')
+      : `<div class="card empty scn-empty"><b>No assets yet</b>Add any symbol above, or start with: ${SCN_SUGGEST.map(([tv, n]) => `<button class="btn sm" type="button" data-scn-add="${tv}">${n}</button>`).join(' ')}</div>`;
+  };
+  const one = async (w, wk) => {
+    try {
+      const { bars, map } = await Data.daily(w.tv);
+      const a = analyse(bars, settings());
+      const kind = Scn.kindOf(w.tv, map.src);
+      const earn = kind === 'stock' && DT.isUS(w.tv) ? await Data.earnings(w.tv.split(':').pop()).catch(() => null) : null;
+      const s = Scn.build({ tv: w.tv, bars, src: map.src, a, weeks: wk, fomc: FOMC.map(f => [f[0], f[1]]), earn });
+      s.src = map.src;
+      return { s, earn };
+    } catch (e) { return { err: e.code || e.message }; }
+  };
+  const calc = async (only) => {
+    const me = only ? run : ++run, wk = +weeks.value; // a single added asset never cancels a full run
+    const todo = only ? list.filter(w => w.tv === only) : list;
+    todo.forEach(w => res.delete(w.tv));
+    draw();
+    if (!list.length) { status.textContent = ''; return; }
+    status.textContent = `Calculating ${todo.length} asset${todo.length === 1 ? '' : 's'}…`;
+    await Promise.all(todo.map(async w => {
+      const r = await one(w, wk);
+      if (me !== run && !only) return;
+      res.set(w.tv, r); draw();
+    }));
+    if (me !== run && !only) return;
+    updated = Date.now();
+    status.textContent = `Last updated ${hhmm(updated)} · ${list.length} asset${list.length === 1 ? '' : 's'} · timeframe ${weeks.selectedOptions[0].textContent.toLowerCase()}.`;
+  };
+  const add = (raw, name) => {
+    let v = raw.trim().toUpperCase().replace(/\s+/g, '');
+    if (!/^[A-Z0-9_]+:[A-Z0-9_.!\-/]+$/.test(v)) { err.textContent = 'Use a TradingView symbol with its exchange, like NASDAQ:NVDA, OANDA:XAUUSD or BINANCE:BTCUSDT.'; return; }
+    if (list.some(w => w.tv === v)) { err.textContent = `${v} is already in the simulator.`; return; }
+    err.textContent = '';
+    const known = CATALOG.find(p => p[0] === v) || wl.find(w => w.tv === v);
+    list.push({ tv: v, name: name || (known ? (known[1] || known.name || '') : '') });
+    save(); $('#scn-sym').value = '';
+    calc(v);
+  };
+  $('#scn-form').addEventListener('submit', e => { e.preventDefault(); add($('#scn-sym').value); });
+  out.addEventListener('click', e => {
+    const rm = e.target.closest('[data-scn-rm]');
+    if (rm) { const w = list[+rm.dataset.scnRm]; list.splice(+rm.dataset.scnRm, 1); save(); res.delete(w.tv); draw(); if (!list.length) status.textContent = ''; return; }
+    const ad = e.target.closest('[data-scn-add]');
+    if (ad) add(ad.dataset.scnAdd, ad.textContent);
+  });
+  $('#scn-recalc').addEventListener('click', () => calc());
+  weeks.addEventListener('change', () => { store.set('mp-scn-weeks', +weeks.value); calc(); });
+  calc();
 }
 
 // ---------------------------------------------------------------- news & screener chips

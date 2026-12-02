@@ -1,6 +1,6 @@
 // App-shell cache so the app opens fast and installs on phones. Market data is never cached here.
-const CACHE = 'markets-pulse-v7';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/daytrade.js', 'js/app.js', 'manifest.webmanifest', 'icons/logo-mark.png', 'icons/favicon-64.png', 'icons/icon-192.png'];
+const CACHE = 'markets-pulse-v8';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/daytrade.js', 'js/scenario.js', 'js/app.js', 'manifest.webmanifest', 'icons/logo-mark.png', 'icons/favicon-64.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
