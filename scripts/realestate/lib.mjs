@@ -66,6 +66,7 @@ export function furnishing(...texts) {
 export function propertyType(...texts) {
   const s = texts.flat().map(lower).join(' ');
   if (/shop|office|store|warehouse|commercial|showroom|restaurant|clinic|factory|land|plot|مكتب|محل|مستودع|أرض/.test(s)) return 'commercial';
+  if (/shared room|rooms? for rent|hotel apartment|suites|غرف مشتركة/.test(s)) return 'room'; // not a whole home
   if (/villa|house|townhouse|duplex house|chalet|farm|فيلا|بيت|منزل|شاليه/.test(s)) return 'house';
   if (/apartment|flat|studio|duplex|penthouse|roof|شقة|شقق|ستوديو|دوبلكس/.test(s)) return 'apartment';
   return null;
@@ -146,9 +147,13 @@ export const MAPPERS = {
   // key_facts, description_snippet, inserted_date, listing_status)
   'apish-opensooq'(r) {
     const facts = [].concat(r.highlights || [], r.key_facts || [], r.attributes || [], r.description_snippet || []);
+    // For Lebanon, API.SH returns OpenSooq's lira figure: the dollar price × 15,002.5 (checked on 28 listings that
+    // Apify reported in dollars, 2026-12-02), labelled "LBP" while the currency field says USD.
+    let price = num(r.price), currency = r.currency;
+    if (/LBP/i.test(r.price_label || '') && price >= 100000) { price = Math.round(price / 15002.5 * 100) / 100; currency = 'USD'; }
     return {
       source_id: str(r.id), url: r.url, opensooq_id: opensooqId(r.url, r.id),
-      title: r.title, price: num(r.price), currency: r.currency, price_text: r.price_label,
+      title: r.title, price, currency, price_text: r.price_label,
       period: rentalPeriod(r.price_label, r.title, facts), channel: 'RENT',
       sqm: parseSize(facts, r.title), bedrooms: parseBedrooms(facts, r.title), bathrooms: parseBathrooms(facts),
       furnished: furnishing(facts, r.title), type: propertyType(r.subcategory, r.category_path, r.title) || 'apartment',
@@ -187,6 +192,7 @@ export function normalize(providerId, raw, { usdLbp, collectedAt }) {
   try { m = map(raw || {}); } catch (e) { return { reject: 'mapping error: ' + e.message }; }
   if (m.channel && /buy|sale/i.test(m.channel)) return { reject: 'for sale' };
   if (m.type === 'commercial') return { reject: 'commercial' };
+  if (m.type === 'room') return { reject: 'room or hotel suite, not a home' };
   if (m.status && /sold|removed|deleted|expired/i.test(m.status)) return { reject: 'not active' };
   const { usd, why, yearly } = toMonthlyUsd(m.price, m.currency, m.period, usdLbp);
   if (usd == null) return { reject: why };
@@ -256,7 +262,10 @@ export function merge(previous, fresh, { now, dropAfterDays = 45 }) {
     if (!p) { byId.set(f.listing_id, f); added++; continue; }
     const hist = p.price_history || [];
     if (!hist.length || Math.abs(hist[hist.length - 1][1] - f.rent_usd) >= 1) { hist.push([day, f.rent_usd]); repriced++; }
-    Object.assign(p, f, { first_seen: p.first_seen || f.first_seen, price_history: hist.slice(-24), providers: [...new Set([...(p.providers || []), ...f.providers])] });
+    // a source without a field (API.SH often has no size) must not erase what an earlier collection found
+    const keep = Object.fromEntries(Object.entries(f).filter(([, v]) => v != null));
+    Object.assign(p, keep, { first_seen: p.first_seen || f.first_seen, price_history: hist.slice(-24), providers: [...new Set([...(p.providers || []), ...f.providers])] });
+    if (p.sqm) p.price_per_sqm = Math.round(p.rent_usd / p.sqm * 100) / 100;
     updated++;
   }
   const cutoff = Date.parse(day) - dropAfterDays * 864e5;
