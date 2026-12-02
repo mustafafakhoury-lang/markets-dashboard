@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Markets Pulse</title>
+<meta name="description" content="Live stocks, gold, silver and crypto with buy/sell pressure, Fed and China signals, news, a personal watchlist and trader playbooks.">
+<meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e6f5c8"/><path d="M5 22l6-7 5 4 6-9 5 5" fill="none" stroke="#00463c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Markets Pulse</span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#overview" data-tab="overview">Overview</a>
+    <a href="#watchlist" data-tab="watchlist">Watchlist</a>
+    <a href="#macro" data-tab="macro">Fed &amp; China</a>
+    <a href="#news" data-tab="news">News</a>
+    <a href="#screener" data-tab="screener">Screener</a>
+    <a href="#playbooks" data-tab="playbooks">Playbooks</a>
+    <a href="#setup" data-tab="setup">Settings</a>
+  </nav>
+</header>
+<div class="tape" id="tape"></div>
+
+<main>
+<!-- OVERVIEW -->
+<section class="view" id="v-overview">
+  <div class="band hero">
+    <div class="hero-text">
+      <h1 id="headline">Reading the market's buying and selling pressure…</h1>
+      <p class="sub" id="subline">Pressure is measured from traded volume: how much of it went through on up-moves (buyers lifting offers) versus down-moves (sellers hitting bids).</p>
+    </div>
+    <div class="meters">
+      <article class="meter-card" id="m-crypto">
+        <header><h2>Crypto market</h2><span class="tag">Top 10 coins · taker volume</span></header>
+        <div class="gauge" data-g></div>
+        <div class="split"><span data-buy>Buy –</span><span data-sell>Sell –</span></div>
+        <div class="win" data-win></div>
+        <p class="note" data-note>Loading Binance volume…</p>
+      </article>
+      <article class="meter-card" id="m-stocks">
+        <header><h2>US stocks</h2><span class="tag">SPY · QQQ · DIA · IWM</span></header>
+        <div class="gauge" data-g></div>
+        <div class="split"><span data-buy>Buy –</span><span data-sell>Sell –</span></div>
+        <div class="win" data-win></div>
+        <p class="note" data-note></p>
+      </article>
+      <article class="meter-card" id="m-metals">
+        <header><h2>Gold &amp; silver</h2><span class="tag">XAU · XAG</span></header>
+        <div class="gauge" data-g></div>
+        <div class="split"><span data-buy>Buy –</span><span data-sell>Sell –</span></div>
+        <div class="win" data-win></div>
+        <p class="note" data-note></p>
+      </article>
+    </div>
+  </div>
+  <div class="band">
+    <div class="grid2">
+      <div class="panel"><h3>Live prices</h3><div class="tv tall" id="tv-overview"></div></div>
+      <div class="panel">
+        <h3>Indicator gauge <select id="ta-pick" aria-label="Symbol for the indicator gauge"></select></h3>
+        <div class="tv tall" id="tv-ta"></div>
+        <p class="fine">TradingView's summary of 26 oscillators and moving averages. It reads trend, not volume, so use it next to the pressure meters above.</p>
+      </div>
+    </div>
+  </div>
+  <div class="band"><div class="panel"><h3>Top headlines</h3><div class="tv" id="tv-news-mini" style="height:420px"></div></div></div>
+</section>
+
+<!-- WATCHLIST -->
+<section class="view" id="v-watchlist" hidden>
+  <div class="band">
+    <div class="row-head">
+      <h1>My watchlist</h1>
+      <form id="add-form" class="add" autocomplete="off">
+        <label class="sr" for="add-sym">TradingView symbol</label>
+        <input id="add-sym" list="presets" placeholder="Add: NASDAQ:TSLA, OANDA:XAUUSD, BINANCE:SOLUSDT" required>
+        <datalist id="presets"></datalist>
+        <button type="submit">Add</button>
+      </form>
+    </div>
+    <p class="fine">Use any symbol as written on TradingView (exchange:ticker). Your list is saved in this browser. Use Settings to copy it to another device.</p>
+    <p class="err" id="add-err" role="alert"></p>
+    <div class="scroll">
+      <table class="wl" id="wl-table">
+        <thead><tr><th>Asset</th><th class="num">Price</th><th class="num">1 day</th><th>Pressure (20d)</th><th>Trend bias</th><th>Playbook signals</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="fine" id="wl-data-note"></p>
+  </div>
+  <div class="band detail" id="detail" hidden>
+    <div class="row-head"><h2 id="d-title">Asset</h2><button class="ghost" id="d-close">Close</button></div>
+    <div class="grid2 wide-left">
+      <div class="tv chart" id="tv-detail-chart"></div>
+      <div>
+        <div class="tv" id="tv-detail-ta" style="height:400px"></div>
+        <div id="d-signals" class="sigs"></div>
+      </div>
+    </div>
+  </div>
+  <div class="band"><h3>Live quotes</h3><div class="tv" id="tv-wl-quotes" style="height:520px"></div></div>
+</section>
+
+<!-- MACRO -->
+<section class="view" id="v-macro" hidden>
+  <div class="band">
+    <h1>Fed &amp; China signals</h1>
+    <div class="fomc" id="fomc"></div>
+    <h2>United States: rates, dollar, liquidity</h2>
+    <div class="minis" id="mini-us"></div>
+    <div class="cards3" id="read-us"></div>
+    <h2>China: equities, yuan, rates, metals demand</h2>
+    <div class="minis" id="mini-cn"></div>
+    <div class="cards3" id="read-cn"></div>
+  </div>
+  <div class="band">
+    <h2>Economic calendar: US and China, high and medium impact</h2>
+    <div class="tv" id="tv-cal" style="height:620px"></div>
+  </div>
+</section>
+
+<!-- NEWS -->
+<section class="view" id="v-news" hidden>
+  <div class="band">
+    <h1>News that moves trades</h1>
+    <div class="chips" id="news-chips" role="tablist"></div>
+    <div class="tv" id="tv-news" style="height:760px"></div>
+  </div>
+</section>
+
+<!-- SCREENER -->
+<section class="view" id="v-screener" hidden>
+  <div class="band">
+    <h1>Screener</h1>
+    <div class="chips" id="scr-chips" role="tablist"></div>
+    <div class="tv" id="tv-screener" style="height:720px"></div>
+    <p class="fine">Powered by TradingView's embeddable screener. For custom filters, open the <a href="https://www.tradingview.com/screener/" target="_blank" rel="noopener">full TradingView screener</a>, then add what you find to your watchlist.</p>
+  </div>
+</section>
+
+<!-- PLAYBOOKS -->
+<section class="view" id="v-playbooks" hidden>
+  <div class="band">
+    <h1>Trader playbooks</h1>
+    <p class="sub">How famous traders read signals, and a simple, rules-based version of each applied to your watchlist. These are teaching approximations, not the traders' actual systems.</p>
+    <div class="scroll"><table class="matrix" id="matrix"><thead></thead><tbody></tbody></table></div>
+  </div>
+  <div class="band"><div class="books" id="books"></div></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="view" id="v-setup" hidden>
+  <div class="band narrow">
+    <h1>Settings</h1>
+    <form id="set-form" class="stack-form">
+      <label for="td-key">Twelve Data API key (optional, free)</label>
+      <input id="td-key" type="password" autocomplete="off" placeholder="Paste your key">
+      <p class="fine">Crypto works without a key. A free key from <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">twelvedata.com</a> adds volume-based signals for stocks, ETFs, gold and silver (800 requests/day, 8 per minute). The key stays in this browser only and is never put in the code.</p>
+      <label for="acct">Account size for position sizing</label>
+      <input id="acct" type="number" min="100" step="100" inputmode="decimal">
+      <label for="risk">Risk per trade (% of account)</label>
+      <input id="risk" type="number" min="0.1" max="5" step="0.1" inputmode="decimal">
+      <button type="submit">Save settings</button>
+      <p class="ok" id="set-ok" role="status"></p>
+    </form>
+    <h2>Move your watchlist</h2>
+    <textarea id="wl-json" rows="6" spellcheck="false" aria-label="Watchlist as text"></textarea>
+    <div class="btns"><button id="wl-copy" type="button">Copy</button><button id="wl-import" type="button" class="ghost">Import pasted list</button><button id="wl-reset" type="button" class="ghost">Reset to defaults</button></div>
+    <p class="ok" id="wl-msg" role="status"></p>
+    <h2>Install on your phone</h2>
+    <p>Open this site in Safari (iPhone) or Chrome (Android), then choose <b>Share → Add to Home Screen</b> or <b>Install app</b>. It opens full screen like an app.</p>
+  </div>
+</section>
+</main>
+
+<footer class="disclaimer">
+  <p><b>Not financial advice.</b> Markets Pulse is an educational tool. Prices and widgets come from TradingView, Binance and (optionally) Twelve Data, may be delayed, and can be wrong. Signals are simplified rules of thumb, not recommendations to buy or sell. Do your own research and never risk money you cannot afford to lose.</p>
+</footer>
+
+<nav class="bottom" id="bottom" aria-label="Sections">
+  <a href="#overview" data-tab="overview"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg>Overview</a>
+  <a href="#watchlist" data-tab="watchlist"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>Watch</a>
+  <a href="#macro" data-tab="macro"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Fed/China</a>
+  <a href="#news" data-tab="news"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5"/></svg>News</a>
+  <a href="#playbooks" data-tab="playbooks"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg>Playbooks</a>
+</nav>
+
+<script src="js/indicators.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
