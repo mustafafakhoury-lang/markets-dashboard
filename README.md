@@ -3,8 +3,8 @@
 A free, installable web app for following stocks, gold, silver and crypto:
 
 - **Overview**: live ticker tape and prices, plus three **buy/sell pressure meters** (crypto, US stocks, gold & silver) computed from traded volume, and TradingView's indicator gauge.
-- **Watchlist**: add any TradingView symbol (`NASDAQ:TSLA`, `OANDA:XAUUSD`, `BINANCE:SOLUSDT` …). Saved in your browser; copy it between devices from Settings.
-- **Signals**: Fed and China market signals: next FOMC date, US yields, dollar, VIX, Fed balance sheet, Shanghai, Shenzhen, Hang Seng, yuan, copper, gold, and a US + China economic calendar, with notes on how to read each.
+- **Watchlist**: search by name or ticker (or type any TradingView symbol like `NASDAQ:TSLA`), sort assets into your own lists, and choose which columns and playbook signals the table shows. Saved in your browser; copy it between devices from Settings.
+- **Signals**: an opening-range breakout scanner and a Time Machine (10,000 replays of the rest of the session), ported from the open-source [day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill) (MIT); a Dow Jones section (chart, technical rating, the 30 stocks); Fed and China market signals: next FOMC date, US yields, dollar, VIX, Fed balance sheet, Shanghai, Shenzhen, Hang Seng, yuan, copper, gold, and a US + China economic calendar, with notes on how to read each.
 - **News**: TradingView news feed by market or by watchlist asset.
 - **Screener**: TradingView stock, crypto and forex screeners and heatmaps.
 - **Playbooks**: how Minervini, Darvas, Livermore, Tudor Jones, Seykota, Druckenmiller, Simons, Buffett/Lynch and Burry/Tepper read the market, with simplified versions of their rules applied to your watchlist.
@@ -23,6 +23,13 @@ No API keys are stored in this repository.
 
 - **Crypto**: Binance reports how much volume was bought by takers (buyers lifting the offer). Buy share = taker-buy volume ÷ total volume, summed over the 10 largest coins.
 - **Stocks and metals**: free feeds do not split buyer- and seller-initiated volume, so each hourly bar's volume is split by where it closed in its range (close at the high = all buying, at the low = all selling). This is the idea behind Chaikin money flow.
+
+## Day-trade tools
+
+US stocks and ETFs only (the rules need the 9:30 AM to 4:00 PM New York session), long side only, and nothing places a trade. Both need a Twelve Data key; the free plan allows 8 requests a minute, so scanning the Dow 30 takes about 4 minutes.
+
+- **Scanner**: opening range = first 15 (or 30) minutes; a setup triggers on the first 5-minute bar that closes above the range high. Plan: stop at the range midpoint (rounded down to the cent), target at 1R, 2R or 3R.
+- **Time Machine**: builds a pool of each past full session's 5-minute bars (as ratios to the previous close), replays the rest of the day 10,000 times with seed 19 (stop checked before target inside a bar), and re-runs the same rule on every past session. On the skill's TSLA test data it gives the same history (33 of 59 days, 13 target / 15 stop) and the same verdict; the replay odds differ by a few tenths of a percent because the random generator differs.
 
 ## Design system and themes
 

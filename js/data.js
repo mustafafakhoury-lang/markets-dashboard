@@ -77,7 +77,8 @@
     tdChain = run.catch(() => {});
     return run;
   }
-  async function tdSeries(symbol, interval, size) {
+  // Raw values oldest first; datetime is the exchange's wall clock ("2026-12-01 09:30:00").
+  async function tdValues(symbol, interval, size) {
     const key = settings().tdKey;
     if (!key) throw Object.assign(new Error('No Twelve Data key'), { code: 'nokey' });
     return tdQueue(async () => {
@@ -85,10 +86,13 @@
       const r = await fetch(u);
       const j = await r.json();
       if (j.status === 'error' || !j.values) throw new Error(j.message || 'Twelve Data error');
-      return j.values.slice().reverse().map(v => ({
-        t: Date.parse(v.datetime), o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: v.volume != null ? +v.volume : 0,
-      }));
+      return j.values.slice().reverse();
     });
+  }
+  async function tdSeries(symbol, interval, size) {
+    return (await tdValues(symbol, interval, size)).map(v => ({
+      t: Date.parse(v.datetime), o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: v.volume != null ? +v.volume : 0,
+    }));
   }
 
   // ---- public API ------------------------------------------------------------
@@ -111,6 +115,29 @@
     return bars;
   }
 
+  // 5-minute bars of a US stock in New York time, for the day-trade tools. Kept in memory only:
+  // 60 days of them is too large for localStorage.
+  const mem = new Map();
+  async function bars5(ticker, size) {
+    const key = ticker + ':' + size;
+    const hit = mem.get(key);
+    if (hit && Date.now() - hit.t < 2 * 60e3) return hit.d;
+    const d = (await tdValues(ticker, '5min', size)).map(v => ({
+      d: v.datetime.slice(0, 10), m: +v.datetime.slice(11, 13) * 60 + +v.datetime.slice(14, 16),
+      o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: v.volume != null ? +v.volume : 0,
+    }));
+    mem.set(key, { t: Date.now(), d });
+    return d;
+  }
+
+  // Twelve Data's symbol search is free and needs no key, so the user's key is never sent with it.
+  async function search(q) {
+    const r = await fetch(`https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(q)}&outputsize=30`);
+    const j = await r.json();
+    if (j.status === 'error' || !Array.isArray(j.data)) throw new Error(j.message || 'Search failed');
+    return j.data;
+  }
+
   pruneCache();
-  g.Data = { store, settings, mapSymbol, daily, hourly };
+  g.Data = { store, settings, mapSymbol, daily, hourly, bars5, search };
 })(window);
