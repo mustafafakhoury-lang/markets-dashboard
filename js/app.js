@@ -22,11 +22,11 @@ const DEFAULT_WL = [
 const PRESETS = [
   ['NASDAQ:TSLA', 'Tesla'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:META', 'Meta'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:AMD', 'AMD'],
   ['NASDAQ:AVGO', 'Broadcom'], ['NYSE:JPM', 'JPMorgan'], ['NYSE:BRK.B', 'Berkshire Hathaway'], ['NASDAQ:QQQ', 'Nasdaq 100 ETF'],
-  ['AMEX:GLD', 'Gold ETF'], ['AMEX:SLV', 'Silver ETF'], ['OANDA:XPTUSD', 'Platinum'], ['COMEX:HG1!', 'Copper futures'],
+  ['AMEX:GLD', 'Gold ETF'], ['AMEX:SLV', 'Silver ETF'], ['OANDA:XPTUSD', 'Platinum'], ['OANDA:XCUUSD', 'Copper futures'],
   ['NYSE:BABA', 'Alibaba'], ['NYSE:BIDU', 'Baidu'], ['AMEX:FXI', 'China large-cap ETF'], ['AMEX:KWEB', 'China internet ETF'],
   ['BINANCE:XRPUSDT', 'XRP'], ['BINANCE:BNBUSDT', 'BNB'], ['BINANCE:DOGEUSDT', 'Dogecoin'], ['BINANCE:ADAUSDT', 'Cardano'],
   ['BINANCE:LINKUSDT', 'Chainlink'], ['BINANCE:AVAXUSDT', 'Avalanche'], ['BINANCE:PAXGUSDT', 'PAX Gold token'],
-  ['FX:EURUSD', 'Euro / Dollar'], ['FX:USDCNH', 'Dollar / offshore yuan'], ['TVC:DXY', 'US dollar index'],
+  ['FX:EURUSD', 'Euro / Dollar'], ['FX:USDCNH', 'Dollar / offshore yuan'], ['CAPITALCOM:DXY', 'US dollar index'],
 ];
 let wl = store.get('mp-watchlist', null) || DEFAULT_WL.slice();
 const saveWl = () => store.set('mp-watchlist', wl);
@@ -71,8 +71,8 @@ tv('tape', 'ticker-tape', {
     { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' }, { proName: 'FOREXCOM:NSXUSD', title: 'Nasdaq 100' },
     { proName: 'FOREXCOM:DJI', title: 'Dow' }, { proName: 'OANDA:XAUUSD', title: 'Gold' }, { proName: 'OANDA:XAGUSD', title: 'Silver' },
     { proName: 'BINANCE:BTCUSDT', title: 'Bitcoin' }, { proName: 'BINANCE:ETHUSDT', title: 'Ethereum' },
-    { proName: 'TVC:DXY', title: 'Dollar index' }, { proName: 'TVC:US10Y', title: 'US 10Y' },
-    { proName: 'SSE:000001', title: 'Shanghai' }, { proName: 'TVC:HSI', title: 'Hang Seng' }, { proName: 'FX:USDCNH', title: 'USD/CNH' },
+    { proName: 'CAPITALCOM:DXY', title: 'Dollar index' }, { proName: 'FRED:DGS10', title: 'US 10Y yield' },
+    { proName: 'SSE:000001', title: 'Shanghai' }, { proName: 'HSI:HSI', title: 'Hang Seng' }, { proName: 'FX:USDCNH', title: 'USD/CNH' },
   ],
 });
 
@@ -84,12 +84,12 @@ function gauge(el, share) {
   const ok = share != null && isFinite(share);
   // map 35%..65% buy share onto the dial so normal swings are visible
   const f = ok ? Math.min(1, Math.max(0, (share - 0.35) / 0.3)) : 0.5;
-  const [nx, ny] = pt(f, r - 30);
+  const [nx, ny] = pt(f, r - 58);
   const word = !ok ? 'No data' : share >= 0.55 ? 'Strong buying' : share >= 0.515 ? 'Buying' : share <= 0.45 ? 'Strong selling' : share <= 0.485 ? 'Selling' : 'Balanced';
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${word}">
     ${arc(0, 0.33, '#ff6f59')}${arc(0.335, 0.665, '#9fb3ad')}${arc(0.67, 1, '#5fd39b')}
     ${ok ? `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="#fff"/>` : ''}
-    <text x="${cx}" y="${cy - 34}" text-anchor="middle" fill="#fff" font-family="Inter Tight,Inter,sans-serif" font-weight="700" font-size="22">${word}</text>
+    <text x="${cx}" y="${cy - 74}" text-anchor="middle" fill="#fff" font-family="Inter Tight,Inter,sans-serif" font-weight="700" font-size="22">${word}</text>
   </svg>`;
   return word;
 }
@@ -159,7 +159,7 @@ async function loadMeters() {
   writeHeadline();
 }
 function writeHeadline() {
-  const parts = [['Crypto', meterState.crypto], ['US stocks', meterState.stocks], ['Gold and silver', meterState.metals]].filter(x => x[1]);
+  const parts = [['Crypto', meterState.crypto], ['US stocks', meterState.stocks], [settings().tdKey ? 'Gold and silver' : 'Gold', meterState.metals]].filter(x => x[1]);
   if (!parts.length) { $('#headline').textContent = 'Live markets, pressure meters waiting for data'; return; }
   parts.sort((a, b) => Math.abs(b[1].share - 0.5) - Math.abs(a[1].share - 0.5));
   const [name, m] = parts[0];
@@ -178,9 +178,9 @@ INIT.overview = () => {
       plotLineColorGrowing: '#0a7d55', plotLineColorFalling: '#d9452f',
       tabs: [
         { title: 'Indices', symbols: [{ s: 'FOREXCOM:SPXUSD', d: 'S&P 500' }, { s: 'FOREXCOM:NSXUSD', d: 'Nasdaq 100' }, { s: 'FOREXCOM:DJI', d: 'Dow 30' }, { s: 'AMEX:IWM', d: 'Russell 2000 ETF' }] },
-        { title: 'Metals', symbols: [{ s: 'OANDA:XAUUSD', d: 'Gold' }, { s: 'OANDA:XAGUSD', d: 'Silver' }, { s: 'OANDA:XPTUSD', d: 'Platinum' }, { s: 'COMEX:HG1!', d: 'Copper' }] },
+        { title: 'Metals', symbols: [{ s: 'OANDA:XAUUSD', d: 'Gold' }, { s: 'OANDA:XAGUSD', d: 'Silver' }, { s: 'OANDA:XPTUSD', d: 'Platinum' }, { s: 'OANDA:XCUUSD', d: 'Copper' }] },
         { title: 'Crypto', symbols: [{ s: 'BINANCE:BTCUSDT', d: 'Bitcoin' }, { s: 'BINANCE:ETHUSDT', d: 'Ethereum' }, { s: 'BINANCE:SOLUSDT', d: 'Solana' }, { s: 'BINANCE:XRPUSDT', d: 'XRP' }] },
-        { title: 'China', symbols: [{ s: 'SSE:000001', d: 'Shanghai Composite' }, { s: 'SZSE:399001', d: 'Shenzhen Component' }, { s: 'TVC:HSI', d: 'Hang Seng' }, { s: 'FX:USDCNH', d: 'USD / CNH' }] },
+        { title: 'China', symbols: [{ s: 'SSE:000001', d: 'Shanghai Composite' }, { s: 'SZSE:399001', d: 'Shenzhen Component' }, { s: 'HSI:HSI', d: 'Hang Seng' }, { s: 'FX:USDCNH', d: 'USD / CNH' }] },
       ],
     });
     const pick = $('#ta-pick');
@@ -228,7 +228,7 @@ function renderWl() {
       <td class="c-act"><button class="icon" data-rm="${i}" aria-label="Remove ${esc(w.name || w.tv)}">✕</button></td></tr>`;
   }).join('');
   const needKey = wl.some(w => mapSymbol(w.tv).src === 'td') && !settings().tdKey;
-  $('#wl-data-note').innerHTML = needKey ? 'Crypto signals use free Binance data. Stocks, ETFs, gold and silver need a free Twelve Data key in <a href="#setup">Settings</a>. Live prices in the quotes board below work without a key.' : 'Signals use daily bars and refresh every few minutes. Hover or tap a pill for the reasoning.';
+  $('#wl-data-note').innerHTML = needKey ? 'Crypto signals use free Binance data. Stocks, ETFs, gold and silver need a free Twelve Data key in <a href="#setup">Settings</a>. Live prices in the quotes board above work without a key.' : 'Signals use daily bars and refresh every few minutes. Hover or tap a pill for the reasoning.';
 }
 async function loadAll() {
   const jobs = wl.map(async w => {
@@ -303,17 +303,17 @@ const FOMC = [
   ['2027-09-15', 'Sep 14–15, 2027', ''], ['2027-10-27', 'Oct 26–27, 2027', 'strategy only, no rate decision'], ['2027-11-17', 'Nov 16–17, 2027', ''],
 ];
 const READ_US = [
-  ['2-year Treasury yield', 'Tracks where traders expect the Fed funds rate. Rising: market prices tighter policy, a headwind for growth stocks, gold and crypto. Falling: cuts expected.'],
-  ['10-year yield and the curve', 'When the 10-year sits below the 2-year (inverted curve), recessions have often followed. A curve re-steepening as short rates fall often comes close to the slowdown itself.'],
+  ['Fed funds rate (DFF) and 2-year yield', 'DFF is the Fed\'s actual overnight rate. The 2-year yield tracks where traders expect it to go: 2-year well below DFF means cuts are priced in; above it, hikes. Rising rates are a headwind for growth stocks, gold and crypto.'],
+  ['Yield curve (10-year minus 2-year)', 'Below zero (inverted) has often preceded recessions. A curve re-steepening back above zero as short rates fall often comes close to the slowdown itself.'],
   ['Dollar index (DXY)', 'A rising dollar tightens global liquidity and usually pressures gold, silver, crypto and emerging markets. A falling dollar is a tailwind for all of them.'],
   ['VIX fear gauge', 'Under 15: calm, trend-friendly. Above 20: stress rising. Above 30: panic, where contrarian buyers start to look.'],
-  ['Fed balance sheet', 'Druckenmiller\'s favourite: "liquidity moves markets". A growing balance sheet (QE) adds liquidity; shrinking (QT) drains it.'],
+  ['Fed balance sheet (WALCL)', 'Druckenmiller\'s favourite: "liquidity moves markets". A growing balance sheet (QE) adds liquidity; shrinking (QT) drains it.'],
   ['FOMC days', 'Decisions land at 2:00 p.m. New York time on the second day, with the press conference at 2:30. Volatility spikes; many traders cut size beforehand.'],
 ];
 const READ_CN = [
   ['Shanghai and Hang Seng', 'The pulse of Chinese risk appetite. Stimulus headlines from Beijing tend to show up here first, then in copper, iron ore and Asian currencies.'],
   ['USD/CNH (offshore yuan)', 'A rising line means a weaker yuan: capital pressure or deliberate easing. Sharp yuan weakness has historically unsettled global markets.'],
-  ['China 10-year yield', 'Falling yields signal PBoC easing and weak growth. Watch PBoC loan prime rate and reserve-ratio cuts on the calendar below.'],
+  ['Policy moves from Beijing', 'PBoC cuts to the loan prime rate or bank reserve ratio, and fiscal stimulus packages, tend to lift Chinese stocks, copper and the yuan. Watch for them on the calendar below.'],
   ['Copper', '"Dr. Copper" is a growth gauge, and China buys about half the world\'s supply. Rising copper with rising Chinese stocks points to real demand.'],
   ['Gold and China', 'The PBoC and Chinese households have been large gold buyers. Reports of central-bank gold purchases are bullish for gold.'],
   ['China data calendar', 'PMIs (start of month), trade balance, CPI/PPI and credit data move Asian markets, metals and the yuan. All appear in the calendar below.'],
@@ -328,8 +328,8 @@ INIT.macro = () => {
     $(box).innerHTML = list.map((_, i) => `<div class="tv" id="${box.slice(1)}-${i}"></div>`).join('');
     list.forEach((s, i) => tv(`${box.slice(1)}-${i}`, 'mini-symbol-overview', { symbol: s, dateRange: '12M', autosize: true, chartOnly: false, noTimeScale: false }));
   };
-  mini('#mini-us', ['TVC:US02Y', 'TVC:US10Y', 'TVC:DXY', 'TVC:VIX', 'ECONOMICS:USINTR', 'ECONOMICS:USCBBS']);
-  mini('#mini-cn', ['SSE:000001', 'TVC:HSI', 'FX:USDCNH', 'TVC:CN10Y', 'COMEX:HG1!', 'OANDA:XAUUSD']);
+  mini('#mini-us', ['FRED:DFF', 'FRED:DGS2', 'FRED:T10Y2Y', 'FRED:WALCL', 'CAPITALCOM:DXY', 'CAPITALCOM:VIX']);
+  mini('#mini-cn', ['SSE:000001', 'SZSE:399001', 'HSI:HSI', 'FX:USDCNH', 'OANDA:XCUUSD', 'OANDA:XAUUSD']);
   const cards = l => l.map(([h, p]) => `<div class="read"><h4>${esc(h)}</h4><p>${esc(p)}</p></div>`).join('');
   $('#read-us').innerHTML = cards(READ_US);
   $('#read-cn').innerHTML = cards(READ_CN);
