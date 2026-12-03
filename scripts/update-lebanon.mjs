@@ -4,7 +4,8 @@
 // Sources (robots.txt checked 2026-12-02):
 // - Ministry of Energy and Water, "أسعار مبيع المحروقات" (type 1) and "أسعار مبيع الغاز" (type 5):
 //   the same request the ministry's own price page makes (ajax/pricesCtrl.php, not disallowed by robots.txt).
-// - ExchangeRate-API's free open endpoint (open.er-api.com), updated once a day. Attribution required.
+// - lbprate.com, the dollar's price in Lebanon's market, updated about twice a day (home page only, allowed by robots.txt,
+//   checked 2026-12-03). Banque du Liban's own site refuses automated requests.
 // The file is rewritten only when a price or the rate changes, or every 6 hours so "last checked" stays honest.
 // A failed source keeps its previous data and records the error; numbers are never invented.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -63,12 +64,14 @@ async function fuel() {
   };
 }
 
+// The newest row of the site's own table: date, price to buy a dollar, price to sell one. The rate is the middle of the two.
 async function rate() {
-  const r = await fetch('https://open.er-api.com/v6/latest/USD', { headers: { 'User-Agent': UA } });
-  if (!r.ok) throw new Error(`ExchangeRate-API answered HTTP ${r.status}`);
-  const j = await r.json();
-  if (j.result !== 'success' || !(j.rates && j.rates.LBP > 0)) throw new Error('ExchangeRate-API returned no LBP rate');
-  return { usd_lbp: j.rates.LBP, as_of: new Date(j.time_last_update_unix * 1000).toISOString(), source: 'ExchangeRate-API', url: 'https://www.exchangerate-api.com' };
+  const r = await fetch('https://lbprate.com/', { headers: { 'User-Agent': UA } });
+  if (!r.ok) throw new Error(`lbprate.com answered HTTP ${r.status}`);
+  const m = (await r.text()).match(/<td>\s*\w{3} (\w+ \d{1,2}, \d{4}),[^<]*<\/td>\s*<td>\s*([\d,]+) LBP\s*<\/td>\s*<td>\s*([\d,]+) LBP/);
+  const day = m && Date.parse(m[1] + ' UTC'), buy = m && num(m[2]), sell = m && num(m[3]);
+  if (!day || !buy || !sell || sell > buy || buy > sell * 1.1) throw new Error('lbprate.com returned no usable rate');
+  return { usd_lbp: (buy + sell) / 2, buy, sell, as_of: new Date(day).toISOString().slice(0, 10), source: 'lbprate.com', url: 'https://lbprate.com' };
 }
 
 const prev = await readFile(OUT, 'utf8').then(JSON.parse).catch(() => ({}));

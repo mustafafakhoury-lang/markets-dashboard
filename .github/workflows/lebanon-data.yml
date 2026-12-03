@@ -5,7 +5,10 @@ name: Lebanon data
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '41 * * * *'
+  push: # a change to the script refreshes the data straight away
+    branches: [main]
+    paths: [scripts/update-lebanon.mjs, .github/workflows/lebanon-data.yml]
   workflow_dispatch:
 
 permissions:

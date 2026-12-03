@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '16';
+const APP_VERSION = '17';
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -639,8 +639,8 @@ async function lbJson(name) {
 function lbRateBanner() {
   const r = lb.data && lb.data.rate;
   $('#lb-rate').innerHTML = r
-    ? `<span class="tile-ico"><svg class="ico"><use href="#i-globe"/></svg></span><div><small>USD/LBP rate used on this page</small><b>1 USD = ${r.usd_lbp.toLocaleString('en-US')} LBP</b></div>
-       <span class="meta">Source: <a href="${esc(r.url)}" target="_blank" rel="noopener">Rates By Exchange Rate API</a> · as of ${when(r.as_of)}</span>`
+    ? `<span class="tile-ico"><svg class="ico"><use href="#i-globe"/></svg></span><div><small>Dollar rate in Lebanon, used on this page</small><b>1 USD = ${r.usd_lbp.toLocaleString('en-US')} LBP</b>${r.buy ? `<small>Middle of the market price: buy ${r.buy.toLocaleString('en-US')}, sell ${r.sell.toLocaleString('en-US')}</small>` : ''}</div>
+       <span class="meta">Source: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}</a> · as of ${longDay(r.as_of)}${lb.data.errors && lb.data.errors.rate ? ' · the last check failed' : ''}</span>`
     : '<span class="tile-ico"><svg class="ico"><use href="#i-alert"/></svg></span><div><b>Exchange rate unavailable</b><small>Lira amounts are hidden until the rate loads.</small></div>';
 }
 

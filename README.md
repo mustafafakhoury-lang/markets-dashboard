@@ -37,7 +37,7 @@ Bull, Base and Bear cases for the next 1, 2 or 4 weeks for any stock, metal or c
 
 ## Lebanon tab
 
-- **USD/LBP rate**: [ExchangeRate-API](https://www.exchangerate-api.com)'s free open endpoint (updated daily, attribution shown on the page). Every lira amount on the tab uses this rate, and the page shows it.
+- **USD/LBP rate**: the middle of the buy and sell price in Lebanon's market, from [lbprate.com](https://lbprate.com) (updated about twice a day). Banque du Liban's site refuses automated requests. Every lira amount on the tab uses this rate, and the page shows it.
 - **Gold and silver**: the site's live international price (same sources as above), per ounce and per gram, in USD and LBP. Zoughaib & Sons answers automated requests with a CAPTCHA and Boghos lists its products without prices, so no shop price is read automatically.
 - **Jewellery price per gram** (18K, 21K, 24K): gold value = ounce price ÷ 31.1035 × purity (0.750 / 0.875 / 0.999). You pay = gold value × (1 + markup) + making charge per gram; you get back = gold value × (1 − buyback discount); spread = pay − get, also as a % of the price. Defaults $8/g, 5%, 4%, editable in Settings (saved as `mp-jewel`). A calculator gives the cost of buying and the amount from selling for any weight and karat. "My shop quotes" (saved as `mp-lb-quotes`) averages the per-gram prices you are actually quoted and compares them with the estimate.
 - **Fuel**: the Ministry of Energy and Water's official price table (gasoline 95 and 98 and diesel per 20 litres, the 10 kg gas cylinder), with the decision number and date and the change from the previous schedule.
