@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '17';
+const APP_VERSION = '18';
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -139,7 +139,7 @@ function route() {
   $$('[data-tab]').forEach(a => { if (a.dataset.tab === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!inited.has(id)) { inited.add(id); INIT[id] && INIT[id](); }
   redrawStale();
-  if (id === 'lebanon') { if (lb.map) setTimeout(() => lb.map.invalidateSize(), 0); if (lb.gold) lbJewel(); }
+  if (id === 'lebanon') { if (lb.map) setTimeout(() => lb.map.invalidateSize(), 0); if (lb.gold) lbPrices(); }
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -655,8 +655,8 @@ async function lbMetals() {
        <p class="meta">International spot price via ${SRC_NAME[m.src] || m.src}</p></article>`;
   box.innerHTML = card('Gold', g) + card('Silver', s);
   $('#lb-metals-upd').textContent = `Updated ${hhmm(lb.at)}`;
-  $('#lb-metals-note').innerHTML = 'Spot prices for pure metal, not a shop\'s price. Zoughaib &amp; Sons blocks automated access and Boghos lists its bars and coins without prices, so shop prices cannot be read here; add quotes you receive under <a href="#lebanon" data-jump-to="s-lb-jewel">My shop quotes</a>.';
-  lbJewel(); drawLocal();
+  $('#lb-metals-note').textContent = 'International prices for pure metal. Shops add a mark-up; see Coins and bars below.';
+  lbPrices(); drawLocal();
 }
 // Shared by the Overview and the Lebanon tab, loaded once.
 let lbReady;
@@ -667,41 +667,53 @@ const loadLb = () => lbReady = lbReady || (async () => {
   setInterval(() => { if (!($('#v-lebanon').hidden && $('#v-overview').hidden) && !document.hidden) lbMetals(); }, 5 * 60e3);
 })();
 
-function lbJewel() {
-  const t = $('#lb-jewel'), s = jewelSet(), g = lb.gold;
-  if (!g || g.err) { t.innerHTML = '<tbody><tr><td class="empty"><b>No gold price</b>The jeweller estimate needs the live gold price.</td></tr></tbody>'; $('#lb-calc-out').innerHTML = ''; lbQuotes(); return; }
-  $('#lb-jewel-upd').textContent = `Gold ${usd2(g.price)}/oz · updated ${hhmm(lb.at)}`;
-  $('#lb-jewel-formula').innerHTML = `<b>You pay</b> = gold value + ${s.markup}% jeweller markup + ${usd2(s.making)} making charge per gram. <b>You get back</b> (selling used gold) = gold value − ${s.buyback}% buyback discount. Gold value per gram = ounce price ÷ 31.1035 × purity.`;
-  t.innerHTML = `<thead><tr><th scope="col">Karat</th><th scope="col" class="num">Gold value / g</th><th scope="col" class="num">You pay / g<small>jeweller sells</small></th><th scope="col" class="num">You get / g<small>jeweller buys</small></th><th scope="col" class="num">Jeweller's spread / g</th></tr></thead><tbody>` +
-    KARATS.map(([k, pur]) => {
-      const p = jewelPrice(g.price, pur, s);
-      return `<tr${k === 18 ? ' class="lb-hl"' : ''}><th scope="row"><b>${k}K</b><span>${(pur * 1000).toFixed(0)} purity</span></th><td class="num lb-cell" data-label="Gold value / g">${both(p.raw)}</td><td class="num lb-cell" data-label="You pay / g">${both(p.sell)}</td><td class="num lb-cell" data-label="You get / g">${both(p.buy)}</td><td class="num lb-cell" data-label="Spread / g">${both(p.spread)}<span>${p.spreadPct.toFixed(1)}% of the price</span></td></tr>`;
-    }).join('') + '</tbody>';
-  lbCalc(); lbQuotes();
-}
-
-function lbCalc() {
-  const out = $('#lb-calc-out'), g = lb.gold, grams = +$('#lb-g').value, k = +$('#lb-k').value;
-  if (!g || g.err) { out.innerHTML = ''; return; }
-  if (!(grams > 0 && grams <= 100000)) { out.innerHTML = '<p class="err">Enter a weight in grams, more than 0.</p>'; return; }
-  const p = jewelPrice(g.price, KARATS.find(x => x[0] === k)[1]);
-  const pay = p.sell * grams, get = p.buy * grams;
-  out.innerHTML = `<div class="lb-two"><div class="lb-val"><small>You would pay to buy</small>${both(pay)}</div><div class="lb-val"><small>You would get if you sell</small>${both(get)}</div></div>
-    <p class="fine">${grams} g of ${k}K: ${usd2(p.sell)}/g to buy, ${usd2(p.buy)}/g to sell. Buying and selling straight back would cost about ${usd2(pay - get)} (${p.spreadPct.toFixed(1)}%).</p>`;
-}
-
-function lbQuotes() {
-  const list = store.get('mp-lb-quotes', []), box = $('#lb-quotes'), g = lb.gold;
-  if (!list.length) { box.innerHTML = '<p class="plabel">No quotes yet.</p>'; return; }
-  const avg = KARATS.map(([k, pur]) => {
-    const q = list.filter(x => x.k === k);
-    if (!q.length) return '';
-    const a = q.reduce((s, x) => s + x.usd, 0) / q.length;
-    const est = g && !g.err ? jewelPrice(g.price, pur).sell : null;
-    return `<div class="lb-avg"><small>${k}K average of ${q.length} quote${q.length === 1 ? '' : 's'}</small>${both(a)}${est ? `<span class="plabel">${a >= est ? '+' : ''}${((a / est - 1) * 100).toFixed(1)}% vs the estimate (${usd2(est)})</span>` : ''}</div>`;
+// Coins and bars. Each has a price a Lebanese seller asked (usd) while the metal's ounce price was ref, so the price today
+// is usd x live ounce price / ref. To refresh the mark-ups, replace usd and ref together (and the date in index.html).
+// [category, name, weight, fine grams, usd, ref, source, photo]
+const Z = 'Zoughaib & Sons', T = '961today', BL_CATS = [['', 'All'], ['swiss', 'Valcambi and Swiss bars'], ['local', 'Local bars'], ['coin', 'Gold coins'], ['silver', 'Silver']];
+const BULLION = [
+  ...[['1 g', 1, 157.26], ['2.5 g', 2.5, 372.16], ['5 g', 5, 723.32], ['10 g', 10, 1425.64], ['20 g', 20, 2831.27], ['1 ounce', OZ, 4391.1], ['50 g', 50, 7063.18]].map(([w, g, usd]) => ['swiss', 'Swiss gold bar', w, g, usd, 4331.58, T, 'valcambi']),
+  ...[['100 g', 100, 12198], ['250 g', 250, 30367], ['500 g', 500, 60734], ['1 kg', 1000, 121067]].map(([w, g, usd]) => ['swiss', 'Valcambi gold bar', w, g, usd, 3750.9, Z, 'valcambi']),
+  ...[['1 g', 1, 147.67], ['2.5 g', 2.5, 358.02], ['5 g', 5, 707.03], ['10 g', 10, 1405.06], ['1 ounce', OZ, 4336.87], ['1 kg', 995, 138592.24]].map(([w, g, usd]) => ['local', 'Local gold bar', w, g, usd, 4317.36, T, 'ingots']),
+  ['coin', 'Gold lira (George V)', '8 g, 21K', 7, 860, 3750.9, Z, 'lira'], ['coin', 'Half gold lira', '4 g, 21K', 3.5, 433, 3750.9, Z, 'lira'], ['coin', 'Quarter gold lira', '2 g, 21K', 1.75, 220, 3750.9, Z, 'lira'],
+  ['coin', 'Rashadi gold lira', '7.2 g, 21K', 6.3, 748.66, 3661.5, T, ''],
+  ['silver', 'Metalor silver bar', '1 kg', 1000, 1674, 46.5, Z, 'silver'], ['silver', 'Valcambi silver bar', '1 kg', 1000, 2150.4, 64.54, T, 'silver'],
+  ...[['1 ounce', OZ, 71.53], ['250 g', 250, 568.74], ['500 g', 500, 1117.47], ['1 kg', 1000, 2114.94]].map(([w, g, usd]) => ['silver', 'Local silver bar', w, g, usd, 64.54, T, 'silver']),
+];
+const blMetal = b => b[0] === 'silver' ? lb.silver : lb.gold;
+const blPrice = b => { const m = blMetal(b); return m && !m.err ? b[4] * m.price / b[5] : null; };
+let blCat = '';
+function lbBullion() {
+  $('#bl-cats').innerHTML = BL_CATS.map(([k, n]) => `<button type="button" data-cat="${k}" aria-selected="${k === blCat}" aria-pressed="${k === blCat}">${n}</button>`).join('');
+  $('#bl-list').innerHTML = BULLION.filter(b => !blCat || b[0] === blCat).map(b => {
+    const p = blPrice(b), value = p && b[3] * blMetal(b).price / OZ;
+    return `<article class="card bl-item"><div class="bl-pic">${b[7] ? `<img class="p-${b[7]}" src="img/${b[7]}.jpg" alt="" loading="lazy">` : '<svg class="ico"><use href="#i-coins"/></svg>'}<b>${b[2]}</b></div>
+      <h3>${esc(b[1])}</h3><div class="lb-val">${p ? both(p) : '<b>–</b><span>No live price right now</span>'}</div>
+      <p class="meta">${p ? `${((p / value - 1) * 100).toFixed(1)}% above metal value<br>` : ''}Mark-up: ${esc(b[6])}</p></article>`;
   }).join('');
-  box.innerHTML = `<div class="lb-avgs">${avg}</div><div class="scroll"><table class="lb-table lb-qt"><thead><tr><th scope="col">Shop</th><th scope="col">Karat</th><th scope="col" class="num">Per gram</th><th scope="col">Added</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>${
-    list.map((x, i) => `<tr><td>${esc(x.shop || '–')}</td><td>${x.k}K</td><td class="num">${usd2(x.usd)}${lbRate() ? `<span class="plabel"> · ${lbpFmt(x.usd * lbRate())}</span>` : ''}</td><td>${esc(longDay(x.d))}</td><td class="c-act"><button class="icon-btn" type="button" data-q-rm="${i}" aria-label="Remove quote from ${esc(x.shop || 'shop')}"><svg class="ico"><use href="#i-x"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
+}
+// The questions most visitors come with, answered first.
+function lbGlance() {
+  const find = (n, w) => BULLION.find(b => b[1] === n && b[2].startsWith(w)), g = lb.gold && !lb.gold.err ? lb.gold.price : null, s = jewelSet();
+  const tile = (k, v, t) => `<div class="lb-avg"><small>${k}</small><b>${v ? usd2(v) : '–'}</b><span>${v && lbRate() ? lbpFmt(v * lbRate()) : ''}</span><em>${t}</em></div>`;
+  const jewel = k => tile(`${k}K jewellery, per gram`, g && jewelPrice(g, KARATS.find(x => x[0] === k)[1]).sell, `Estimate with ${s.markup}% + ${usd2(s.making)}/g typical charges`);
+  $('#lb-glance').innerHTML = tile('Gold ounce', g, 'Live metal price') + tile('10 g gold bar', blPrice(find('Swiss gold bar', '10 g')), 'Estimated shop price') + tile('Gold lira', blPrice(find('Gold lira (George V)', '8 g')), 'Estimated shop price') +
+    tile('1 kg silver bar', blPrice(find('Metalor silver bar', '1 kg')), 'Estimated shop price') + jewel(18) + jewel(21);
+}
+function lbPrices() { lbGlance(); lbBullion(); lbCalc(); }
+
+const PURITY = { gold: KARATS.map(([k, p]) => [p, `${k}K`]), silver: [[0.999, '999 (pure)'], [0.925, '925 (sterling)'], [0.8, '800']] };
+function lbPurity() { $('#lb-k').innerHTML = PURITY[$('#lb-m').value].map(([p, n]) => `<option value="${p}">${n}</option>`).join(''); lbCalc(); }
+function lbCalc() {
+  const out = $('#lb-calc-out'), name = $('#lb-m').value, m = lb[name], grams = +$('#lb-g').value, c = +$('#lb-c').value, unit = $('#lb-cu').value;
+  if (!m) { out.innerHTML = ''; return; }
+  if (m.err) { out.innerHTML = `<p class="plabel">No live ${name} price right now.</p>`; return; }
+  if (!(grams > 0 && grams <= 100000)) { out.innerHTML = '<p class="err">Enter a weight in grams, more than 0.</p>'; return; }
+  if (!(c >= 0)) { out.innerHTML = '<p class="err">The commission cannot be negative.</p>'; return; }
+  const value = m.price / OZ * $('#lb-k').value * grams, fee = unit === 'g' ? c * grams : unit === 'p' ? value * c / 100 : c, cut = jewelSet().buyback;
+  const box = (k, x) => `<div class="lb-val"><small>${k}</small>${both(x)}</div>`;
+  out.innerHTML = `<div class="lb-two lb-four">${box('Metal value', value)}${box('Commission', fee)}${box('You would pay', value + fee)}${box('You would get if you sell', value * (1 - cut / 100))}</div>
+    <p class="fine">Live ${name} price. Selling assumes the shop takes ${cut}% off the metal value; change it in <a href="#setup">Settings</a>.</p>`;
 }
 
 function lbFuel() {
@@ -891,24 +903,15 @@ INIT.lebanon = async () => {
     const b = e.target.closest('[data-jump]'); if (!b) return;
     document.getElementById(b.dataset.jump).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
-  $('#v-lebanon').addEventListener('click', e => {
-    const j = e.target.closest('[data-jump-to]'); if (j) { e.preventDefault(); document.getElementById(j.dataset.jumpTo).scrollIntoView(); }
-    const rm = e.target.closest('[data-q-rm]');
-    if (rm) { const l = store.get('mp-lb-quotes', []); l.splice(+rm.dataset.qRm, 1); store.set('mp-lb-quotes', l); lbQuotes(); }
+  $('#bl-cats').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    blCat = b.dataset.cat; lbBullion(); $('#bl-list').scrollLeft = 0; $(`#bl-cats [data-cat="${blCat}"]`).focus();
   });
-  ['#lb-g', '#lb-k'].forEach(s => $(s).addEventListener('input', lbCalc));
-  $('#lb-k').addEventListener('change', lbCalc);
-  $('#lb-qform').addEventListener('submit', e => {
-    e.preventDefault();
-    const shop = $('#lb-q-shop').value.trim().slice(0, 40), k = +$('#lb-q-k').value, usd = +$('#lb-q-price').value;
-    const pur = KARATS.find(x => x[0] === k)[1], raw = lb.gold && !lb.gold.err ? lb.gold.price / OZ * pur : null;
-    const err = !shop ? 'Add the shop name.' : !(usd > 0 && usd < 10000) ? 'Enter the price per gram in US dollars.'
-      : raw && usd < raw * 0.8 ? `That is well below the gold value of ${k}K (${usd2(raw)}/g). Check it is per gram and in dollars.` : '';
-    $('#lb-q-err').textContent = err;
-    if (err) return;
-    const l = store.get('mp-lb-quotes', []); l.push({ shop, k, usd, d: new Date().toISOString().slice(0, 10) }); store.set('mp-lb-quotes', l);
-    $('#lb-q-price').value = ''; lbQuotes();
-  });
+  $('.bl-nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'), l = $('#bl-list'); if (b) l.scrollBy({ left: b.dataset.go * l.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  lbPurity();
+  $('#lb-m').addEventListener('change', lbPurity);
+  $('#lb-calc').addEventListener('input', lbCalc);
+  $('#lb-calc').addEventListener('submit', e => e.preventDefault());
   await Promise.all([loadLb(), initRentMap()]);
 };
 
@@ -953,7 +956,7 @@ INIT.setup = () => {
   };
   ['#j-making', '#j-markup', '#j-buyback'].forEach(s => $(s).addEventListener('input', checkJewel));
   checkJewel();
-  const jewelSaved = t => { $('#jewel-ok').className = 'ok'; $('#jewel-ok').textContent = t; setTimeout(() => { $('#jewel-ok').textContent = ''; }, 2500); if (inited.has('lebanon')) lbJewel(); };
+  const jewelSaved = t => { $('#jewel-ok').className = 'ok'; $('#jewel-ok').textContent = t; setTimeout(() => { $('#jewel-ok').textContent = ''; }, 2500); if (inited.has('lebanon')) lbPrices(); };
   $('#jewel-form').addEventListener('submit', e => {
     e.preventDefault();
     const v = checkJewel();
@@ -968,7 +971,7 @@ INIT.setup = () => {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#app-info').innerHTML = [['Version', APP_VERSION], ['Running as', standalone ? 'Installed app' : 'Browser tab'],
     ['Offline shell', 'serviceWorker' in navigator && location.protocol === 'https:' ? 'Available' : 'Not available on this connection'],
-    ['Saved in this browser', 'Chosen live prices, scenarios, jewellery charges and shop quotes, settings, theme and a short-lived market data cache']]
+    ['Saved in this browser', 'Chosen live prices, scenarios, jewellery charges, settings, theme and a short-lived market data cache']]
     .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 };
 

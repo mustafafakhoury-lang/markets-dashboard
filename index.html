@@ -267,50 +267,44 @@
   <div class="page-head">
     <p class="eyebrow">Local prices</p>
     <h1 id="h-lb">Lebanon</h1>
-    <p class="sub">Gold and silver in dollars and lira with jeweller estimates, official fuel prices from the Ministry of Energy and Water, and rental prices by area.</p>
+    <p class="sub">Gold, silver, coins and bars in dollars and lira, official fuel prices from the Ministry of Energy and Water, and rental prices by area.</p>
   </div>
   <div class="card lb-rate" id="lb-rate" aria-live="polite"><span class="skel" style="width:16em"></span></div>
   <nav class="chips jump" aria-label="Jump to section">
-    <button type="button" data-jump="s-lb-metals">Gold &amp; silver</button><button type="button" data-jump="s-lb-jewel">Jewellery</button>
+    <button type="button" data-jump="s-lb-metals">Gold &amp; silver</button><button type="button" data-jump="s-lb-bars">Coins and bars</button><button type="button" data-jump="s-lb-calc">Calculator</button>
     <button type="button" data-jump="s-lb-fuel">Fuel</button><button type="button" data-jump="s-lb-rent">Rental prices</button>
   </nav>
 
   <section class="section" id="s-lb-metals" aria-labelledby="h-lb-metals">
     <div class="section-head"><h2 id="h-lb-metals"><svg class="ico"><use href="#i-metals"/></svg>Gold and silver</h2><span class="meta" id="lb-metals-upd"></span></div>
+    <div class="lb-glance" id="lb-glance"></div>
     <div class="lb-grid" id="lb-metals"></div>
     <p class="fine" id="lb-metals-note"></p>
   </section>
 
-  <section class="section" id="s-lb-jewel" aria-labelledby="h-lb-jewel">
-    <div class="section-head"><h2 id="h-lb-jewel"><svg class="ico"><use href="#i-ring"/></svg>Jewellery price per gram</h2><span class="kind estimated">Estimate</span></div>
-    <article class="card flush">
-      <header class="card-head pad"><h3>What a finished piece costs at a jeweller</h3><span class="meta" id="lb-jewel-upd"></span></header>
-      <p class="fine pad-x" id="lb-jewel-formula"></p>
-      <div class="scroll"><table class="lb-table" id="lb-jewel"></table></div>
-    </article>
-    <div class="grid2 lb-tools">
-      <article class="card" aria-labelledby="h-lb-calc">
-        <header class="card-head"><h3 id="h-lb-calc">Calculator</h3><a class="link" href="#setup">Edit charges in Settings</a></header>
-        <form class="lb-calc" id="lb-calc" novalidate>
-          <label>Weight (grams)<input id="lb-g" type="number" inputmode="decimal" min="0" step="0.01" value="10"></label>
-          <label>Karat<select id="lb-k"><option value="18">18K</option><option value="21">21K</option><option value="24">24K</option></select></label>
-        </form>
-        <div class="lb-calc-out" id="lb-calc-out" aria-live="polite"></div>
-      </article>
-      <article class="card" aria-labelledby="h-lb-quotes">
-        <header class="card-head"><h3 id="h-lb-quotes">My shop quotes</h3><span class="meta">Real prices you were quoted</span></header>
-        <p class="fine lb-q-help">Jewellers such as Zoughaib &amp; Sons and Boghos do not publish per-gram jewellery prices that a site can read, so add the prices you are quoted. The average per karat is compared with the estimate.</p>
-        <form class="lb-qform" id="lb-qform" autocomplete="off" novalidate>
-          <label>Shop<input id="lb-q-shop" maxlength="40" placeholder="e.g. Zoughaib &amp; Sons"></label>
-          <label>Karat<select id="lb-q-k"><option value="18">18K</option><option value="21">21K</option><option value="24">24K</option></select></label>
-          <label>Price per gram<input id="lb-q-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="USD"></label>
-          <button class="btn primary" type="submit"><svg class="ico"><use href="#i-plus"/></svg>Add</button>
-        </form>
-        <p class="err" id="lb-q-err" role="alert"></p>
-        <div id="lb-quotes"></div>
-      </article>
+  <section class="section" id="s-lb-bars" aria-labelledby="h-lb-bars">
+    <div class="section-head"><h2 id="h-lb-bars"><svg class="ico"><use href="#i-coins"/></svg>Coins and bars</h2><span class="kind estimated">Estimate</span></div>
+    <div class="bl-bar">
+      <div class="chips" id="bl-cats" role="group" aria-label="Type of coin or bar"></div>
+      <div class="bl-nav"><button class="icon-btn" type="button" data-go="-1" aria-label="Scroll back"><svg class="ico bl-back"><use href="#i-chevron"/></svg></button><button class="icon-btn" type="button" data-go="1" aria-label="Scroll forward"><svg class="ico"><use href="#i-chevron"/></svg></button></div>
     </div>
-    <p class="fine">Estimates built from the international gold price and the charges in Settings. Real prices vary by shop, design and weight; always ask for the per-gram price and the making charge before buying.</p>
+    <div class="bl-list" id="bl-list" tabindex="0" role="region" aria-label="Coin and bar prices"></div>
+    <p class="fine">Estimated shop prices: the live metal price plus the mark-up of Lebanese sellers, last checked Dec 3, 2026 (<a href="https://www.zoughaibandsons.com/product-category/gold-valcambi/" target="_blank" rel="noopener">Zoughaib &amp; Sons</a> or <a href="https://961today.com/gold-price-in-lebanon-today-ounce-lira-gram-live-updates/" target="_blank" rel="noopener">961today</a>, named on each item). Confirm with the shop before buying.</p>
+    <p class="fine bl-credit">Photos are illustrations. Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Four_nines_fine_gold.jpeg" target="_blank" rel="noopener">Valcambi bar</a> by Nbarth and <a href="https://commons.wikimedia.org/wiki/File:Silver_Bar_01.jpg" target="_blank" rel="noopener">silver bar</a> by Armin Kübelbeck (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>); <a href="https://commons.wikimedia.org/wiki/File:Gold_Ingots_on_white_background.jpg" target="_blank" rel="noopener">ingots</a> by Szaaman and <a href="https://commons.wikimedia.org/wiki/File:1914_Sydney_Half_Sovereign_-_George_V.jpg" target="_blank" rel="noopener">gold coin</a> by Karora (public domain).</p>
+  </section>
+
+  <section class="section" id="s-lb-calc" aria-labelledby="h-lb-calc">
+    <div class="section-head"><h2 id="h-lb-calc"><svg class="ico"><use href="#i-ring"/></svg>Calculator</h2></div>
+    <article class="card">
+      <form class="lb-calc" id="lb-calc" novalidate>
+        <label>Metal<select id="lb-m"><option value="gold">Gold</option><option value="silver">Silver</option></select></label>
+        <label>Purity<select id="lb-k"></select></label>
+        <label>Weight (grams)<input id="lb-g" type="number" inputmode="decimal" min="0" step="0.01" value="10"></label>
+        <label>Jeweller's commission<input id="lb-c" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+        <label>Commission is<select id="lb-cu"><option value="g">$ per gram</option><option value="p">% of value</option><option value="t">$ in total</option></select></label>
+      </form>
+      <div class="lb-calc-out" id="lb-calc-out" aria-live="polite"></div>
+    </article>
   </section>
 
   <section class="section" id="s-lb-fuel" aria-labelledby="h-lb-fuel">
@@ -385,6 +379,7 @@
               <tr><td>Crypto volume and signals</td><td>Binance public data; signals also from OKX</td></tr>
               <tr><td>Stock, index, gold and silver signals</td><td>Hyperliquid, OKX or Binance public data</td></tr>
               <tr><td>Lebanon dollar rate</td><td>lbprate.com (Lebanese market)</td></tr>
+              <tr><td>Lebanon coin and bar mark-ups</td><td>Zoughaib &amp; Sons and 961today, checked Dec 3, 2026</td></tr>
               <tr><td>Lebanon fuel prices</td><td>Ministry of Energy and Water, Lebanon</td></tr>
               <tr><td>Lebanon rental prices by area (every 2 days)</td><td>One Souq</td></tr>
             </tbody>
