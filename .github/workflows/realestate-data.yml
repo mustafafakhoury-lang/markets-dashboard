@@ -1,11 +1,10 @@
+# RETIRED: replaced by rent-index.yml. No schedule, and nothing on the site reads its data.
 # Real estate – Lebanon: rental listings from the providers enabled in config/realestate-providers.json.
 # Runs daily but only collects when due (collection.frequency: weekly by default, or daily). Every run also tests
 # provider connections (free for Apify; 1 API.SH credit). Secrets are passed as environment variables only.
 name: Real estate data
 
 on:
-  schedule:
-    - cron: '41 3 * * *'
   workflow_dispatch:
     inputs:
       force:

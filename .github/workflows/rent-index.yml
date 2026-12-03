@@ -1,0 +1,44 @@
+# Refreshes the Lebanon rental price index about every 48 hours. The job starts daily; the script checks the date of the
+# last successful refresh and stops straight away when the next one is not due. No API keys, no paid services.
+name: Rent index
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Refresh now even if not due'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rent-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Refresh the index if due
+        env:
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: node scripts/rent-index/collect.mjs
+      - name: Publish the new data
+        if: always() # a failed refresh still records its error; the data itself is unchanged
+        run: |
+          if [ -z "$(git status --porcelain data/rent-index)" ]; then echo "Nothing new."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/rent-index
+          git commit -m "Refresh Lebanon rent index"
+          git pull --rebase --autostash
+          git push

@@ -9,7 +9,7 @@ const dark = () => { const t = document.documentElement.dataset.theme; return t 
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '11';
+const APP_VERSION = '12';
 
 // ---------------------------------------------------------------- watchlist
 // g = the list an asset belongs to ('' = only under All)
@@ -855,7 +855,7 @@ function jewelPrice(spotOz, purity, s = jewelSet()) {
   return { raw, sell, buy, spread: sell - buy, spreadPct: (sell - buy) / sell * 100 };
 }
 const DATA_RAW = 'https://raw.githubusercontent.com/mustafafakhoury-lang/markets-dashboard/main/data/';
-const lb = { data: null, rents: null, gold: null, silver: null, at: 0, map: null, layer: null };
+const lb = { data: null, gold: null, silver: null, at: 0, map: null, layer: null };
 const usd2 = x => '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const lbpFmt = x => Math.round(x).toLocaleString('en-US') + ' LBP';
 const lbRate = () => lb.data && lb.data.rate ? lb.data.rate.usd_lbp : null;
@@ -944,7 +944,6 @@ function lbFuel() {
     (err ? ` <span class="err">The last check could not reach the ministry (${esc(err)}); showing the latest schedule it had.</span>` : '');
 }
 
-// ---- rent map (Leaflet + OpenStreetMap), from data/realestate/map.json
 function loadLeaflet() {
   if (window.L) return Promise.resolve();
   return new Promise((res, rej) => {
@@ -954,84 +953,156 @@ function loadLeaflet() {
     document.head.appendChild(s);
   });
 }
-// One price pin per rental listing, like a property portal. Pins come from data/realestate/map.json, written by the
-// real estate collector (scripts/realestate/collect.mjs). Filters only redraw in the browser: no API call per change.
+// ---- rental price index: one price per area, never one marker per property. Observations, history and the place list
+// are loaded once; every filter change only recalculates in the browser (scripts/rent-index/lib.mjs has the formulas).
 const usd0 = x => x == null ? '–' : '$' + Math.round(x).toLocaleString('en-US');
-const kfmt = x => x >= 10000 ? `$${Math.round(x / 1000)}K` : x >= 1000 ? `$${(x / 1000).toFixed(1).replace(/\.0$/, '')}K` : `$${Math.round(x)}`;
-const STATUS_KIND = { Connected: 'reported', 'Awaiting API Key': 'warn', 'Awaiting Authorization': 'warn', Disconnected: 'edu', 'Rate Limited': 'warn', 'API Error': 'warn', 'Partnership Required': 'info', 'API Not Available': '' };
-const statusPill = s => `<span class="kind ${STATUS_KIND[s] ?? ''}">${esc(s || 'Unknown')}</span>`;
-const FURN = { 0: 'Unfurnished', 1: 'Semi-furnished', 2: 'Furnished' };
-// Listings without their own coordinates sit at their neighbourhood or town centre; spread them a little (the same way
-// every time) so they do not stack, and draw them hollow as "approximate location".
-function spread(p) {
-  if (p[7] === 0) return [p[0], p[1]];
-  let h = 2166136261;
-  for (const ch of String(p[9] || p.join(','))) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const a = ((h >>> 0) % 3600) / 3600 * 2 * Math.PI, r = (((h >>> 12) % 1000) / 1000) ** 0.5 * (p[7] === 1 ? 0.0028 : 0.008);
-  return [p[0] + r * Math.cos(a), p[1] + r * Math.sin(a) * 1.2];
+const ri = { lib: null, data: null, hist: {}, places: [], place: new Map(), gov: new Map(), sort: 'month', dir: -1, marks: new Map(), pop: false };
+const riLevel = z => z < 9 ? 'g' : z < 11 ? 'd' : 'p';
+function riState() {
+  const size = +$('#lb-r-size').value, on = id => $(`#${id} [aria-pressed=true]`).dataset.v;
+  return { size: size >= 20 && size <= 800 ? size : null, type: $('#lb-r-type').value, bed: $('#lb-r-bed').value, max: +$('#lb-r-max').value || Infinity, method: on('lb-r-method'), show: on('lb-r-show') };
 }
-function rentFilter() {
-  const type = $('#lb-r-type').value, bed = $('#lb-r-bed').value, sqm = $('#lb-r-sqm').value, max = +$('#lb-r-max').value || Infinity;
-  const [lo, hi] = sqm ? sqm.split('-').map(Number) : [0, Infinity];
-  return ((lb.re && lb.re.pins) || []).filter(p => (type === '' || p[5] === +type) && (bed === '' || (bed === '4' ? p[4] >= 4 : p[4] === +bed))
-    && (!sqm || (p[3] >= lo && p[3] < hi)) && p[2] <= max);
+// Areas of one level (p place, d district, g governorate) under the current filters. A region is calculated from its
+// own homes, not from its neighbourhoods' averages.
+function riAreas(level, s) {
+  const groups = new Map();
+  for (const [, place, district, rent, sqm, beds, type] of ri.data.rows) {
+    if ((s.type !== '' && type !== +s.type) || (s.bed !== '' && (s.bed === '4' ? beds < 4 : beds !== +s.bed))) continue;
+    const id = level === 'p' ? place : level === 'd' ? district : ri.gov.get(district);
+    if (id) groups.set(id, [...(groups.get(id) || []), { rent, sqm, beds, type }]);
+  }
+  return [...groups].map(([id, rows]) => riArea(level, id, rows, s)).filter(a => a.value == null || a.month <= s.max);
 }
+function riArea(level, id, rows, s) {
+  const p = level === 'p' ? ri.place.get(id) : ri.centre.get(level + id), x = ri.lib.profile(rows, s.size), key = `${level}:${id}`;
+  const rate = x[s.method], month = rate == null || !s.size ? null : rate * s.size;
+  return Object.assign(x, { key, rows, name: p.name, district: level === 'p' ? p.district : level === 'd' ? ri.gov.get(id) : '', governorate: p.governorate, lat: p.lat, lon: p.lon, rate, month,
+    value: s.show === 'sqm' ? rate : month, d30: ri.lib.change(ri.hist[key], 30, s.method), d90: ri.lib.change(ri.hist[key], 90, s.method) });
+}
+const riShow = (x, s) => s.show === 'sqm' ? usd2(x) : usd0(x);
+const riPct = x => x == null ? '<span class="plabel">not enough history yet</span>' : `<span class="chg ${x > 0 ? 'up' : x < 0 ? 'down' : 'flat'}">${sgn(x)}</span>`;
+const riKind = { High: 'reported', Medium: 'info', Low: 'warn', Insufficient: '' };
+
+function riPopup(a, s) {
+  const word = s.method === 'avg' ? 'average' : 'median', src = `<a href="${esc(ri.data.source_url)}" target="_blank" rel="noopener">${esc(ri.data.source)}</a>`;
+  const head = `<div class="rent-pop"><b>${esc(a.name)}</b><span>${esc([a.district, a.governorate].filter((x, i, l) => x && x !== a.name && l.indexOf(x) === i).join(', '))}</span>`;
+  if (a.avg == null) {
+    const region = riAreas('d', Object.assign({}, s, { max: Infinity })).find(d => d.key === 'd:' + a.district);
+    return `${head}<dl><dt>Status</dt><dd><b>Insufficient data</b></dd><dt>Observations</dt><dd>${a.n} (at least ${ri.lib.COVERAGE.low} needed)</dd></dl>${region && region.avg != null ? `<small>For reference, the whole ${esc(a.district)} district: ${usd2(region.rate)}/m² ${word}, from ${region.n} homes.</small>` : ''}</div>`;
+  }
+  const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  // the same rate split by type and bedrooms, where a group has enough homes of its own
+  const split = [['Apartments', x => x.type === 0], ['Houses', x => x.type === 1], ['1 bedroom', x => x.beds === 1], ['2 bedrooms', x => x.beds === 2], ['3 bedrooms', x => x.beds === 3], ['4+ bedrooms', x => x.beds >= 4]]
+    .map(([n, f]) => [n, ri.lib.profile(a.rows.filter(f))]).filter(([, g]) => g.avg != null && g.n < a.n).map(([n, g]) => row(n, `${usd2(g[s.method])}/m² (${g.n})`)).join('');
+  return `${head}<dl>${s.size ? row(`Estimate, ${s.size} m²`, `<b>${usd0(a.month)}</b>/month`) : ''}${row('Average', `${usd2(a.avg)}/m²`)}${row('Median', `${usd2(a.median)}/m²`)}
+    ${row('Typical range', `${usd2(a.lo)} – ${usd2(a.hi)}/m²`)}${row('Observations', `${a.n}${a.similar ? ` (${a.used} of similar size set the rate)` : ''}`)}${split}${row('30-day change', riPct(a.d30))}${row('90-day change', riPct(a.d90))}
+    ${row('Sample coverage', a.coverage)}${row('Source', src)}${row('Updated', when(ri.data.last_success))}</dl><small>Advertised asking rents, not signed contracts. ${s.size ? `Estimate = ${s.size} m² × ${word} rent per m².` : ''}</small></div>`;
+}
+
 function drawRents() {
-  const L = window.L, all = (lb.re && lb.re.pins) || [], msg = $('#lb-map-msg');
-  const list = rentFilter();
-  if (lb.layer) lb.layer.clearLayers();
-  let inView = [];
-  if (lb.map && L) {
-    const b = lb.map.getBounds().pad(0.05);
-    inView = list.map(p => ({ p, ll: spread(p) })).filter(x => b.contains(x.ll));
-    // label as many pins as fit without overlapping (a pixel grid); the rest are dots, like a property portal
-    const taken = new Set(), cell = (x, y) => `${Math.floor(x / 64)}:${Math.floor(y / 26)}`;
-    inView.sort((a, b2) => b2.p[10].localeCompare(a.p[10]));
-    for (const x of inView) {
-      const pt = lb.map.latLngToContainerPoint(x.ll), c = cell(pt.x, pt.y);
-      const approx = x.p[7] !== 0, label = !taken.has(c);
-      if (label) taken.add(c);
-      const icon = L.divIcon({ className: 'rent-pin-wrap', iconSize: null,
-        html: label ? `<div class="rent-pill${approx ? ' approx' : ''}">${kfmt(x.p[2])}</div>` : `<div class="rent-dot${approx ? ' approx' : ''}"></div>` });
-      L.marker(x.ll, { icon, keyboard: label, title: `${kfmt(x.p[2])} a month`, riseOnHover: true })
-        .bindPopup(() => rentPopup(x.p), { minWidth: 240, maxWidth: 300 }).addTo(lb.layer);
+  const s = riState();
+  $('#lb-r-size').setAttribute('aria-invalid', !s.size);
+  if (!ri.data) return;
+  riTiles(s); riMap(s); riTable(s);
+}
+function riTiles(s) {
+  const rows = ri.data.rows.filter(r => (s.type === '' || r[6] === +s.type) && (s.bed === '' || (s.bed === '4' ? r[5] >= 4 : r[5] === +s.bed)));
+  const lb0 = ri.lib.profile(rows.map(r => ({ rent: r[3], sqm: r[4] }))), priced = riAreas('p', Object.assign({}, s, { max: Infinity })).filter(a => a.avg != null);
+  const top = priced.slice().sort((a, b) => b.n - a.n)[0], d = ri.data;
+  const tile = (k, v, t = '') => `<div class="lb-avg"><small>${k}</small><b>${v}</b>${t ? `<span>${t}</span>` : ''}</div>`;
+  $('#lb-ri-tiles').innerHTML = tile('Areas with a price', priced.length, `of ${ri.places.length.toLocaleString('en-US')} places in Lebanon`) + tile('Governorates with data', `${riAreas('g', Object.assign({}, s, { max: Infinity })).filter(a => a.avg != null).length} of ${new Set(ri.places.map(p => p.governorate)).size}`) +
+    tile('Rental observations', rows.length.toLocaleString('en-US'), 'duplicates removed') + tile('Average, all observations', lb0.avg ? `${usd2(lb0.avg)}/m²` : '–') + tile('Median, all observations', lb0.median ? `${usd2(lb0.median)}/m²` : '–') +
+    tile('Data sources', '1', esc(d.source)) + tile('Last refresh', when(d.last_success), d.source_reported ? `source dated ${longDay(d.source_reported)}` : '') + tile('Next refresh', when(d.next_refresh), 'about every 48 hours');
+  const share = top && rows.length ? Math.round(top.n / rows.length * 100) : 0;
+  $('#lb-ri-skew').textContent = share >= 30 ? `${share}% of the observations are in ${top.name}, so the two "all observations" figures mostly reflect ${top.name}, not Lebanon as a whole. Compare areas instead.` : '';
+  const late = Date.now() - Date.parse(d.last_success) > 4 * 864e5;
+  $('#lb-ri-warn').innerHTML = d.error || late ? `<p class="tm-warn"><svg class="ico"><use href="#i-alert"/></svg><span>The latest refresh did not succeed${d.error ? ` (${esc(d.error)})` : ''}. These are the last validated prices, from ${when(d.last_success)}.</span></p>` : '';
+}
+function riMap(s) {
+  const L = window.L;
+  if (!lb.map || !L || !ri.data) return;
+  const z = lb.map.getZoom(), level = riLevel(z), areas = riAreas(level, s), box = lb.map.getBounds().pad(0.1), taken = [];
+  lb.layer.clearLayers(); ri.marks.clear();
+  const add = (a, html, extra) => ri.marks.set(a.key, L.marker([a.lat, a.lon], Object.assign({ icon: L.divIcon({ className: 'rent-pin-wrap', iconSize: null, html }) }, extra)).bindPopup(() => riPopup(a, riState()), { minWidth: 260, maxWidth: 320 }).addTo(lb.layer));
+  // best-covered areas first; a label that would overlap another becomes a dot until you zoom in
+  for (const a of areas.filter(a => a.value != null).sort((a, b) => b.n - a.n)) {
+    if (!box.contains([a.lat, a.lon])) continue;
+    const text = riShow(a.value, s), w = Math.max(a.name.length * 5.6, text.length * 8.5) / 2 + 12, p = lb.map.latLngToContainerPoint([a.lat, a.lon]);
+    const free = !taken.some(t => Math.abs(t.x - p.x) < t.w + w && Math.abs(t.y - p.y) < 40);
+    if (free) taken.push({ x: p.x, y: p.y, w });
+    add(a, free ? `<div class="rent-pill area${a.coverage === 'Low' ? ' approx' : ''}"><b>${text}</b><span>${esc(a.name)}</span></div>` : '<div class="rent-dot"></div>', { title: `${a.name}: ${text}`, riseOnHover: true, zIndexOffset: 500 });
+  }
+  if (level === 'p') {
+    const known = new Map(areas.map(a => [a.key, a]));
+    for (const p of ri.places) {
+      const k = 'p:' + p.id, a = known.get(k);
+      if ((a ? a.avg != null : z < 13) || !box.contains([p.lat, p.lon])) continue;
+      add(a || riArea('p', p.id, [], s), '<div class="rent-dot none"></div>', { title: `${p.name}: insufficient data`, keyboard: false });
     }
   }
-  const total = all.length;
-  $('#lb-map-count').textContent = total ? `${inView.length.toLocaleString('en-US')} of ${list.length.toLocaleString('en-US')} properties${list.length !== total ? ` (${total.toLocaleString('en-US')} before filters)` : ''}` : '';
-  $('#lb-map-count').hidden = !total;
-  $('#lb-map-key').hidden = !total;
-  msg.hidden = list.length > 0;
-  msg.innerHTML = !total ? '<b>No rental listings yet</b>The map fills in after the next collection.' : '<b>No listings match</b>Try a wider filter.';
-  // summary of what is on screen
-  const rents = inView.map(x => x.p[2]).sort((a, b2) => a - b2), per = inView.filter(x => x.p[3]).map(x => x.p[2] / x.p[3]).sort((a, b2) => a - b2);
-  const med = a => a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null;
-  $('#lb-rent-sum').innerHTML = rents.length ? `In view: <b>${rents.length.toLocaleString('en-US')}</b> listings · median <b>${usd0(med(rents))}</b>/month${per.length ? ` · median <b>${usd2(med(per))}</b>/m²` : ''}` : '';
-  const st = lb.reStatus, c = st && st.collection;
-  $('#lb-rent-upd').textContent = c && c.last_success_collect ? `Updated ${when(c.last_success_collect)}` : 'No data yet';
-  $('#lb-rent-note').innerHTML = `${c && c.stale ? '<span class="err">Stale data: the latest collection did not succeed, so these are the last listings collected. </span>' : ''}Advertised asking rents from ${(lb.re && lb.re.providers || []).map(p => esc(p.name.replace(/ \(.*\)$/, ''))).join(', ') || 'listing sites'}, not signed leases. Hollow pins have an approximate location (neighbourhood or town). Map © OpenStreetMap contributors.`;
+  $('#lb-map-key').hidden = false;
+  const n = areas.filter(a => a.value != null).length;
+  $('#lb-map-msg').hidden = n > 0;
+  $('#lb-map-msg').innerHTML = s.size ? '<b>No area has enough data</b>Try a wider filter, or zoom out for districts.' : '<b>Enter a size</b>Use a size between 20 and 800 m².';
+  $('#lb-map-count').hidden = false;
+  $('#lb-map-count').textContent = `${n} ${level === 'p' ? 'area' : level === 'd' ? 'district' : 'governorate'}${n === 1 ? '' : 's'} · ${s.method === 'avg' ? 'average' : 'median'} ${s.show === 'sqm' ? 'rent per m²' : s.size ? `rent for ${s.size} m²` : ''}`;
 }
-function rentPopup(p) {
-  const r = lbRate(), place = (lb.re.places || [])[p[8]] || '', prov = (lb.re.providers[p[11]] || {}).name || '';
-  return `<div class="rent-pop"><b>${usd0(p[2])}<small>/month</small></b>${r ? `<span>${lbpFmt(p[2] * r)}</span>` : ''}
-    <dl>${place ? `<dt>Location</dt><dd>${esc(place)}${p[7] ? ' <i>(approximate)</i>' : ''}</dd>` : ''}
-    ${p[3] ? `<dt>Size</dt><dd>${p[3]} m² · ${usd2(p[2] / p[3])}/m²</dd>` : ''}
-    ${p[4] >= 0 ? `<dt>Bedrooms</dt><dd>${p[4] === 0 ? 'Studio' : p[4]}</dd>` : ''}
-    <dt>Type</dt><dd>${p[5] === 1 ? 'House or villa' : 'Apartment'}${FURN[p[6]] ? ` · ${FURN[p[6]]}` : ''}</dd>
-    ${p[10] ? `<dt>Listed</dt><dd>${esc(longDay(p[10]))}</dd>` : ''}</dl>
-    ${p[9] ? `<a href="${esc(p[9])}" target="_blank" rel="noopener">View the listing</a>` : ''}<small>Asking rent${prov ? ` · via ${esc(prov.replace(/ \(.*\)$/, ''))}` : ''}</small></div>`;
+const RI_COLS = [['name', 'Location'], ['district', 'District'], ['avg', 'Average / m²'], ['median', 'Median / m²'], ['month', 'Estimate'], ['lo', 'Typical range / m²'], ['n', 'Observations'], ['d30', '30-day change'], ['coverage', 'Coverage'], ['upd', 'Updated']];
+function riTable(s) {
+  const q = $('#lb-r-find').value.trim().toLowerCase(), areas = riAreas('p', s), have = new Set(areas.map(a => a.key));
+  let rows = areas;
+  if (q) {
+    const hit = p => [p.name, p.district, p.governorate, ...(p.also || [])].some(x => x && x.toLowerCase().includes(q));
+    rows = areas.filter(a => hit(ri.place.get(+a.key.slice(2)))).concat(s.max === Infinity ? ri.places.filter(p => hit(p) && !have.has('p:' + p.id)).slice(0, 60).map(p => riArea('p', p.id, [], s)) : []);
+  }
+  const col = ri.sort === 'coverage' || ri.sort === 'upd' ? 'n' : ri.sort;
+  rows.sort((a, b) => (a.avg == null) - (b.avg == null) || (a[col] == null) - (b[col] == null) || (typeof a[col] === 'string' ? a[col].localeCompare(b[col]) : a[col] - b[col]) * ri.dir || b.n - a.n);
+  $('#lb-rent-table').innerHTML = `<thead><tr>${RI_COLS.map(([k, n], i) => `<th scope="col"${i > 1 && i < 8 ? ' class="num"' : ''} aria-sort="${ri.sort === k ? (ri.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${k}">${k === 'month' && s.size ? `${s.size} m² / month` : n}</button></th>`).join('')}</tr></thead><tbody>${
+    rows.map(a => `<tr${a.avg == null ? ' class="ri-none"' : ''}><th scope="row"><button type="button" class="ri-go" data-area="${a.key}">${esc(a.name)}</button></th><td>${esc(a.district)}</td>${a.avg == null
+      ? `<td colspan="4" class="plabel">Insufficient data</td>` : `<td class="num">${usd2(a.avg)}</td><td class="num">${usd2(a.median)}</td><td class="num"><b>${usd0(a.month)}</b></td><td class="num">${usd2(a.lo)} – ${usd2(a.hi)}</td>`}
+      <td class="num">${a.n}</td><td class="num">${a.d30 == null ? '–' : riPct(a.d30)}</td><td><span class="kind ${riKind[a.coverage]}">${a.coverage}</span></td><td>${a.n ? new Date(ri.data.last_success).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '–'}</td></tr>`).join('')
+      || `<tr><td colspan="10" class="empty"><b>No location found</b>Check the spelling or widen the filters.</td></tr>`}</tbody>`;
 }
 
 async function initRentMap() {
-  ['#lb-r-type', '#lb-r-bed', '#lb-r-sqm', '#lb-r-max'].forEach(s => $(s).addEventListener('change', drawRents));
+  const local = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  try {
+    const [lib, data, hist, osm] = await Promise.all([import(new URL('scripts/rent-index/lib.mjs', document.baseURI).href), lbJson('rent-index/index.json'), lbJson('rent-index/history.json'), local('config/lebanon-places.json')]);
+    if (!data || !osm) throw new Error('The rent data could not be loaded. Check your connection and reload.');
+    Object.assign(ri, { lib, data, hist: hist || {}, places: lib.gazetteer(osm.places), centre: new Map() });
+    for (const p of ri.places) { ri.place.set(p.id, p); ri.gov.set(p.district, p.governorate); }
+    // a region's marker sits at the middle of its own places
+    for (const [lvl, f] of [['d', 'district'], ['g', 'governorate']]) for (const name of new Set(ri.places.map(p => p[f]))) {
+      const l = ri.places.filter(p => p[f] === name);
+      ri.centre.set(lvl + name, { name, governorate: l[0].governorate, lat: lib.mean(l.map(p => p.lat)), lon: lib.mean(l.map(p => p.lon)) });
+    }
+  } catch (e) { $('#lb-map-msg').hidden = false; $('#lb-map-msg').textContent = e.message; }
+  ['#lb-r-type', '#lb-r-bed', '#lb-r-max'].forEach(q => $(q).addEventListener('change', drawRents));
+  $('#lb-r-size').addEventListener('input', drawRents);
+  $('#lb-rent-f').addEventListener('submit', e => e.preventDefault());
+  $('#lb-r-find').addEventListener('input', () => ri.data && riTable(riState()));
+  ['#lb-r-method', '#lb-r-show'].forEach(q => $(q).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('button', $(q)).forEach(x => x.setAttribute('aria-pressed', x === b)); drawRents();
+  }));
+  $('#lb-rent-table').addEventListener('click', e => {
+    const sort = e.target.closest('[data-sort]');
+    if (sort) { const k = sort.dataset.sort; ri.dir = ri.sort === k ? -ri.dir : ['name', 'district'].includes(k) ? 1 : -1; ri.sort = k; riTable(riState()); $(`#lb-rent-table [data-sort="${k}"]`).focus(); return; }
+    const go = e.target.closest('tr') && $('[data-area]', e.target.closest('tr')); if (!go || !lb.map) return;
+    const p = ri.place.get(+go.dataset.area.slice(2));
+    lb.map.closePopup(); lb.map.setView([p.lat, p.lon], 14, { animate: false }); riMap(riState());
+    $('#lb-map').scrollIntoView({ block: 'center' });
+    const m = ri.marks.get(go.dataset.area); if (m) m.openPopup();
+  });
   try {
     await loadLeaflet();
     const L = window.L;
-    // start on Beirut, where most listings are; zoom out for the rest of Lebanon
-    lb.map = L.map('lb-map', { scrollWheelZoom: true, minZoom: 8, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).setView([33.885, 35.505], 13);
+    lb.map = L.map('lb-map', { scrollWheelZoom: true, minZoom: 8, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).setView([33.885, 35.55], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(lb.map);
     lb.layer = L.layerGroup().addTo(lb.map);
-    lb.map.on('moveend', drawRents);
+    // an opened popup pans the map; redrawing then would close it, so the redraw waits until it is closed
+    const redraw = () => { if (!ri.pop) riMap(riState()); };
+    lb.map.on('moveend', redraw).on('zoomstart', () => lb.map.closePopup()).on('popupopen', () => { ri.pop = true; }).on('popupclose', () => { ri.pop = false; setTimeout(redraw, 0); });
   } catch (e) {
     $('#lb-map').innerHTML = `<div class="tv-err"><svg class="ico"><use href="#i-alert"/></svg><span>${esc(e.message)}</span></div>`;
   }
@@ -1061,10 +1132,7 @@ INIT.lebanon = async () => {
     const l = store.get('mp-lb-quotes', []); l.push({ shop, k, usd, d: new Date().toISOString().slice(0, 10) }); store.set('mp-lb-quotes', l);
     $('#lb-q-price').value = ''; lbQuotes();
   });
-  const [d, re, reStatus, reCfg] = await Promise.all([lbJson('lebanon.json'), lbJson('realestate/map.json'), lbJson('realestate/status.json'),
-    fetch('config/realestate-providers.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
-  lb.data = d; lb.re = re; lb.reStatus = reStatus;
-  if (lb.reStatus) lb.reStatus.config = reCfg ? reCfg.collection : null;
+  lb.data = await lbJson('lebanon.json');
   lbRateBanner(); lbFuel();
   await Promise.all([lbMetals(), initRentMap()]);
   setInterval(() => { if (!$('#v-lebanon').hidden && !document.hidden) lbMetals(); }, 5 * 60e3);
@@ -1111,17 +1179,6 @@ INIT.setup = () => {
     setTimeout(() => { $('#set-ok').textContent = ''; $('#risk-ok').textContent = ''; }, 2500);
     if (n.tdKey !== prev) { results.clear(); loadMeters(); }
     loadAll();
-  });
-  // Real Estate – Lebanon providers, from the collector's status file (keys live in GitHub Secrets, never here)
-  lbJson('realestate/status.json').then(st => {
-    const rows = st && st.providers ? st.providers.map(p => `<tr><td>${esc(p.name)}</td><td>${statusPill(p.status)}</td><td>${p.secret ? `<code>${esc(p.secret)}</code>${p.secret_present ? ' set' : ''}` : '–'}</td></tr>`).join('')
-      : '<tr><td colspan="3" class="plabel">Status not available yet.</td></tr>';
-    $('#re-src-rows').insertAdjacentHTML('beforeend', rows);
-  });
-  $('#re-src-rows').addEventListener('click', e => {
-    const a = e.target.closest('[data-goto]'); if (!a) return;
-    e.preventDefault(); location.hash = 'lebanon';
-    setTimeout(() => { const t = document.getElementById(a.dataset.goto); if (t) t.scrollIntoView(); }, 400);
   });
   // jewellery pricing for the Lebanon tab
   const js = jewelSet();

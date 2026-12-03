@@ -367,12 +367,12 @@
   <div class="page-head">
     <p class="eyebrow">Local prices</p>
     <h1 id="h-lb">Lebanon</h1>
-    <p class="sub">Gold and silver in dollars and lira with jeweller estimates, official fuel prices from the Ministry of Energy and Water, and a rent map.</p>
+    <p class="sub">Gold and silver in dollars and lira with jeweller estimates, official fuel prices from the Ministry of Energy and Water, and rental prices by area.</p>
   </div>
   <div class="card lb-rate" id="lb-rate" aria-live="polite"><span class="skel" style="width:16em"></span></div>
   <nav class="chips jump" aria-label="Jump to section">
     <button type="button" data-jump="s-lb-metals">Gold &amp; silver</button><button type="button" data-jump="s-lb-jewel">Jewellery</button>
-    <button type="button" data-jump="s-lb-fuel">Fuel</button><button type="button" data-jump="s-lb-rent">Rent map</button>
+    <button type="button" data-jump="s-lb-fuel">Fuel</button><button type="button" data-jump="s-lb-rent">Rental prices</button>
   </nav>
 
   <section class="section" id="s-lb-metals" aria-labelledby="h-lb-metals">
@@ -420,23 +420,37 @@
   </section>
 
   <section class="section" id="s-lb-rent" aria-labelledby="h-lb-rent">
-    <div class="section-head"><h2 id="h-lb-rent"><svg class="ico"><use href="#i-map"/></svg>Rent map</h2><span class="meta" id="lb-rent-upd"></span></div>
+    <div class="section-head"><h2 id="h-lb-rent"><svg class="ico"><use href="#i-map"/></svg>Rental prices by area</h2></div>
+    <p class="fine">Choose an apartment size to compare the estimated monthly rent across Lebanon.</p>
     <article class="card">
       <form class="toolbar lb-rent-f" id="lb-rent-f">
+        <label>Size (m²)<input id="lb-r-size" type="number" inputmode="numeric" min="20" max="800" step="1" value="120" list="lb-r-sizes"></label>
+        <datalist id="lb-r-sizes"><option value="60"></option><option value="80"></option><option value="100"></option><option value="120"></option><option value="150"></option><option value="200"></option><option value="250"></option></datalist>
         <label>Property<select id="lb-r-type"><option value="">Any</option><option value="0">Apartment</option><option value="1">House or villa</option></select></label>
-        <label>Bedrooms<select id="lb-r-bed"><option value="">Any</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></label>
-        <label>Size<select id="lb-r-sqm"><option value="">Any</option><option value="0-80">Under 80 m²</option><option value="80-120">80 – 120 m²</option><option value="120-180">120 – 180 m²</option><option value="180-250">180 – 250 m²</option><option value="250-100000">Over 250 m²</option></select></label>
-        <label>Max rent<select id="lb-r-max"><option value="">Any</option><option value="500">$500</option><option value="750">$750</option><option value="1000">$1,000</option><option value="1500">$1,500</option><option value="2000">$2,000</option><option value="3000">$3,000</option><option value="5000">$5,000</option></select></label>
+        <label>Bedrooms<select id="lb-r-bed"><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></label>
+        <label>Max monthly rent<select id="lb-r-max"><option value="">Any</option><option value="500">$500</option><option value="750">$750</option><option value="1000">$1,000</option><option value="1500">$1,500</option><option value="2000">$2,000</option><option value="3000">$3,000</option><option value="5000">$5,000</option></select></label>
+        <div class="ri-seg" id="lb-r-method" role="group" aria-label="Calculation"><button type="button" data-v="avg" aria-pressed="true">Average</button><button type="button" data-v="median" aria-pressed="false">Median</button></div>
+        <div class="ri-seg" id="lb-r-show" role="group" aria-label="Price shown"><button type="button" data-v="month" aria-pressed="true">Monthly rent</button><button type="button" data-v="sqm" aria-pressed="false">Rent per m²</button></div>
       </form>
       <div class="lb-map-wrap">
-        <div class="lb-map" id="lb-map" role="region" aria-label="Map of rental listings with monthly rents"></div>
+        <div class="lb-map" id="lb-map" role="region" aria-label="Map of rental prices by area"></div>
         <div class="lb-map-count" id="lb-map-count" aria-live="polite" hidden></div>
-        <div class="lb-map-key" id="lb-map-key" hidden><span><i class="rent-dot"></i>Exact location</span><span><i class="rent-dot approx"></i>Approximate location</span></div>
         <div class="lb-map-msg" id="lb-map-msg" hidden></div>
       </div>
-      <p class="lb-rent-sum" id="lb-rent-sum"></p>
-      <p class="fine" id="lb-rent-note"></p>
+      <div class="lb-map-key" id="lb-map-key" hidden><span><i class="rent-pill"></i>20+ observations</span><span><i class="rent-pill approx"></i>10–19</span><span><i class="rent-dot"></i>Zoom in for the price</span><span><i class="rent-dot none"></i>Insufficient data</span></div>
+      <div id="lb-ri-warn"></div>
     </article>
+    <div class="lb-avgs" id="lb-ri-tiles"></div>
+    <p class="fine" id="lb-ri-skew"></p>
+    <article class="card flush">
+      <div class="ri-find"><label for="lb-r-find">Compare areas</label><input id="lb-r-find" type="search" placeholder="Search any town or neighbourhood" autocomplete="off"></div>
+      <div class="scroll ri-scroll" tabindex="0" role="region" aria-label="Rental prices by area"><table class="lb-table ri-table" id="lb-rent-table" aria-label="Rental prices by area"></table></div>
+    </article>
+    <details class="ri-how"><summary>How these prices are calculated</summary>
+      <p>Each area's price comes from apartments and houses advertised for rent there in the last 90 days, read from One Souq's public list about every 48 hours. These are asking rents, not signed contracts.</p>
+      <p>Average = the mean of each home's own rent per m². Median = the middle value. Estimate = your size × that rate. When an area has at least 10 homes within 25% of your size, only those set the rate. The typical range covers the middle half of homes.</p>
+      <p>Coverage describes the sample size only: High 50 or more, Medium 20–49, Low 10–19. Below 10, no price is shown. Districts and governorates are calculated from all of their homes. The 30- and 90-day changes cover all homes in the area, whatever the filters. Bedroom filters leave out homes whose ad gives no bedroom count.</p>
+    </details>
   </section>
   <p class="scn-note"><svg class="ico"><use href="#i-info"/></svg>For information only, not financial advice. Check prices with the shop, station or landlord before acting.</p>
 </section>
@@ -479,9 +493,7 @@
               <tr><td>Stock, ETF, gold and silver volume and signals (exchange data)</td><td>Twelve Data free plan</td><td>Yours, optional</td></tr>
               <tr><td>Day-trade scanner and Time Machine (5-minute bars)</td><td>Hyperliquid, or Twelve Data with a key</td><td>Optional</td></tr>
               <tr><td>Watchlist search suggestions</td><td>Twelve Data symbol search</td><td>No</td></tr>
-            </tbody>
-            <tbody id="re-src-rows">
-              <tr class="src-cat"><th colspan="3" scope="rowgroup">Real Estate – Lebanon (rent map)</th></tr>
+              <tr><td>Lebanon rental prices by area (every 2 days)</td><td>One Souq</td><td>No</td></tr>
             </tbody>
           </table>
         </div>
