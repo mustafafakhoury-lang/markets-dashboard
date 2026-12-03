@@ -186,6 +186,27 @@
     return out;
   }
 
+  // Buy / sell reading of the price trend: 12 moving averages and 5 oscillators each vote buy (1), neutral (0) or sell (-1).
+  // score = mean of the two groups' averages, so the many moving averages do not drown the oscillators.
+  function rating(bars) {
+    if (bars.length < 60) return null;
+    const c = bars.map(b => b.c), n = c.length - 1, p = c[n], mas = [], osc = [];
+    for (const len of [10, 20, 30, 50, 100, 200]) for (const f of [sma, ema]) { const m = f(c, len)[n]; if (m != null) mas.push(Math.sign(p - m)); }
+    const turn = (now, before, low, high) => now < low && now > before ? 1 : now > high && now < before ? -1 : 0; // leaving an extreme
+    osc.push(turn(rsi(c), rsi(c.slice(0, -1)), 30, 70));
+    const fast = ema(c, 12), slow = ema(c, 26), macd = c.map((_, i) => slow[i] == null ? null : fast[i] - slow[i]).filter(x => x != null);
+    osc.push(Math.sign(last(macd) - last(ema(macd, 9))));
+    const k = c.map((x, i) => { if (i < 13) return 50; const w = bars.slice(i - 13, i + 1), lo = Math.min(...w.map(b => b.l)), hi = Math.max(...w.map(b => b.h)); return hi > lo ? (x - lo) / (hi - lo) * 100 : 50; });
+    const K = sma(k, 3), D = sma(K.slice(2), 3), kv = K[n], dv = last(D);
+    osc.push(kv < 20 && kv > dv ? 1 : kv > 80 && kv < dv ? -1 : 0);
+    const tp = bars.map(b => (b.h + b.l + b.c) / 3);
+    const cci = i => { const w = tp.slice(i - 19, i + 1), m = sum(w) / 20, dev = sum(w.map(x => Math.abs(x - m))) / 20; return dev ? (tp[i] - m) / (0.015 * dev) : 0; };
+    osc.push(turn(cci(n), cci(n - 1), -100, 100));
+    osc.push(Math.sign((p - c[n - 10]) - (c[n - 1] - c[n - 11])));
+    const votes = mas.concat(osc), avg = a => sum(a) / a.length, score = (avg(mas) + avg(osc)) / 2;
+    const level = score < -0.5 ? 0 : score < -0.1 ? 1 : score <= 0.1 ? 2 : score <= 0.5 ? 3 : 4;
+    return { score, level, word: ['Strong sell', 'Sell', 'Neutral', 'Buy', 'Strong buy'][level], buy: votes.filter(v => v > 0).length, neutral: votes.filter(v => !v).length, sell: votes.filter(v => v < 0).length };
+  }
   function fmt(x) {
     if (x == null || !isFinite(x)) return '–';
     const a = Math.abs(x);
@@ -193,5 +214,5 @@
     return x.toLocaleString(undefined, { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d });
   }
 
-  g.Ind = { sma, ema, atr, rsi, buyShare, analyse, fmt };
+  g.Ind = { sma, ema, atr, rsi, buyShare, analyse, rating, fmt };
 })(window);

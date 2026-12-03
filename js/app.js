@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '14';
+const APP_VERSION = '15';
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -144,18 +144,6 @@ function route() {
 }
 addEventListener('hashchange', route);
 
-// ---------------------------------------------------------------- ticker tape
-tv('tape', 'ticker-tape', {
-  displayMode: 'adaptive', showSymbolLogo: true, height: 46,
-  symbols: [
-    { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' }, { proName: 'FOREXCOM:NSXUSD', title: 'Nasdaq 100' },
-    { proName: 'FOREXCOM:DJI', title: 'Dow' }, { proName: 'OANDA:XAUUSD', title: 'Gold' }, { proName: 'OANDA:XAGUSD', title: 'Silver' },
-    { proName: 'BINANCE:BTCUSDT', title: 'Bitcoin' }, { proName: 'BINANCE:ETHUSDT', title: 'Ethereum' },
-    { proName: 'CAPITALCOM:DXY', title: 'Dollar index' }, { proName: 'FRED:DGS10', title: 'US 10Y yield' },
-    { proName: 'SSE:000001', title: 'Shanghai' }, { proName: 'HSI:HSI', title: 'Hang Seng' }, { proName: 'FX:USDCNH', title: 'USD/CNH' },
-  ],
-});
-
 // ---------------------------------------------------------------- pressure meters
 // Sentiment word from buy share; colour is always paired with an arrow and the word itself.
 function gauge(el, share) {
@@ -249,62 +237,87 @@ function writeHeadline() {
     : `${name}: ${side} hold ${pct}% of recent volume`;
 }
 
+// ---------------------------------------------------------------- live quotes: one poll feeds the tape and the price table
+const TAPE = ['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD', 'OANDA:XAUUSD', 'OANDA:XAGUSD', 'OANDA:WTICOUSD', 'BINANCE:BTCUSDT', 'BINANCE:ETHUSDT', 'FX:EURUSD'];
+const quotes = {}; // symbol -> {p: price, chg: 24-hour change in %}, or null when there is no free source
+let quotesAt = 0, quotesBad = false;
+const pct = x => x == null || !isFinite(x) ? '<span class="plabel">–</span>' : `<span class="chg ${x > 0 ? 'up' : x < 0 ? 'down' : 'flat'}">${(x > 0 ? '+' : '') + x.toFixed(2)}%</span>`;
+async function loadQuotes() {
+  const r = await Data.quotes([...new Set(TAPE.concat($('#v-overview').hidden ? [] : picks))]);
+  Object.assign(quotes, r.prices);
+  quotesBad = r.failed;
+  if (!r.failed) quotesAt = Date.now();
+  $('#tape').innerHTML = TAPE.filter(s => quotes[s]).map(s => `<span><b>${esc(assetName(s))}</b>${fmt(quotes[s].p)}${pct(quotes[s].chg)}</span>`).join('');
+  if (inited.has('overview')) drawPrices();
+}
+
 // ---------------------------------------------------------------- Overview: live prices
-// The filter form decides which assets the price table shows. picks = TradingView symbols, saved as mp-prices.
+// The filter form decides which assets the price table shows. picks = exchange:ticker symbols, saved as mp-prices.
 const PRICE_GROUPS = [
-  ['Indices', [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow 30'], ['SSE:000001', 'Shanghai'], ['HSI:HSI', 'Hang Seng']]],
-  ['Stocks', [['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla']]],
+  ['Indices', [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['OANDA:JP225USD', 'Japan 225']]],
+  ['Stocks', [['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'], ['NASDAQ:NFLX', 'Netflix']]],
   ['Metals', [['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['OANDA:XPTUSD', 'Platinum'], ['OANDA:XPDUSD', 'Palladium'], ['OANDA:XCUUSD', 'Copper']]],
-  ['Oil', [['OANDA:WTICOUSD', 'US crude'], ['OANDA:BCOUSD', 'Brent']]],
-  ['Crypto', [['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum'], ['BINANCE:SOLUSDT', 'Solana'], ['BINANCE:XRPUSDT', 'XRP']]],
-  ['Currencies', [['CAPITALCOM:DXY', 'Dollar index'], ['FX:EURUSD', 'Euro'], ['FX:GBPUSD', 'Pound'], ['FX:USDCNH', 'Yuan']]],
+  ['Energy', [['OANDA:WTICOUSD', 'US crude oil'], ['OANDA:BCOUSD', 'Brent oil'], ['OANDA:NATGASUSD', 'Natural gas']]],
+  ['Crypto', [['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum'], ['BINANCE:SOLUSDT', 'Solana'], ['BINANCE:XRPUSDT', 'XRP'], ['BINANCE:BNBUSDT', 'BNB']]],
+  ['Currencies', [['FX:EURUSD', 'Euro / Dollar'], ['FX:GBPUSD', 'Pound / Dollar'], ['FX:USDJPY', 'Dollar / Yen']]],
 ];
 const PRICE_ALL = PRICE_GROUPS.flatMap(g => g[1]);
-// TradingView's gauge refuses these symbols on other sites, so it reads the fund that tracks them
-const GAUGE_ETF = { 'FOREXCOM:SPXUSD': 'AMEX:SPY', 'FOREXCOM:NSXUSD': 'NASDAQ:QQQ', 'FOREXCOM:DJI': 'AMEX:DIA', 'OANDA:XPTUSD': 'AMEX:PPLT', 'OANDA:XPDUSD': 'AMEX:PALL',
-  'OANDA:WTICOUSD': 'AMEX:USO', 'OANDA:BCOUSD': 'AMEX:BNO', 'CAPITALCOM:DXY': 'AMEX:UUP' };
 const PRICE_DEFAULT = ['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD', 'NASDAQ:NVDA', 'NASDAQ:AAPL', 'OANDA:XAUUSD', 'OANDA:XAGUSD', 'OANDA:WTICOUSD', 'BINANCE:BTCUSDT'];
+const PRICE_GONE = ['FOREXCOM:DJI', 'SSE:000001', 'HSI:HSI', 'CAPITALCOM:DXY', 'FX:USDCNH']; // offered before, no free source
 const assetName = s => (PRICE_ALL.concat(CATALOG).find(x => x[0] === s) || [0, s.split(':').pop()])[1];
 // first visit after the watchlist was retired: start from the assets saved there
 const savedPicks = store.get('mp-prices', null) || (store.get('mp-watchlist', null) || []).map(w => w.tv);
-let picks = Array.isArray(savedPicks) && (savedPicks.length || store.get('mp-prices', null)) ? savedPicks.filter(s => typeof s === 'string') : PRICE_DEFAULT.slice();
+let picks = Array.isArray(savedPicks) && (savedPicks.length || store.get('mp-prices', null)) ? savedPicks.filter(s => typeof s === 'string' && !PRICE_GONE.includes(s)) : PRICE_DEFAULT.slice();
 const priceGroups = () => {
   const own = picks.filter(s => !PRICE_ALL.some(x => x[0] === s)).map(s => [s, assetName(s)]);
   return own.length ? PRICE_GROUPS.concat([['Added by you', own]]) : PRICE_GROUPS;
 };
-let priceTimer;
+// Suggestions without a free data source are left out of the "add" lists.
+const noData = new Set();
+const noDataReady = Data.hlCoin('NASDAQ:NVDA').then(async up => {
+  if (up) for (const [s] of CATALOG) if (mapSymbol(s).src === 'hl' && !await Data.hlCoin(s)) noData.add(s);
+});
 function drawPriceForm() {
-  const groups = priceGroups(), gauge = $('#ta-pick'), cur = gauge.value;
+  const groups = priceGroups(), sel = $('#as-pick'), cur = sel.value;
   $('#px-groups').innerHTML = groups.map(([g, items]) => {
     const all = items.every(x => picks.includes(x[0]));
     return `<fieldset><legend>${g}<button type="button" class="px-all" data-group="${g}" aria-label="${all ? 'Clear' : 'Select all'} ${g}">${all ? 'Clear' : 'All'}</button></legend>
       <div>${items.map(([s, n]) => `<button type="button" class="scn-pick" data-px="${esc(s)}" aria-pressed="${picks.includes(s)}">${esc(n)}</button>`).join('')}</div></fieldset>`;
   }).join('');
   $('#px-count').textContent = `${picks.length} shown`;
-  gauge.innerHTML = groups.map(([g, items]) => `<optgroup label="${g}">${items.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}${GAUGE_ETF[s] ? ` (${GAUGE_ETF[s].split(':')[1]})` : ''}</option>`).join('')}</optgroup>`).join('');
-  if (cur && groups.some(g => g[1].some(x => x[0] === cur))) gauge.value = cur;
-  else if (cur) gauge.dispatchEvent(new Event('change')); // the asset on the gauge was removed
+  sel.innerHTML = groups.map(([g, items]) => `<optgroup label="${g}">${items.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
+  if (groups.some(g => g[1].some(x => x[0] === cur))) sel.value = cur;
+  else if (cur) drawAsset(); // the asset on the chart was removed
+}
+const past = {}; // symbol -> [close 7 days ago, close 30 days ago]
+async function loadPast() {
+  await Promise.all(picks.map(async s => {
+    try { const { bars } = await Data.daily(s); past[s] = [7, 30].map(n => bars.length > n ? bars[bars.length - 1 - n].c : null); } catch { past[s] = [null, null]; }
+  }));
+  drawPrices();
 }
 function drawPrices() {
-  const el = $('#tv-prices');
-  if (picks.length) {
-    tv(el, 'market-quotes', { showSymbolLogo: true, symbolsGroups: priceGroups().map(([name, items]) => ({ name, symbols: items.filter(x => picks.includes(x[0])).map(([s, n]) => ({ name: s, displayName: n })) })).filter(g => g.symbols.length) });
-    return;
-  }
-  widgets.delete(el.id); stale.delete(el.id);
-  el.classList.add('failed');
-  el.innerHTML = '<div class="tv-err"><svg class="ico"><use href="#i-list"/></svg><span>Nothing selected. Pick what you want to see in the filter.</span></div>';
+  const t = $('#px-table'), focus = document.activeElement && document.activeElement.dataset.asset, cur = $('#as-pick').value;
+  $('#px-upd').textContent = !quotesAt && !quotesBad ? 'Loading…' : quotesBad ? `Some prices could not update${quotesAt ? `; last full update ${hhmm(quotesAt)}` : ''}` : `Updated ${new Date(quotesAt).toLocaleTimeString()}`;
+  t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, items.filter(x => picks.includes(x[0]))]).filter(g => g[1].length).map(([g, items]) => `<tr class="px-g"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
+    const q = quotes[s], m = past[s] || [], move = c => q && c ? (q.p / c - 1) * 100 : null;
+    return `<tr data-row="${esc(s)}"${s === cur ? ' class="on"' : ''}><td><button type="button" data-asset="${esc(s)}" aria-label="${esc(n)}: show chart and gauge">${esc(n)}</button></td>` +
+      (q === null ? '<td colspan="4" class="num plabel">No free price for this asset</td></tr>' : `<td class="num"><b>${q ? fmt(q.p) : '–'}</b></td><td class="num">${pct(q && q.chg)}</td><td class="num">${pct(move(m[0]))}</td><td class="num px-30">${pct(move(m[1]))}</td></tr>`);
+  }).join('')).join('') || '<tr><td colspan="5" class="empty"><b>Nothing selected</b>Pick what you want to see in the filter.</td></tr>';
+  if (focus) { const b = $(`#px-table [data-asset="${focus}"]`); if (b) b.focus(); }
+  const q = quotes[cur]; $('#as-price').innerHTML = q ? `<b>${fmt(q.p)}</b>${pct(q.chg)}<small>24 hours</small>` : '';
 }
 function setPicks(next, focus) {
   picks = next; store.set('mp-prices', picks);
-  drawPriceForm();
+  drawPriceForm(); drawPrices();
   if (focus && $(focus)) $(focus).focus();
-  clearTimeout(priceTimer); priceTimer = setTimeout(drawPrices, 500); // several quick taps reload the table once
+  loadQuotes(); loadPast();
 }
 function initPrices() {
   $('#px').open = innerWidth > 1024;
-  $('#px-list').innerHTML = CATALOG.map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
-  drawPriceForm(); drawPrices();
+  noDataReady.then(() => { $('#px-list').innerHTML = CATALOG.filter(p => !noData.has(p[0])).map(p => `<option value="${esc(p[1])}">${esc(p[0].split(':')[1])}</option>`).join(''); });
+  drawPriceForm(); drawPrices(); loadPast();
+  setInterval(() => { if (!document.hidden && !$('#v-overview').hidden) loadPast(); }, 30 * 60e3);
   $('#px-groups').addEventListener('click', e => {
     const one = e.target.closest('[data-px]'), all = e.target.closest('[data-group]');
     if (one) { const s = one.dataset.px; setPicks(picks.includes(s) ? picks.filter(x => x !== s) : picks.concat(s), `[data-px="${s}"]`); }
@@ -314,16 +327,89 @@ function initPrices() {
     }
   });
   $('#px-reset').addEventListener('click', () => setPicks(PRICE_DEFAULT.slice()));
-  $('#px-form').addEventListener('submit', e => {
+  $('#px-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const q = $('#px-sym').value.trim(), up = q.toUpperCase().replace(/\s+/g, '');
-    const hit = PRICE_ALL.concat(CATALOG).find(x => x[0] === up || x[0].split(':')[1] === up || x[0] === `BINANCE:${up}USDT` || x[1].toLowerCase() === q.toLowerCase());
-    const s = hit ? hit[0] : up;
-    const err = /^[A-Z0-9_]+:[A-Z0-9_.!\-/]+$/.test(s) ? picks.includes(s) ? `${assetName(s)} is already shown.` : '' : 'Use exchange:ticker, like NYSE:JPM, or pick a suggestion.';
-    $('#px-err').textContent = err;
-    if (err) return;
+    const text = $('#px-sym').value.trim(), up = text.toUpperCase().replace(/\s+/g, ''), err = $('#px-err');
+    if (!up) { err.textContent = 'Type a name or ticker, like Netflix or ADA.'; return; }
+    const hit = PRICE_ALL.concat(CATALOG).find(x => x[0] === up || x[0].split(':')[1] === up || x[1].toLowerCase() === text.toLowerCase());
+    const tries = hit ? [hit[0]] : up.includes(':') ? [up] : [`NASDAQ:${up}`, `BINANCE:${up}USDT`];
+    err.textContent = 'Checking…';
+    const r = await Data.quotes(tries), s = tries.find(x => r.prices[x]);
+    err.textContent = s ? picks.includes(s) ? `${assetName(s)} is already shown.` : '' : r.failed ? 'Could not check that right now. Try again.' : `There is no free price for “${text}”.`;
+    if (err.textContent) return;
     $('#px-sym').value = ''; setPicks(picks.concat(s));
   });
+  $('#px-table').addEventListener('click', e => {
+    const tr = e.target.closest('[data-row]'); if (!tr) return;
+    $('#as-pick').value = tr.dataset.row; drawAsset();
+    $('#as-card').scrollIntoView({ block: 'nearest' });
+  });
+}
+
+// ---------------------------------------------------------------- Overview: chart and buy/sell gauge of one asset
+const RANGES = { '1D': ['5m', 288], '1W': ['1h', 168], '1M': ['4h', 180], '3M': ['1d', 90], '1Y': ['1d', 365] };
+const asRange = () => $('#as-range [aria-pressed=true]').dataset.v, asFrame = () => $('#as-frame [aria-pressed=true]').dataset.v;
+let chartBars = null;
+function drawAsset() { drawPrices(); loadChart(); loadGauge(); }
+async function loadChart() {
+  const s = $('#as-pick').value, range = asRange(), box = $('#as-chart'), mine = () => s === $('#as-pick').value && range === asRange();
+  chartBars = null; box.innerHTML = '<p class="as-msg">Loading chart…</p>'; $('#as-move').innerHTML = '';
+  try {
+    const bars = await Data.candles(s, ...RANGES[range]);
+    if (mine()) { chartBars = bars; drawChart(); }
+  } catch { if (mine()) box.innerHTML = '<p class="as-msg">The chart could not load. Check your connection.</p>'; }
+}
+function drawChart() {
+  const bars = chartBars, box = $('#as-chart'), W = box.clientWidth, H = box.clientHeight;
+  if (!bars || bars.length < 2 || !W) return;
+  const range = asRange(), name = assetName($('#as-pick').value), cs = bars.map(b => b.c), lo = Math.min(...cs), hi = Math.max(...cs), pad = (hi - lo || hi * 0.01) * 0.08;
+  const R = 66, T = 10, B = 26, x = i => i / (bars.length - 1) * (W - R - 6) + 3, y = v => T + (hi + pad - v) / (hi - lo + 2 * pad || 1) * (H - T - B);
+  const when = (t, full) => new Date(t).toLocaleString(undefined, range === '1D' ? { hour: '2-digit', minute: '2-digit' } : full && range !== '3M' && range !== '1Y' ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : range === '1Y' ? { month: 'short', year: full ? 'numeric' : undefined, day: full ? 'numeric' : undefined } : { month: 'short', day: 'numeric' });
+  const line = cs.map((c, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(c).toFixed(1)}`).join(''), n = bars.length - 1, move = (cs[n] / cs[0] - 1) * 100;
+  const grid = [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3), ticks = W < 480 ? [0.1, 0.5, 0.9] : [0.06, 0.28, 0.5, 0.72, 0.94];
+  $('#as-move').innerHTML = `${pct(move)} <span class="meta">over ${{ '1D': '1 day', '1W': '1 week', '1M': '1 month', '3M': '3 months', '1Y': '1 year' }[range]}</span>`;
+  box.innerHTML = `<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="${esc(name)}: from ${fmt(cs[0])} to ${fmt(cs[n])}, lowest ${fmt(lo)}, highest ${fmt(hi)}. Use the arrow keys to read each point.">
+    ${grid.map(v => `<line class="g" x1="0" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - R + 8}" y="${y(v) + 4}">${fmt(v)}</text>`).join('')}
+    ${ticks.map(f => { const i = Math.round(f * n); return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${when(bars[i].t)}</text>`; }).join('')}
+    <path class="a" d="${line}L${x(n)} ${H - B}L${x(0)} ${H - B}Z"/><path class="l" d="${line}"/><circle class="d" cx="${x(n)}" cy="${y(cs[n])}" r="4"/>
+    <g class="h" visibility="hidden"><line y1="${T}" y2="${H - B}"/><circle r="5"/></g></svg><div class="as-tip" hidden></div>`;
+  const svg = $('svg', box), h = $('.h', svg), tip = $('.as-tip', box);
+  let at = n;
+  const show = i => {
+    at = Math.max(0, Math.min(n, i)); const px = x(at);
+    h.setAttribute('visibility', 'visible'); $('line', h).setAttribute('x1', px); $('line', h).setAttribute('x2', px); $('circle', h).setAttribute('cx', px); $('circle', h).setAttribute('cy', y(cs[at]));
+    tip.hidden = false; tip.innerHTML = `<b>${fmt(cs[at])}</b><span>${when(bars[at].t, true)}</span>`;
+    tip.style.left = Math.min(Math.max(px - tip.offsetWidth / 2, 0), W - tip.offsetWidth) + 'px';
+  };
+  const hide = () => { h.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  svg.addEventListener('pointermove', e => show(Math.round((e.clientX - svg.getBoundingClientRect().left - 3) / (W - R - 6) * n)));
+  svg.addEventListener('pointerleave', hide); svg.addEventListener('blur', hide);
+  svg.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); show(at + d * (e.shiftKey ? 10 : 1)); } });
+}
+async function loadGauge() {
+  const s = $('#as-pick').value, frame = asFrame(), box = $('#as-gauge'), mine = () => s === $('#as-pick').value && frame === asFrame();
+  box.innerHTML = '<p class="as-msg">Reading indicators…</p>';
+  let r = null;
+  try { r = Ind.rating(await Data.candles(s, frame, 300)); } catch { /* shown below */ }
+  if (!mine()) return;
+  if (!r) { box.innerHTML = '<p class="as-msg">Not enough data for the gauge.</p>'; return; }
+  const pt = (deg, rad) => { const a = Math.PI * (1 - deg / 180); return `${(110 + rad * Math.cos(a)).toFixed(1)} ${(108 - rad * Math.sin(a)).toFixed(1)}`; };
+  // each verdict gets an equal slice; the needle sits inside the slice of its own verdict
+  const cuts = [-1, -0.5, -0.1, 0.1, 0.5, 1], k = r.level, f = (r.score - cuts[k]) / (cuts[k + 1] - cuts[k]), deg = (k + Math.min(Math.max(f, 0.08), 0.92)) * 36;
+  box.innerHTML = `<svg viewBox="0 0 220 118" aria-hidden="true">${['s2', 's1', 'n', 'b1', 'b2'].map((c, i) => `<path class="${c}${i === k ? ' on' : ''}" d="M${pt(i * 36 + 1.5, 92)}A92 92 0 0 1 ${pt((i + 1) * 36 - 1.5, 92)}"/>`).join('')}
+    <path class="ndl" d="M110 108L${pt(deg, 70)}"/><circle cx="110" cy="108" r="6"/></svg>
+    <p class="as-word ${k > 2 ? 'up' : k < 2 ? 'down' : 'flat'}">${k > 2 ? '▲ ' : k < 2 ? '▼ ' : '● '}${r.word}</p>
+    <dl><div><dt>Sell</dt><dd>${r.sell}</dd></div><div><dt>Neutral</dt><dd>${r.neutral}</dd></div><div><dt>Buy</dt><dd>${r.buy}</dd></div></dl>`;
+}
+function initAsset() {
+  $('#as-pick').addEventListener('change', drawAsset);
+  for (const [id, load] of [['#as-range', loadChart], ['#as-frame', loadGauge]]) $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('button', $(id)).forEach(x => x.setAttribute('aria-pressed', x === b)); load();
+  });
+  let w = 0;
+  new ResizeObserver(() => { const now = $('#as-chart').clientWidth; if (now && now !== w) { w = now; drawChart(); } }).observe($('#as-chart'));
+  drawAsset();
 }
 
 // ---------------------------------------------------------------- Overview: Lebanon summary (same data as the Lebanon tab)
@@ -344,10 +430,7 @@ function drawLocal() {
 INIT.overview = () => {
   loadMeters();
   setInterval(() => { if (!$('#v-overview').hidden && !document.hidden) loadMeters(); }, 60e3);
-  initPrices();
-  const pick = $('#ta-pick'), drawTa = () => tv('tv-ta', 'technical-analysis', { interval: '1D', symbol: GAUGE_ETF[pick.value] || pick.value, showIntervalTabs: true, displayMode: 'single' });
-  pick.addEventListener('change', drawTa);
-  drawTa();
+  initPrices(); initAsset();
   tv('tv-news-mini', 'timeline', { feedMode: 'all_symbols', displayMode: 'compact' });
   $('#v-overview .jump').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) document.getElementById(b.dataset.jump).scrollIntoView(); });
   drawLocal(); loadLb();
@@ -434,7 +517,6 @@ INIT.signals = () => {
   let weeks = [1, 2, 4].includes(store.get('mp-scn-weeks', 2)) ? store.get('mp-scn-weeks', 2) : 2;
   const res = new Map(), shown = () => list.map((w, i) => [w, i]).filter(([w]) => scnCat(w.tv) === cat);
   const C = () => SCN_CATS.find(c => c[0] === cat);
-  const noData = new Set(); // suggestions without a free data source are left out
   const drawTabs = () => {
     $('#scn-cats').innerHTML = SCN_CATS.map(([k, n, ico]) => `<button type="button" role="tab" aria-selected="${k === cat}" data-cat="${k}"><svg class="ico"><use href="#${ico}"/></svg>${n}<span class="count">${list.filter(w => scnCat(w.tv) === k).length}</span></button>`).join('');
     $('#scn-picks').innerHTML = `<span class="scn-picks-lbl">Tap to add or remove</span>` + C()[3].map(([tv, n]) => `<button type="button" class="scn-pick" aria-pressed="${list.some(w => w.tv === tv)}" data-pick="${tv}" data-name="${esc(n)}">${esc(n)}</button>`).join('');
@@ -499,11 +581,7 @@ INIT.signals = () => {
   out.addEventListener('click', e => { const rm = e.target.closest('[data-scn-rm]'); if (rm) remove(list[+rm.dataset.scnRm].tv); });
   $('#scn-weeks').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || +b.dataset.w === weeks) return; weeks = +b.dataset.w; store.set('mp-scn-weeks', weeks); calc(); });
   $('#scn-recalc').addEventListener('click', () => calc());
-  Data.hlCoin('NASDAQ:NVDA').then(async up => {
-    if (!up) return;
-    for (const [s] of CATALOG) if (mapSymbol(s).src === 'hl' && !await Data.hlCoin(s)) noData.add(s);
-    drawTabs();
-  });
+  noDataReady.then(drawTabs);
   calc();
 };
 
@@ -895,6 +973,9 @@ INIT.setup = () => {
 
 // ---------------------------------------------------------------- start
 route();
+loadQuotes();
+setInterval(() => { if (!document.hidden) loadQuotes(); }, 15e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadQuotes(); });
 status();
 setInterval(status, 60e3);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

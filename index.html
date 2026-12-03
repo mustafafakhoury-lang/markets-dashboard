@@ -151,38 +151,48 @@
       </article>
     </div>
     <article class="card px-card">
-      <header class="card-head"><h3><svg class="ico"><use href="#i-pulse"/></svg>Live prices</h3><span class="meta">TradingView · may be delayed</span></header>
+      <header class="card-head"><h3><svg class="ico"><use href="#i-pulse"/></svg>Live prices</h3><span class="meta" id="px-upd" role="status" aria-live="off"></span></header>
       <div class="px-grid">
         <details class="px" id="px">
           <summary><svg class="ico"><use href="#i-filter"/></svg>Choose what to see<span class="meta" id="px-count"></span></summary>
           <div id="px-groups"></div>
           <form class="px-add" id="px-form" autocomplete="off" novalidate>
             <label class="sr" for="px-sym">Add another asset</label>
-            <input id="px-sym" list="px-list" spellcheck="false" placeholder="Add another, e.g. JPM" aria-describedby="px-err">
+            <input id="px-sym" list="px-list" spellcheck="false" placeholder="Add another, e.g. AMD or ADA" aria-describedby="px-err">
             <datalist id="px-list"></datalist>
             <button class="btn" type="submit">Add</button>
           </form>
           <p class="err" id="px-err" role="alert"></p>
           <button class="px-all" type="button" id="px-reset">Reset to default</button>
         </details>
-        <div class="tv" id="tv-prices"></div>
+        <table class="px-table" id="px-table" aria-label="Live prices">
+          <thead><tr><th scope="col">Asset</th><th scope="col" class="num">Price</th><th scope="col" class="num">24 hours</th><th scope="col" class="num">7 days</th><th scope="col" class="num px-30">30 days</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="fine">In US dollars, except Dollar / Yen and Japan 225. Crypto from Binance. The rest from Hyperliquid markets, which trade around the clock and follow the real prices closely, but are not the official exchange prices.</p>
+    </article>
+
+    <article class="card as-card" id="as-card">
+      <header class="card-head"><div class="as-head"><select id="as-pick" aria-label="Asset for the chart and gauge"></select><div class="as-price" id="as-price"></div></div></header>
+      <div class="as-grid">
+        <div>
+          <div class="as-bar"><div class="ri-seg" id="as-range" role="group" aria-label="Chart period"><button type="button" data-v="1D" aria-pressed="false">1D</button><button type="button" data-v="1W" aria-pressed="false">1W</button><button type="button" data-v="1M" aria-pressed="true">1M</button><button type="button" data-v="3M" aria-pressed="false">3M</button><button type="button" data-v="1Y" aria-pressed="false">1Y</button></div><div id="as-move"></div></div>
+          <div class="as-chart" id="as-chart"></div>
+        </div>
+        <div class="as-side">
+          <h3>Buy or sell gauge</h3>
+          <div class="ri-seg" id="as-frame" role="group" aria-label="Gauge timeframe"><button type="button" data-v="1h" aria-pressed="false">1 hour</button><button type="button" data-v="4h" aria-pressed="false">4 hours</button><button type="button" data-v="1d" aria-pressed="true">1 day</button></div>
+          <div class="as-gauge" id="as-gauge" aria-live="polite"></div>
+          <p class="fine">Votes of 17 trend indicators. Not financial advice.</p>
+        </div>
       </div>
     </article>
 
-    <div class="grid2">
-      <article class="card">
-        <header class="card-head">
-          <h3><svg class="ico"><use href="#i-gauge"/></svg>Buy or sell gauge</h3>
-          <select id="ta-pick" aria-label="Asset for the gauge"></select>
-        </header>
-        <div class="tv tall" id="tv-ta"></div>
-        <p class="fine">TradingView's summary of 26 oscillators and moving averages. It reads the price trend, not volume.</p>
-      </article>
-      <article class="card">
-        <header class="card-head"><h3><svg class="ico"><use href="#i-news"/></svg>Latest news</h3><a class="link" href="#news">All news<svg class="ico"><use href="#i-chevron"/></svg></a></header>
-        <div class="tv tall" id="tv-news-mini"></div>
-      </article>
-    </div>
+    <article class="card">
+      <header class="card-head"><h3><svg class="ico"><use href="#i-news"/></svg>Latest news</h3><a class="link" href="#news">All news<svg class="ico"><use href="#i-chevron"/></svg></a></header>
+      <div class="tv" id="tv-news-mini"></div>
+    </article>
   </section>
 
   <section class="ov-part" id="s-local" aria-labelledby="h-local">
@@ -370,7 +380,8 @@
           <table>
             <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
             <tbody>
-              <tr><td>Live prices, indicator gauge, news</td><td>TradingView widgets</td></tr>
+              <tr><td>Live prices, charts, buy or sell gauge</td><td>Binance and Hyperliquid public data</td></tr>
+              <tr><td>News headlines</td><td>TradingView</td></tr>
               <tr><td>Crypto volume and signals</td><td>Binance public data</td></tr>
               <tr><td>Stock, index, gold and silver signals</td><td>Hyperliquid public data</td></tr>
               <tr><td>Lebanon rental prices by area (every 2 days)</td><td>One Souq</td></tr>
@@ -425,7 +436,7 @@
 </main>
 
 <footer class="disclaimer">
-  <p><b>Not financial advice.</b> Markets Pulse is an educational tool. Prices and widgets come from TradingView, Binance and Hyperliquid, may be delayed, and can be wrong. Signals are simplified rules of thumb, not recommendations to buy or sell. Do your own research and never risk money you cannot afford to lose.</p>
+  <p><b>Not financial advice.</b> Markets Pulse is an educational tool. Prices come from Binance and Hyperliquid and headlines from TradingView. They may be delayed and can be wrong. Signals are simplified rules of thumb, not recommendations to buy or sell. Do your own research and never risk money you cannot afford to lose.</p>
 </footer>
 
 <nav class="bottom" id="bottom" aria-label="Sections">

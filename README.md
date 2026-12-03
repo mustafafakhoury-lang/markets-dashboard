@@ -2,7 +2,7 @@
 
 A free, installable web app for following stocks, gold, silver and crypto:
 
-- **Overview**: two sections. *International*: buy/sell pressure meters (crypto, US stocks, gold and silver), live prices with a filter to choose which assets to see (saved in your browser), TradingView's buy or sell gauge and the latest news. *Lebanon*: the dollar rate, gold, silver, fuel and rents, from the same data as the Lebanon tab.
+- **Overview**: two sections. *International*: buy/sell pressure meters (crypto, US stocks, gold and silver), live prices with a filter to choose which assets to see (saved in your browser), a price chart and buy or sell gauge for any asset, and the latest news. *Lebanon*: the dollar rate, gold, silver, fuel and rents, from the same data as the Lebanon tab.
 - **Signals**: the scenario simulator. Choose metals, stocks or crypto (one-tap picks or any symbol) and see Bull, Base and Bear cases for the next 1, 2 or 4 weeks, built with the rules of the [Day Trader](https://github.com/Jakeschincariol/day-trader-skill) and [Trader](https://github.com/jakeschincariol/trader-skill) skill packs (MIT).
 - **News**: TradingView news feed by market or by the assets you chose in Live prices.
 - **Lebanon**: gold, jewellery, fuel and rental prices (details below).
@@ -11,7 +11,8 @@ A free, installable web app for following stocks, gold, silver and crypto:
 
 | What | Source | Key needed |
 | --- | --- | --- |
-| Live prices, indicator gauge, news | TradingView embeddable widgets | No |
+| Live prices, charts, buy or sell gauge | Hyperliquid and Binance public data, refreshed every 15 seconds. The gauge counts the votes of 17 trend indicators (`Ind.rating`). Markets with no trades are left out | No |
+| News | TradingView embeddable widget | No |
 | Crypto volume and signals | Binance public market data | No |
 | Stocks, indices, gold and silver (signals, pressure, scenarios) | [Hyperliquid](https://hyperliquid.xyz) public API: its "xyz" perpetual markets that track US stocks, the S&P 500, Nasdaq 100, gold and silver | No |
 
