@@ -13,10 +13,9 @@ A free, installable web app for following stocks, gold, silver and crypto:
 | --- | --- | --- |
 | Live prices, indicator gauge, news | TradingView embeddable widgets | No |
 | Crypto volume and signals | Binance public market data | No |
-| Stocks, indices, gold and silver without a key (prices, signals, pressure, day-trade tools) | [Hyperliquid](https://hyperliquid.xyz) public API: its "xyz" perpetual markets that track US stocks, the S&P 500, Nasdaq 100, gold and silver | No |
-| Stock, ETF, gold and silver exchange data (real volume, every US stock, longer history) | [Twelve Data](https://twelvedata.com/pricing) free plan | Optional, your own, entered in Settings, stored only in your browser and sent in a request header (never in a URL) |
+| Stocks, indices, gold and silver (signals, pressure, scenarios) | [Hyperliquid](https://hyperliquid.xyz) public API: its "xyz" perpetual markets that track US stocks, the S&P 500, Nasdaq 100, gold and silver | No |
 
-No API keys are stored in this repository. With a key, Twelve Data is used first and Hyperliquid fills in when it fails. Hyperliquid prices track the real assets closely, but its markets trade around the clock and the volume is traded on Hyperliquid, not on the stock exchange; the app labels those rows.
+The site uses no API keys, so every visitor sees the same data in any browser. Hyperliquid prices track the real assets closely, but its markets trade around the clock and the volume is traded on Hyperliquid, not on the stock exchange; the app labels those rows.
 
 ## How the pressure meter works
 
@@ -33,12 +32,12 @@ Bull, Base and Bear cases for the next 1, 2 or 4 weeks for any stock, metal or c
 - **Choosing assets**: Metals, Stocks and Crypto tabs with one-tap picks (Gold, Silver, Platinum, Palladium, Copper; S&P 500, Nasdaq 100 and large US stocks; Bitcoin, Ethereum and other large coins), plus any other symbol. The category and timeframe are remembered.
 - **Position size**: trader-budget and trader-risk rule: units = risk per trade (Settings) ÷ (price − stop).
 - **Setups** (day-trader-skill's daily scan): 20-day closing-high breakout, bull flag, reclaimed 20-day average, oversold (RSI under 30), oversold bounce.
-- **Triggers**: only scheduled events in the window, worded as conditions (trader-skill's news rule: report what is scheduled, never say what the price will do): the Fed (FOMC list), US CPI and jobs reports (BLS's official schedule, loaded to April 13, 2027), China CPI and PMI (their usual timing, marked approximate, until the 2027 NBS calendar is out) and, for stocks, earnings: Twelve Data's date with a key, otherwise estimated from the company's past earnings filings (8-K item 2.02) on SEC EDGAR.
+- **Triggers**: only scheduled events in the window, worded as conditions (trader-skill's news rule: report what is scheduled, never say what the price will do): the Fed (FOMC list), US CPI and jobs reports (BLS's official schedule, loaded to April 13, 2027), China CPI and PMI (their usual timing, marked approximate, until the 2027 NBS calendar is out) and, for stocks, earnings: estimated from the company's past earnings filings (8-K item 2.02) on SEC EDGAR.
 
 ## Lebanon tab
 
 - **USD/LBP rate**: [ExchangeRate-API](https://www.exchangerate-api.com)'s free open endpoint (updated daily, attribution shown on the page). Every lira amount on the tab uses this rate, and the page shows it.
-- **Gold and silver**: the site's live international spot price (Twelve Data with a key, otherwise Hyperliquid), per ounce and per gram, in USD and LBP. Zoughaib & Sons answers automated requests with a CAPTCHA and Boghos lists its products without prices, so no shop price is read automatically.
+- **Gold and silver**: the site's live international spot price (Hyperliquid), per ounce and per gram, in USD and LBP. Zoughaib & Sons answers automated requests with a CAPTCHA and Boghos lists its products without prices, so no shop price is read automatically.
 - **Jewellery price per gram** (18K, 21K, 24K): gold value = ounce price ÷ 31.1035 × purity (0.750 / 0.875 / 0.999). You pay = gold value × (1 + markup) + making charge per gram; you get back = gold value × (1 − buyback discount); spread = pay − get, also as a % of the price. Defaults $8/g, 5%, 4%, editable in Settings (saved as `mp-jewel`). A calculator gives the cost of buying and the amount from selling for any weight and karat. "My shop quotes" (saved as `mp-lb-quotes`) averages the per-gram prices you are actually quoted and compares them with the estimate.
 - **Fuel**: the Ministry of Energy and Water's official price table (gasoline 95 and 98 and diesel per 20 litres, the 10 kg gas cylinder), with the decision number and date and the change from the previous schedule.
 - **Updates**: `.github/workflows/lebanon-data.yml` runs `scripts/update-lebanon.mjs` every hour and commits `data/lebanon.json` only when a price or the rate changes (or every 6 hours to refresh the check time). If a source fails, the last good data is kept and the error is shown on the page. The page reads the file from the repository first, so a new schedule shows up without waiting for a Pages rebuild. Run it by hand from the Actions tab (Lebanon data → Run workflow).

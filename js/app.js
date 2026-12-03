@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '13';
+const APP_VERSION = '14';
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -201,7 +201,6 @@ function windowsFrom(barsList, spec) {
 const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'TRX', 'AVAX', 'LINK'];
 const meterState = {};
 async function loadMeters() {
-  const hasKey = !!settings().tdKey;
   const timeNote = `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
   // crypto: real taker buy vs sell volume
   try {
@@ -213,25 +212,19 @@ async function loadMeters() {
   } catch (e) {
     meterState.crypto = setMeter('m-crypto', [], `Could not reach Binance (${esc(e.message)}). Some networks block it; try another connection.`);
   }
-  // stocks and metals: the user's Twelve Data key (ETF volume), else free Hyperliquid markets that track them
-  const tdSet = async ids => (await Promise.all(ids.map(s => Data.hourly({ src: 'td', id: s }, 21).catch(() => null)))).filter(Boolean);
+  // stocks and metals: Hyperliquid markets that track them
   const hlSet = async ids => (await Promise.all(ids.map(s => Data.hourly({ src: 'hl', id: 'xyz:' + s }, 24).catch(() => null)))).filter(Boolean);
-  const TD_WIN = [['Last hour', 1], ['~1 session', 7, true], ['~3 sessions', 21]], HL_WIN = [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]];
+  const HL_WIN = [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]];
   const HL_NOTE = 'Hyperliquid\'s perpetual markets, which trade around the clock and track the real prices; the volume is traded there, not on the exchange.';
   {
-    const td = hasKey ? await tdSet(['SPY', 'QQQ', 'DIA', 'IWM']) : [];
-    const hl = td.length ? [] : await hlSet(['SP500', 'XYZ100']);
-    meterState.stocks = td.length
-      ? setMeter('m-stocks', windowsFrom(td, TD_WIN), `Volume-weighted close location on hourly bars of ${td.length} index ETFs (a proxy: stocks do not publish buyer/seller-initiated volume for free). ${timeNote}`, 'estimated')
-      : hl.length
-        ? setMeter('m-stocks', windowsFrom(hl, HL_WIN), `Close location on hourly bars of the S&P 500 and Nasdaq 100 in ${HL_NOTE} Add a <a href="#setup">Twelve Data key</a> to use the SPY, QQQ, DIA and IWM ETFs instead. ${timeNote}`, 'estimated')
-        : setMeter('m-stocks', [], 'Could not reach a stock data source. Check your connection, or add a Twelve Data key in <a href="#setup">Settings</a>.');
+    const hl = await hlSet(['SP500', 'XYZ100']);
+    meterState.stocks = hl.length
+      ? setMeter('m-stocks', windowsFrom(hl, HL_WIN), `Close location on hourly bars of the S&P 500 and Nasdaq 100 in ${HL_NOTE} ${timeNote}`, 'estimated')
+      : setMeter('m-stocks', [], 'Could not reach the stock data source. Check your connection.');
   }
   {
-    const td = hasKey ? await tdSet(['GLD', 'SLV']) : [];
-    const hl = td.length ? [] : await hlSet(['GOLD', 'SILVER']);
-    if (td.length) meterState.metals = setMeter('m-metals', windowsFrom(td, TD_WIN), `From hourly volume in the GLD and SLV ETFs. ${timeNote}`, 'estimated');
-    else if (hl.length) meterState.metals = setMeter('m-metals', windowsFrom(hl, HL_WIN), `Close location on hourly bars of gold and silver in ${HL_NOTE} ${timeNote}`, 'estimated');
+    const hl = await hlSet(['GOLD', 'SILVER']);
+    if (hl.length) meterState.metals = setMeter('m-metals', windowsFrom(hl, HL_WIN), `Close location on hourly bars of gold and silver in ${HL_NOTE} ${timeNote}`, 'estimated');
     else {
       try {
         const paxg = await Data.hourly({ src: 'binance', id: 'PAXGUSDT' }, 24);
@@ -378,7 +371,7 @@ const SCN_CATS = [
 ];
 const SCN_DEFAULT = [['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['FOREXCOM:SPXUSD', 'S&P 500'], ['NASDAQ:NVDA', 'Nvidia'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']];
 const scnCat = tv => { const m = mapSymbol(tv); const k = Scn.kindOf(tv, m.src); return k === 'crypto' ? 'crypto' : k === 'metal' ? 'metal' : 'stock'; };
-const SRC_NAME = { binance: 'Binance', td: 'Twelve Data', hl: 'Hyperliquid' };
+const SRC_NAME = { binance: 'Binance', hl: 'Hyperliquid' };
 const sgn = x => (x >= 0 ? '+' : '') + x.toFixed(1) + '%';
 const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const units = (x, crypto) => crypto ? (x >= 1 ? x.toFixed(2) : x.toPrecision(2)) : x >= 10 ? Math.floor(x).toLocaleString('en-US') : x.toFixed(2);
@@ -388,7 +381,7 @@ function scnCard(w, i, r) {
     ${s ? `<div class="scn-price"><b>${fmt(s.price)}</b><span>last price</span></div>` : ''}
     <button class="icon-btn" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator" title="Remove"><svg class="ico"><use href="#i-x"/></svg></button></header>`;
   if (!r) return `<article class="card scn" aria-busy="true">${head()}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
-  if (r.err) return `<article class="card scn is-na">${head()}<p class="plabel">${r.err === 'nokey' ? 'No free data source for this asset. A free Twelve Data key in <a href="#setup">Settings</a> adds it.' : esc(/credit|limit|too many/i.test(r.err) ? 'Rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
+  if (r.err) return `<article class="card scn is-na">${head()}<p class="plabel">${r.err === 'nosource' ? 'There is no free data for this asset, so it has no scenarios.' : esc(/credit|limit|too many/i.test(r.err) ? 'Rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
   const s = r.s, [bull, base, bear] = s.scenarios;
   const lead = [bull, base, bear].reduce((a, b) => (b.p > a.p ? b : a));
   const tf = `Next ${s.weeks === 1 ? 'week' : s.weeks + ' weeks'} (to ${shortDay(s.to)})`;
@@ -441,11 +434,12 @@ INIT.signals = () => {
   let weeks = [1, 2, 4].includes(store.get('mp-scn-weeks', 2)) ? store.get('mp-scn-weeks', 2) : 2;
   const res = new Map(), shown = () => list.map((w, i) => [w, i]).filter(([w]) => scnCat(w.tv) === cat);
   const C = () => SCN_CATS.find(c => c[0] === cat);
+  const noData = new Set(); // suggestions without a free data source are left out
   const drawTabs = () => {
     $('#scn-cats').innerHTML = SCN_CATS.map(([k, n, ico]) => `<button type="button" role="tab" aria-selected="${k === cat}" data-cat="${k}"><svg class="ico"><use href="#${ico}"/></svg>${n}<span class="count">${list.filter(w => scnCat(w.tv) === k).length}</span></button>`).join('');
     $('#scn-picks').innerHTML = `<span class="scn-picks-lbl">Tap to add or remove</span>` + C()[3].map(([tv, n]) => `<button type="button" class="scn-pick" aria-pressed="${list.some(w => w.tv === tv)}" data-pick="${tv}" data-name="${esc(n)}">${esc(n)}</button>`).join('');
     inp.placeholder = cat === 'metal' ? 'Other metal, e.g. AMEX:GLD' : cat === 'crypto' ? 'Other coin, e.g. BINANCE:ADAUSDT or ADA' : 'Other stock, e.g. NYSE:JPM or TSLA';
-    $('#scn-list').innerHTML = CATALOG.filter(p => scnCat(p[0]) === cat).map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
+    $('#scn-list').innerHTML = CATALOG.filter(p => scnCat(p[0]) === cat && !noData.has(p[0])).map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
     $$('#scn-weeks button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === weeks));
   };
   const draw = () => {
@@ -505,6 +499,11 @@ INIT.signals = () => {
   out.addEventListener('click', e => { const rm = e.target.closest('[data-scn-rm]'); if (rm) remove(list[+rm.dataset.scnRm].tv); });
   $('#scn-weeks').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || +b.dataset.w === weeks) return; weeks = +b.dataset.w; store.set('mp-scn-weeks', weeks); calc(); });
   $('#scn-recalc').addEventListener('click', () => calc());
+  Data.hlCoin('NASDAQ:NVDA').then(async up => {
+    if (!up) return;
+    for (const [s] of CATALOG) if (mapSymbol(s).src === 'hl' && !await Data.hlCoin(s)) noData.add(s);
+    drawTabs();
+  });
   calc();
 };
 
@@ -571,7 +570,7 @@ async function lbMetals() {
   const get = async tv => { try { const { bars, map } = await Data.daily(tv); const b = bars[bars.length - 1], p = bars[bars.length - 2]; return { price: b.c, chg: p ? (b.c / p.c - 1) * 100 : null, src: map.src }; } catch (e) { return { err: e.code || e.message }; } };
   const [g, s] = await Promise.all([get('OANDA:XAUUSD'), get('OANDA:XAGUSD')]);
   lb.gold = g; lb.silver = s; lb.at = Date.now();
-  const card = (name, m) => m.err ? `<article class="card lb-card is-na"><h3>${name}</h3><p class="plabel">No price available right now (${esc(m.err === 'nokey' ? 'no data source' : m.err)}).</p></article>`
+  const card = (name, m) => m.err ? `<article class="card lb-card is-na"><h3>${name}</h3><p class="plabel">No price available right now (${esc(m.err === 'nosource' ? 'no data source' : m.err)}).</p></article>`
     : `<article class="card lb-card"><header class="lb-card-head"><h3>${name}</h3><span class="chg ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : 'flat'}">${m.chg == null ? '' : (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '% today'}</span></header>
        <div class="lb-two"><div class="lb-val"><small>Per ounce</small>${both(m.price)}</div><div class="lb-val"><small>Per gram (pure)</small>${both(m.price / OZ)}</div></div>
        <p class="meta">International spot price via ${SRC_NAME[m.src] || m.src}</p></article>`;
@@ -837,19 +836,7 @@ INIT.lebanon = async () => {
 // ---------------------------------------------------------------- settings
 INIT.setup = () => {
   const s = settings();
-  $('#td-key').value = s.tdKey; $('#acct').value = s.acct; $('#risk').value = s.risk;
-  const keyState = () => {
-    const has = !!settings().tdKey;
-    $('#key-state').className = 'key-state' + (has ? ' on' : '');
-    $('#key-state').textContent = has ? 'A key is saved in this browser.' : 'No key saved. Free sources still cover crypto, most large US stocks, gold and silver.';
-  };
-  keyState();
-  $('#key-show').addEventListener('click', e => {
-    const inp = $('#td-key'), show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    e.currentTarget.setAttribute('aria-pressed', show);
-    $('span', e.currentTarget).textContent = show ? 'Hide' : 'Show';
-  });
+  $('#acct').value = s.acct; $('#risk').value = s.risk;
   // risk inputs: empty falls back to the defaults, out-of-range values are flagged before saving
   const money = x => x.toLocaleString(undefined, { maximumFractionDigits: 0 });
   const checkRisk = () => {
@@ -867,13 +854,10 @@ INIT.setup = () => {
   $('#set-form').addEventListener('submit', e => {
     e.preventDefault();
     if (!checkRisk()) { $('#risk-ok').className = 'err'; $('#risk-ok').textContent = 'Not saved: fix the highlighted field.'; return; }
-    const prev = settings().tdKey;
-    const n = { tdKey: $('#td-key').value.trim(), acct: Math.max(100, +$('#acct').value || 10000), risk: Math.min(5, Math.max(0.1, +$('#risk').value || 1)) };
+    const n = { acct: Math.max(100, +$('#acct').value || 10000), risk: Math.min(5, Math.max(0.1, +$('#risk').value || 1)) };
     store.set('mp-settings', n);
-    keyState();
-    for (const id of ['#set-ok', '#risk-ok']) { $(id).className = 'ok'; $(id).textContent = 'Saved.'; }
-    setTimeout(() => { $('#set-ok').textContent = ''; $('#risk-ok').textContent = ''; }, 2500);
-    if (n.tdKey !== prev) loadMeters();
+    $('#risk-ok').className = 'ok'; $('#risk-ok').textContent = 'Saved.';
+    setTimeout(() => { $('#risk-ok').textContent = ''; }, 2500);
   });
   // jewellery pricing for the Lebanon tab
   const js = jewelSet();

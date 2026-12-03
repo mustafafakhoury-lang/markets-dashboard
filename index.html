@@ -52,13 +52,11 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
     <symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0120 0M5 12a10 10 0 0114 0M8.5 15.5a5 5 0 017 0M12 19h.01M3 3l18 18"/></symbol>
-    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
     <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 000-18z" fill="currentColor"/></symbol>
-    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
@@ -130,7 +128,7 @@
       <article class="card meter" id="m-stocks" aria-busy="true">
         <header class="meter-head">
           <span class="tile-ico"><svg class="ico"><use href="#i-stocks"/></svg></span>
-          <div><h3>US stocks</h3><p class="tag">SPY · QQQ · DIA · IWM</p></div>
+          <div><h3>US stocks</h3><p class="tag">S&amp;P 500 · Nasdaq 100</p></div>
           <span class="kind" data-kind></span>
         </header>
         <div class="mood" data-g><span class="skel" style="width:9em"></span></div>
@@ -366,46 +364,33 @@
     </section>
 
     <section class="card set" aria-labelledby="h-data">
-      <header class="card-head"><h2 id="h-data"><svg class="ico"><use href="#i-key"/></svg>Data sources</h2></header>
-      <form id="set-form" class="stack-form" novalidate>
-        <label for="td-key">Twelve Data API key (optional, free)</label>
-        <div class="input-row">
-          <input id="td-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" aria-describedby="key-state key-help">
-          <button class="btn" type="button" id="key-show" aria-pressed="false" aria-controls="td-key"><svg class="ico"><use href="#i-eye"/></svg><span>Show</span></button>
-        </div>
-        <p class="key-state" id="key-state"></p>
-        <p class="fine" id="key-help">Everything works without a key: crypto from Binance, and most large US stocks, gold and silver from Hyperliquid (markets that track them; their volume is traded there, not on the exchange). A free key from <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">twelvedata.com</a> switches stocks, ETFs and metals to exchange data with real volume and covers every US stock (800 requests a day, 8 a minute). The key stays in this browser, is sent in a request header (never in a URL) and is never put in the code.</p>
+      <header class="card-head"><h2 id="h-data"><svg class="ico"><use href="#i-globe"/></svg>Data sources</h2></header>
+      <p class="fine">No keys or accounts needed: the site shows the same data on every device and browser.</p>
         <div class="src-table scroll">
           <table>
-            <thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">Key</th></tr></thead>
+            <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
             <tbody>
-              <tr><td>Live prices, indicator gauge, news</td><td>TradingView widgets</td><td>No</td></tr>
-              <tr><td>Crypto volume and signals</td><td>Binance public data</td><td>No</td></tr>
-              <tr><td>Stocks, indices, gold and silver (no key)</td><td>Hyperliquid public data</td><td>No</td></tr>
-              <tr><td>Stock, ETF, gold and silver volume and signals (exchange data)</td><td>Twelve Data free plan</td><td>Yours, optional</td></tr>
-              <tr><td>Lebanon rental prices by area (every 2 days)</td><td>One Souq</td><td>No</td></tr>
+              <tr><td>Live prices, indicator gauge, news</td><td>TradingView widgets</td></tr>
+              <tr><td>Crypto volume and signals</td><td>Binance public data</td></tr>
+              <tr><td>Stock, index, gold and silver signals</td><td>Hyperliquid public data</td></tr>
+              <tr><td>Lebanon rental prices by area (every 2 days)</td><td>One Souq</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="form-foot">
-          <button class="btn primary" type="submit">Save settings</button>
-          <p class="ok" id="set-ok" role="status"></p>
-        </div>
-      </form>
     </section>
 
     <section class="card set" aria-labelledby="h-risk">
       <header class="card-head"><h2 id="h-risk"><svg class="ico"><use href="#i-shield"/></svg>Risk management</h2></header>
-      <div class="two">
+      <form id="set-form" class="two" novalidate>
         <div>
           <label for="acct">Account size for position sizing</label>
-          <input id="acct" form="set-form" type="number" min="100" step="100" inputmode="decimal" aria-describedby="risk-preview">
+          <input id="acct" type="number" min="100" step="100" inputmode="decimal" aria-describedby="risk-preview">
         </div>
         <div>
           <label for="risk">Risk per trade (% of account)</label>
-          <input id="risk" form="set-form" type="number" min="0.1" max="5" step="0.1" inputmode="decimal" aria-describedby="risk-preview">
+          <input id="risk" type="number" min="0.1" max="5" step="0.1" inputmode="decimal" aria-describedby="risk-preview">
         </div>
-      </div>
+      </form>
       <p class="fine" id="risk-preview"></p>
       <div class="form-foot">
         <button class="btn primary" type="submit" form="set-form">Save settings</button>
@@ -440,7 +425,7 @@
 </main>
 
 <footer class="disclaimer">
-  <p><b>Not financial advice.</b> Markets Pulse is an educational tool. Prices and widgets come from TradingView, Binance and (optionally) Twelve Data, may be delayed, and can be wrong. Signals are simplified rules of thumb, not recommendations to buy or sell. Do your own research and never risk money you cannot afford to lose.</p>
+  <p><b>Not financial advice.</b> Markets Pulse is an educational tool. Prices and widgets come from TradingView, Binance and Hyperliquid, may be delayed, and can be wrong. Signals are simplified rules of thumb, not recommendations to buy or sell. Do your own research and never risk money you cannot afford to lose.</p>
 </footer>
 
 <nav class="bottom" id="bottom" aria-label="Sections">
