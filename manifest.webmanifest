@@ -1,7 +1,7 @@
 {
   "name": "Markets Pulse",
   "short_name": "Markets",
-  "description": "Live stocks, gold, silver and crypto with buy/sell pressure, Fed and China signals, news, watchlist and trader playbooks.",
+  "description": "Live stocks, gold, silver and crypto with buy/sell pressure, scenarios and news, plus gold, fuel and rent prices in Lebanon.",
   "start_url": "./#overview",
   "scope": "./",
   "display": "standalone",

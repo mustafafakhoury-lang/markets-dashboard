@@ -217,14 +217,6 @@
     return d;
   }
 
-  // Twelve Data's symbol search is free and needs no key, so the user's key is never sent with it.
-  async function search(q) {
-    const r = await fetch(`https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(q)}&outputsize=30`);
-    const j = await r.json();
-    if (j.status === 'error' || !Array.isArray(j.data)) throw new Error(j.message || 'Search failed');
-    return j.data;
-  }
-
   // Earnings dates of a US stock: {last, next, estimated, src} or null.
   // With a key, Twelve Data's earnings list; without one (or if that fails), the company's own
   // earnings-release filings (8-K item 2.02) on SEC EDGAR. A next date worked out from the gap
@@ -273,5 +265,5 @@
   }
 
   pruneCache();
-  g.Data = { store, settings, mapSymbol, daily, hourly, bars5, search, hlCoin, earnings };
+  g.Data = { store, settings, mapSymbol, daily, hourly, bars5, hlCoin, earnings };
 })(window);

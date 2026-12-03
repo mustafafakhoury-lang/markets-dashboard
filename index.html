@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Markets Pulse</title>
-<meta name="description" content="Live stocks, gold, silver and crypto with buy/sell pressure, Fed and China signals, news, a personal watchlist and trader playbooks.">
+<meta name="description" content="Live stocks, gold, silver and crypto with buy/sell pressure, scenarios and news, plus gold, fuel and rent prices in Lebanon.">
 <meta name="theme-color" content="#0F172A">
 <meta name="color-scheme" content="dark light">
 <script>
@@ -36,11 +36,8 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
-    <symbol id="i-watchlist" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
     <symbol id="i-signals" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-4M10.5 16V6M15 16v-7M19.5 16v-3"/></symbol>
     <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5"/></symbol>
-    <symbol id="i-screener" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5.5l-4 2V13z"/></symbol>
-    <symbol id="i-playbooks" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5zM5 19.5A1.5 1.5 0 006.5 21H19v-3M9 7.5h6M9 11h4"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
@@ -50,8 +47,6 @@
     <symbol id="i-metals" viewBox="0 0 24 24"><path d="M2.5 20l1.8-5h6.4l1.8 5zM11.5 20l1.8-5h6.4l1.8 5zM7 15l1.8-5h6.4L17 15"/></symbol>
     <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5.5"/><circle cx="12" cy="17" r="1"/></symbol>
     <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
-    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
-    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
@@ -59,26 +54,19 @@
     <symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0120 0M5 12a10 10 0 0114 0M8.5 15.5a5 5 0 017 0M12 19h.01M3 3l18 18"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
     <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 000-18z" fill="currentColor"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></symbol>
-    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
-    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
-    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
     <symbol id="i-cedar" viewBox="0 0 24 24"><path d="M12 3l3 4h-2l3.5 4H14l4 5H6l4-5H7.5L11 7H9zM12 16v5"/></symbol>
     <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16M3 21h12M7 8h4M14 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3"/></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></symbol>
     <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="14.5" r="6"/><path d="M9.5 8.8L8 5l2-2h4l2 2-1.5 3.8"/></symbol>
-    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h10M4 12h7M4 18h4M17 5v14M14 16l3 3 3-3"/></symbol>
   </defs>
 </svg>
 
@@ -91,11 +79,8 @@
   </a>
   <nav class="tabs" id="tabs" aria-label="Sections">
     <a href="#overview" data-tab="overview"><svg class="ico"><use href="#i-overview"/></svg><span>Overview</span></a>
-    <a href="#watchlist" data-tab="watchlist"><svg class="ico"><use href="#i-watchlist"/></svg><span>Watchlist</span></a>
     <a href="#signals" data-tab="signals"><svg class="ico"><use href="#i-signals"/></svg><span>Signals</span></a>
     <a href="#news" data-tab="news"><svg class="ico"><use href="#i-news"/></svg><span>News</span></a>
-    <a href="#screener" data-tab="screener"><svg class="ico"><use href="#i-screener"/></svg><span>Screener</span></a>
-    <a href="#playbooks" data-tab="playbooks"><svg class="ico"><use href="#i-playbooks"/></svg><span>Playbooks</span></a>
     <a href="#lebanon" data-tab="lebanon"><svg class="ico"><use href="#i-cedar"/></svg><span>Lebanon</span></a>
     <a href="#setup" data-tab="setup"><svg class="ico"><use href="#i-settings"/></svg><span>Settings</span></a>
   </nav>
@@ -116,12 +101,14 @@
   <div class="page-head">
     <p class="eyebrow">Market overview</p>
     <h1 id="headline">Reading the market's buying and selling pressure…</h1>
-    <p class="sub" id="subline">Pressure is measured from traded volume: how much of it went through on up-moves (buyers lifting offers) versus down-moves (sellers hitting bids).</p>
   </div>
+  <nav class="chips jump" aria-label="Jump to section">
+    <button type="button" data-jump="s-int">International</button><button type="button" data-jump="s-local">Lebanon</button>
+  </nav>
 
-  <section class="section" aria-labelledby="h-pressure">
+  <section class="ov-part" id="s-int" aria-labelledby="h-int">
     <div class="section-head">
-      <h2 id="h-pressure">Buying and selling pressure</h2>
+      <h2 id="h-int"><svg class="ico"><use href="#i-globe"/></svg>International</h2>
       <div class="legend" aria-label="Legend">
         <span class="kind reported">Reported</span><span class="legend-txt">exchange taker volume</span>
         <span class="kind estimated">Estimated</span><span class="legend-txt">from where bars close in their range</span>
@@ -165,109 +152,49 @@
         <p class="note" data-note></p>
       </article>
     </div>
-  </section>
-
-  <section class="section grid2" aria-label="Prices and technical trend">
-    <article class="card">
-      <header class="card-head"><h2><svg class="ico"><use href="#i-pulse"/></svg>Live prices</h2><span class="meta">TradingView · may be delayed</span></header>
-      <div class="tv tall" id="tv-overview"></div>
-    </article>
-    <article class="card">
-      <header class="card-head">
-        <h2><svg class="ico"><use href="#i-gauge"/></svg>Indicator gauge</h2>
-        <select id="ta-pick" aria-label="Symbol for the indicator gauge"></select>
-      </header>
-      <p class="callout"><span class="kind trend">Technical trend</span> Not volume: this reads oscillators and moving averages, separate from the pressure meters above.</p>
-      <div class="tv tall" id="tv-ta"></div>
-      <p class="fine">TradingView's summary of 26 oscillators and moving averages. It reads trend, not volume, so use it next to the pressure meters above.</p>
-    </article>
-  </section>
-
-  <section class="section">
-    <article class="card">
-      <header class="card-head"><h2><svg class="ico"><use href="#i-news"/></svg>Top headlines</h2><a class="link" href="#news">All news<svg class="ico"><use href="#i-chevron"/></svg></a></header>
-      <div class="tv" id="tv-news-mini" style="height:420px"></div>
-    </article>
-  </section>
-</section>
-
-<!-- WATCHLIST -->
-<section class="view" id="v-watchlist" aria-labelledby="h-wl" hidden>
-  <div class="page-head row-head">
-    <div>
-      <p class="eyebrow">Your assets</p>
-      <h1 id="h-wl">My watchlist</h1>
-    </div>
-    <form id="add-form" class="add" autocomplete="off">
-      <div class="combo">
-        <label class="sr" for="add-sym">Search for an asset to add</label>
-        <div class="input-ico"><svg class="ico"><use href="#i-search"/></svg><input id="add-sym" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="add-list" spellcheck="false" placeholder="Search: Tesla, gold, BTC or NASDAQ:TSLA" required aria-describedby="add-help add-err"></div>
-        <ul class="combo-list" id="add-list" role="listbox" aria-label="Suggestions" hidden></ul>
-      </div>
-      <button class="btn primary" type="submit">Add</button>
-    </form>
-  </div>
-  <p class="fine" id="add-help">Type a name or ticker and pick a suggestion. Suggestions come from a built-in list and Twelve Data's free symbol search; any TradingView code (exchange:ticker) also works. Saved in this browser; copy it to another device from Settings.</p>
-  <p class="err" id="add-err" role="alert"></p>
-  <p class="sr" id="add-live" role="status"></p>
-
-  <div class="lists">
-    <div class="chips" id="wl-tabs" role="tablist" aria-label="Your lists"></div>
-    <div class="list-tools">
-      <button class="btn ghost sm" type="button" id="list-new"><svg class="ico"><use href="#i-plus"/></svg>New list</button>
-      <button class="btn ghost sm" type="button" id="list-rename" hidden><svg class="ico"><use href="#i-edit"/></svg>Rename</button>
-      <button class="btn ghost sm" type="button" id="list-del" hidden><svg class="ico"><use href="#i-trash"/></svg>Delete list</button>
-      <button class="btn ghost sm" type="button" id="list-auto" title="Create Stocks, Metals, Crypto and Forex lists and sort unsorted assets into them"><svg class="ico"><use href="#i-sort"/></svg>Sort by type</button>
-    </div>
-    <form class="list-form" id="list-form" hidden>
-      <label for="list-name" id="list-label">New list name</label>
-      <div class="input-row"><input id="list-name" maxlength="30" required autocomplete="off"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="button" id="list-cancel">Cancel</button></div>
-    </form>
-    <p class="fine" id="list-msg" role="status"></p>
-  </div>
-
-  <section class="section">
-    <article class="card">
-      <header class="card-head"><h2><svg class="ico"><use href="#i-pulse"/></svg>Live quotes</h2><span class="meta">TradingView · no key needed</span></header>
-      <div class="tv" id="tv-wl-quotes" style="height:440px"></div>
-    </article>
-  </section>
-
-  <section class="section">
-    <article class="card flush">
-      <header class="card-head pad">
-        <h2 id="h-sigs"><svg class="ico"><use href="#i-signals"/></svg>Playbook signals</h2>
-        <div class="head-tools">
-          <span class="meta">Calculated from daily bars · select a row for details</span>
-          <details class="menu" id="col-menu">
-            <summary class="btn sm"><svg class="ico"><use href="#i-columns"/></svg>Columns</summary>
-            <div class="menu-pop" id="col-pop"></div>
-          </details>
-        </div>
-      </header>
-      <div class="scroll">
-        <table class="wl" id="wl-table" aria-labelledby="h-sigs">
-          <thead></thead>
-          <tbody></tbody>
-        </table>
+    <article class="card px-card">
+      <header class="card-head"><h3><svg class="ico"><use href="#i-pulse"/></svg>Live prices</h3><span class="meta">TradingView · may be delayed</span></header>
+      <div class="px-grid">
+        <details class="px" id="px">
+          <summary><svg class="ico"><use href="#i-filter"/></svg>Choose what to see<span class="meta" id="px-count"></span></summary>
+          <div id="px-groups"></div>
+          <form class="px-add" id="px-form" autocomplete="off" novalidate>
+            <label class="sr" for="px-sym">Add another asset</label>
+            <input id="px-sym" list="px-list" spellcheck="false" placeholder="Add another, e.g. JPM" aria-describedby="px-err">
+            <datalist id="px-list"></datalist>
+            <button class="btn" type="submit">Add</button>
+          </form>
+          <p class="err" id="px-err" role="alert"></p>
+          <button class="px-all" type="button" id="px-reset">Reset to default</button>
+        </details>
+        <div class="tv" id="tv-prices"></div>
       </div>
     </article>
-    <p class="fine" id="wl-data-note"></p>
+
+    <div class="grid2">
+      <article class="card">
+        <header class="card-head">
+          <h3><svg class="ico"><use href="#i-gauge"/></svg>Buy or sell gauge</h3>
+          <select id="ta-pick" aria-label="Asset for the gauge"></select>
+        </header>
+        <div class="tv tall" id="tv-ta"></div>
+        <p class="fine">TradingView's summary of 26 oscillators and moving averages. It reads the price trend, not volume.</p>
+      </article>
+      <article class="card">
+        <header class="card-head"><h3><svg class="ico"><use href="#i-news"/></svg>Latest news</h3><a class="link" href="#news">All news<svg class="ico"><use href="#i-chevron"/></svg></a></header>
+        <div class="tv tall" id="tv-news-mini"></div>
+      </article>
+    </div>
   </section>
 
-  <dialog class="modal" id="detail" aria-labelledby="d-title">
-    <div class="modal-head">
-      <h2 id="d-title">Asset</h2>
-      <button class="icon-btn" id="d-close" type="button" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button>
+  <section class="ov-part" id="s-local" aria-labelledby="h-local">
+    <div class="section-head"><h2 id="h-local"><svg class="ico"><use href="#i-cedar"/></svg>Lebanon</h2><a class="link" href="#lebanon">All Lebanon prices<svg class="ico"><use href="#i-chevron"/></svg></a></div>
+    <div class="ov-local">
+      <article class="card"><header class="card-head"><h3><svg class="ico"><use href="#i-metals"/></svg>Dollar, gold and silver</h3></header><dl class="ov-dl" id="ov-metals"></dl><p class="fine">Metal value only, without the jeweller's charge</p></article>
+      <article class="card"><header class="card-head"><h3><svg class="ico"><use href="#i-fuel"/></svg>Fuel</h3></header><dl class="ov-dl" id="ov-fuel"></dl><p class="fine" id="ov-fuel-note"></p></article>
+      <article class="card"><header class="card-head"><h3><svg class="ico"><use href="#i-map"/></svg>Rent, 120 m² home</h3></header><dl class="ov-dl" id="ov-rent"></dl><p class="fine">Average advertised asking rents, not signed contracts</p></article>
     </div>
-    <div class="modal-body grid2 wide-left">
-      <div class="tv chart" id="tv-detail-chart"></div>
-      <div>
-        <div class="tv" id="tv-detail-ta" style="height:400px"></div>
-        <div id="d-signals" class="sigs"></div>
-      </div>
-    </div>
-  </dialog>
+  </section>
 </section>
 
 <!-- SIGNALS -->
@@ -307,7 +234,7 @@
         <li><b>Levels and stop:</b> support and resistance from the 20-day low and high, the 50- and 200-day averages and the 52-week range. The stop sits just under support, or 2 × ATR below the price (Seykota) when support is further away, as the Exit Planner requires a stop before any trade.</li>
         <li><b>Position size:</b> the Budget and Risk Manager rule: size the position so that a hit stop loses only the risk per trade set in <a href="#setup">Settings</a>.</li>
         <li><b>Catalysts:</b> the Trader skill's News Monitor rule: only scheduled events (Fed decisions, US CPI and jobs reports, China data, earnings) worded as conditions, never as predictions.</li>
-        <li><b>Tilt:</b> the site's buy/sell pressure and playbook trend bias move the odds by at most 10 points between Bull and Bear.</li>
+        <li><b>Tilt:</b> the site's buy/sell pressure and trend bias move the odds by at most 10 points between Bull and Bear.</li>
       </ul>
     </details>
     <p class="scn-note"><svg class="ico"><use href="#i-info"/></svg>Scenarios are rule-based estimates, not financial advice.</p>
@@ -325,41 +252,6 @@
     <div class="tv" id="tv-news" style="height:760px"></div>
   </article>
   <p class="fine">Headlines come straight from TradingView's news feed and open on TradingView.</p>
-</section>
-
-<!-- SCREENER -->
-<section class="view" id="v-screener" aria-labelledby="h-scr" hidden>
-  <div class="page-head row-head">
-    <div>
-      <p class="eyebrow">Find opportunities</p>
-      <h1 id="h-scr">Screener</h1>
-    </div>
-    <a class="btn" href="https://www.tradingview.com/screener/" target="_blank" rel="noopener">Full TradingView screener<svg class="ico"><use href="#i-external"/></svg></a>
-  </div>
-  <div class="chips" id="scr-chips" role="tablist" aria-label="Screener type"></div>
-  <article class="card">
-    <div class="tv" id="tv-screener" style="height:720px"></div>
-  </article>
-  <p class="fine">Powered by TradingView's embeddable screener. For custom filters, open the <a href="https://www.tradingview.com/screener/" target="_blank" rel="noopener">full TradingView screener</a>, then add what you find to your watchlist.</p>
-</section>
-
-<!-- PLAYBOOKS -->
-<section class="view" id="v-playbooks" aria-labelledby="h-pb" hidden>
-  <div class="page-head">
-    <p class="eyebrow">Learn from the greats</p>
-    <h1 id="h-pb">Trader playbooks</h1>
-    <p class="sub">How famous traders read signals, and a simple, rules-based version of each applied to your watchlist. These are teaching approximations, not the traders' actual systems.</p>
-  </div>
-  <section class="section" aria-labelledby="h-matrix">
-    <article class="card flush">
-      <header class="card-head pad"><h2 id="h-matrix"><svg class="ico"><use href="#i-signals"/></svg>Calculated signals on your watchlist</h2><span class="kind calc">Calculated</span></header>
-      <div class="scroll"><table class="matrix" id="matrix" aria-labelledby="h-matrix"><thead></thead><tbody></tbody></table></div>
-    </article>
-  </section>
-  <section class="section" aria-labelledby="h-books">
-    <div class="section-head"><h2 id="h-books">The playbooks</h2><span class="kind edu">Educational</span></div>
-    <div class="books" id="books"></div>
-  </section>
 </section>
 
 <!-- LEBANON -->
@@ -482,17 +374,15 @@
           <button class="btn" type="button" id="key-show" aria-pressed="false" aria-controls="td-key"><svg class="ico"><use href="#i-eye"/></svg><span>Show</span></button>
         </div>
         <p class="key-state" id="key-state"></p>
-        <p class="fine" id="key-help">Everything works without a key: crypto from Binance, and most large US stocks, gold and silver from Hyperliquid (markets that track them; their volume is traded there, not on the exchange). A free key from <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">twelvedata.com</a> switches stocks, ETFs and metals to exchange data with real volume, covers every US stock, and gives the Time Machine ~60 sessions (800 requests a day, 8 a minute). The key stays in this browser, is sent in a request header (never in a URL) and is never put in the code.</p>
+        <p class="fine" id="key-help">Everything works without a key: crypto from Binance, and most large US stocks, gold and silver from Hyperliquid (markets that track them; their volume is traded there, not on the exchange). A free key from <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">twelvedata.com</a> switches stocks, ETFs and metals to exchange data with real volume and covers every US stock (800 requests a day, 8 a minute). The key stays in this browser, is sent in a request header (never in a URL) and is never put in the code.</p>
         <div class="src-table scroll">
           <table>
             <thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">Key</th></tr></thead>
             <tbody>
-              <tr><td>Prices, charts, news, calendar, screener</td><td>TradingView widgets</td><td>No</td></tr>
+              <tr><td>Live prices, indicator gauge, news</td><td>TradingView widgets</td><td>No</td></tr>
               <tr><td>Crypto volume and signals</td><td>Binance public data</td><td>No</td></tr>
               <tr><td>Stocks, indices, gold and silver (no key)</td><td>Hyperliquid public data</td><td>No</td></tr>
               <tr><td>Stock, ETF, gold and silver volume and signals (exchange data)</td><td>Twelve Data free plan</td><td>Yours, optional</td></tr>
-              <tr><td>Day-trade scanner and Time Machine (5-minute bars)</td><td>Hyperliquid, or Twelve Data with a key</td><td>Optional</td></tr>
-              <tr><td>Watchlist search suggestions</td><td>Twelve Data symbol search</td><td>No</td></tr>
               <tr><td>Lebanon rental prices by area (every 2 days)</td><td>One Souq</td><td>No</td></tr>
             </tbody>
           </table>
@@ -540,17 +430,6 @@
       </form>
     </section>
 
-    <section class="card set" aria-labelledby="h-move">
-      <header class="card-head"><h2 id="h-move"><svg class="ico"><use href="#i-list"/></svg>Move your watchlist</h2></header>
-      <textarea id="wl-json" rows="6" spellcheck="false" aria-label="Watchlist as text"></textarea>
-      <div class="btns">
-        <button class="btn primary" id="wl-copy" type="button"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
-        <button class="btn" id="wl-import" type="button"><svg class="ico"><use href="#i-import"/></svg>Import pasted list</button>
-        <button class="btn danger" id="wl-reset" type="button"><svg class="ico"><use href="#i-refresh"/></svg>Reset to defaults</button>
-      </div>
-      <p class="ok" id="wl-msg" role="status"></p>
-    </section>
-
     <section class="card set" aria-labelledby="h-inst">
       <header class="card-head"><h2 id="h-inst"><svg class="ico"><use href="#i-phone"/></svg>Install on your phone</h2></header>
       <p>Open this site in Safari (iPhone) or Chrome (Android), then choose <b>Share → Add to Home Screen</b> or <b>Install app</b>. It opens full screen like an app.</p>
@@ -566,11 +445,8 @@
 
 <nav class="bottom" id="bottom" aria-label="Sections">
   <a href="#overview" data-tab="overview"><svg class="ico"><use href="#i-overview"/></svg>Overview</a>
-  <a href="#watchlist" data-tab="watchlist"><svg class="ico"><use href="#i-watchlist"/></svg>Watchlist</a>
   <a href="#signals" data-tab="signals"><svg class="ico"><use href="#i-signals"/></svg>Signals</a>
   <a href="#news" data-tab="news"><svg class="ico"><use href="#i-news"/></svg>News</a>
-  <a href="#screener" data-tab="screener"><svg class="ico"><use href="#i-screener"/></svg>Screener</a>
-  <a href="#playbooks" data-tab="playbooks"><svg class="ico"><use href="#i-playbooks"/></svg>Playbooks</a>
   <a href="#lebanon" data-tab="lebanon"><svg class="ico"><use href="#i-cedar"/></svg>Lebanon</a>
 </nav>
 

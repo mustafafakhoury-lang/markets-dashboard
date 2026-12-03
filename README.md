@@ -2,18 +2,16 @@
 
 A free, installable web app for following stocks, gold, silver and crypto:
 
-- **Overview**: live ticker tape and prices, plus three **buy/sell pressure meters** (crypto, US stocks, gold & silver) computed from traded volume, and TradingView's indicator gauge.
-- **Watchlist**: search by name or ticker (or type any TradingView symbol like `NASDAQ:TSLA`), sort assets into your own lists, and choose which columns and playbook signals the table shows. Saved in your browser; copy it between devices from Settings.
+- **Overview**: two sections. *International*: buy/sell pressure meters (crypto, US stocks, gold and silver), live prices with a filter to choose which assets to see (saved in your browser), TradingView's buy or sell gauge and the latest news. *Lebanon*: the dollar rate, gold, silver, fuel and rents, from the same data as the Lebanon tab.
 - **Signals**: the scenario simulator. Choose metals, stocks or crypto (one-tap picks or any symbol) and see Bull, Base and Bear cases for the next 1, 2 or 4 weeks, built with the rules of the [Day Trader](https://github.com/Jakeschincariol/day-trader-skill) and [Trader](https://github.com/jakeschincariol/trader-skill) skill packs (MIT).
-- **News**: TradingView news feed by market or by watchlist asset.
-- **Screener**: TradingView stock, crypto and forex screeners and heatmaps.
-- **Playbooks**: how Minervini, Darvas, Livermore, Tudor Jones, Seykota, Druckenmiller, Simons, Buffett/Lynch and Burry/Tepper read the market, with simplified versions of their rules applied to your watchlist.
+- **News**: TradingView news feed by market or by the assets you chose in Live prices.
+- **Lebanon**: gold, jewellery, fuel and rental prices (details below).
 
 ## Data sources (all free)
 
 | What | Source | Key needed |
 | --- | --- | --- |
-| Prices, charts, news, calendar, screener | TradingView embeddable widgets | No |
+| Live prices, indicator gauge, news | TradingView embeddable widgets | No |
 | Crypto volume and signals | Binance public market data | No |
 | Stocks, indices, gold and silver without a key (prices, signals, pressure, day-trade tools) | [Hyperliquid](https://hyperliquid.xyz) public API: its "xyz" perpetual markets that track US stocks, the S&P 500, Nasdaq 100, gold and silver | No |
 | Stock, ETF, gold and silver exchange data (real volume, every US stock, longer history) | [Twelve Data](https://twelvedata.com/pricing) free plan | Optional, your own, entered in Settings, stored only in your browser and sent in a request header (never in a URL) |
@@ -30,7 +28,7 @@ No API keys are stored in this repository. With a key, Twelve Data is used first
 Bull, Base and Bear cases for the next 1, 2 or 4 weeks for any stock, metal or crypto you add (saved in `mp-scenarios`). Rule-based estimates, not predictions or advice.
 
 - **Ranges**: Base = price ± half a typical move over the window (60-day close-to-close volatility × √days). Bull is above it, Bear below; each target is the median replay in its zone and the range its middle half.
-- **Odds**: 10,000 replays of the window drawn from the asset's last ~250 daily moves (seed 19), so the three always add up to 100%. The playbooks' trend bias and the 20-day buy/sell pressure then move at most 10 points between Bull and Bear; the untilted odds are shown under "How this was worked out".
+- **Odds**: 10,000 replays of the window drawn from the asset's last ~250 daily moves (seed 19), so the three always add up to 100%. The trend bias and the 20-day buy/sell pressure then move at most 10 points between Bull and Bear; the untilted odds are shown under "How this was worked out".
 - **Levels**: support and resistance are the nearest of the 20-day low/high, 50- and 200-day averages and 52-week low/high. Stop: just under support, or 2 × ATR below the price (Seykota) when support is further. Invalidation: a daily close beyond the opposite level.
 - **Choosing assets**: Metals, Stocks and Crypto tabs with one-tap picks (Gold, Silver, Platinum, Palladium, Copper; S&P 500, Nasdaq 100 and large US stocks; Bitcoin, Ethereum and other large coins), plus any other symbol. The category and timeframe are remembered.
 - **Position size**: trader-budget and trader-risk rule: units = risk per trade (Settings) ÷ (price − stop).

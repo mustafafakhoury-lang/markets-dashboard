@@ -6,25 +6,11 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
-const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '12';
+const APP_VERSION = '13';
 
-// ---------------------------------------------------------------- watchlist
-// g = the list an asset belongs to ('' = only under All)
-const DEFAULT_WL = [
-  { tv: 'FOREXCOM:SPXUSD', name: 'S&P 500', g: 'Stocks' },
-  { tv: 'NASDAQ:NVDA', name: 'Nvidia', g: 'Stocks' },
-  { tv: 'NASDAQ:AAPL', name: 'Apple', g: 'Stocks' },
-  { tv: 'NASDAQ:MSFT', name: 'Microsoft', g: 'Stocks' },
-  { tv: 'OANDA:XAUUSD', name: 'Gold', g: 'Metals' },
-  { tv: 'OANDA:XAGUSD', name: 'Silver', g: 'Metals' },
-  { tv: 'BINANCE:BTCUSDT', name: 'Bitcoin', g: 'Crypto' },
-  { tv: 'BINANCE:ETHUSDT', name: 'Ethereum', g: 'Crypto' },
-  { tv: 'BINANCE:SOLUSDT', name: 'Solana', g: 'Crypto' },
-];
-// Built-in search suggestions: [TradingView symbol, name, type, extra search words]
+// ---------------------------------------------------------------- assets
+// Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
 const CATALOG = [
   ['NASDAQ:AAPL', 'Apple', 'Stock'], ['NASDAQ:MSFT', 'Microsoft', 'Stock'], ['NASDAQ:NVDA', 'Nvidia', 'Stock'], ['NASDAQ:AMZN', 'Amazon', 'Stock'],
   ['NASDAQ:GOOGL', 'Alphabet', 'Stock', 'google'], ['NASDAQ:META', 'Meta', 'Stock', 'facebook'], ['NASDAQ:TSLA', 'Tesla', 'Stock'],
@@ -53,22 +39,7 @@ const CATALOG = [
   ['CAPITALCOM:DXY', 'US dollar index', 'Index', 'dxy'], ['FOREXCOM:SPXUSD', 'S&P 500 index', 'Index', 'spx'],
   ['FOREXCOM:NSXUSD', 'Nasdaq 100 index', 'Index', 'ndx'], ['FOREXCOM:DJI', 'Dow 30 index', 'Index', 'dow jones'],
 ];
-let wl = store.get('mp-watchlist', null) || DEFAULT_WL.map(w => Object.assign({}, w));
-const saveWl = () => store.set('mp-watchlist', wl);
-const results = new Map(); // tv -> {a: analysis} | {err}
-// Lists: names kept in order (so an empty list survives); each asset's g says which list it is in.
-let lists = store.get('mp-wl-lists', []);
-let tab = store.get('mp-wl-tab', '');
-const saveLists = () => store.set('mp-wl-lists', lists);
-const allLists = () => { const out = lists.slice(); for (const w of wl) if (w.g && !out.includes(w.g)) out.push(w.g); return out; };
-const inTab = w => !tab || w.g === tab;
-// Watchlist table columns the user can switch on and off
-const COLS = [['price', 'Price'], ['chg', '1 day'], ['pres', 'Pressure (20d)'], ['bias', 'Trend bias'], ['sigs', 'Playbook signals']];
-const SIG_ALL = [['darvas', 'Darvas'], ['minervini', 'Minervini'], ['livermore', 'Livermore'], ['seykota', 'Seykota'], ['ptj', 'Tudor Jones'], ['simons', 'Quant']];
-const COL_DEFAULT = ['price', 'chg', 'pres', 'bias', 'sigs', 'darvas', 'minervini', 'livermore'];
-let cols = store.get('mp-wl-cols', COL_DEFAULT);
-if (!Array.isArray(cols)) cols = COL_DEFAULT.slice();
-const on = k => cols.includes(k);
+const label = w => w.name || w.tv.split(':').pop();
 
 // ---------------------------------------------------------------- TradingView widgets
 // Every widget is remembered by element id so it can be redrawn when the theme changes.
@@ -159,17 +130,15 @@ addEventListener('online', status);
 addEventListener('offline', status);
 
 // ---------------------------------------------------------------- router
-const VIEWS = ['overview', 'watchlist', 'signals', 'news', 'screener', 'playbooks', 'lebanon', 'setup'];
+const VIEWS = ['overview', 'signals', 'news', 'lebanon', 'setup'];
 const inited = new Set();
 const INIT = {};
 function route() {
   const id = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
   for (const v of VIEWS) $('#v-' + v).hidden = v !== id;
   $$('[data-tab]').forEach(a => { if (a.dataset.tab === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  if ($('#detail').open) $('#detail').close();
   if (!inited.has(id)) { inited.add(id); INIT[id] && INIT[id](); }
   redrawStale();
-  if (id === 'playbooks') renderMatrix();
   if (id === 'lebanon') { if (lb.map) setTimeout(() => lb.map.invalidateSize(), 0); if (lb.gold) lbJewel(); }
   window.scrollTo(0, 0);
 }
@@ -287,321 +256,109 @@ function writeHeadline() {
     : `${name}: ${side} hold ${pct}% of recent volume`;
 }
 
-INIT.overview = () => {
-    loadMeters();
-    setInterval(() => { if (!$('#v-overview').hidden && !document.hidden) loadMeters(); }, 60e3);
-    tv('tv-overview', 'market-overview', () => ({
-      dateRange: '1D', showChart: true, showSymbolLogo: true, showFloatingTooltip: true,
-      plotLineColorGrowing: cssVar('--up'), plotLineColorFalling: cssVar('--down'),
-      tabs: [
-        { title: 'Indices', symbols: [{ s: 'FOREXCOM:SPXUSD', d: 'S&P 500' }, { s: 'FOREXCOM:NSXUSD', d: 'Nasdaq 100' }, { s: 'FOREXCOM:DJI', d: 'Dow 30' }, { s: 'AMEX:IWM', d: 'Russell 2000 ETF' }] },
-        { title: 'Metals', symbols: [{ s: 'OANDA:XAUUSD', d: 'Gold' }, { s: 'OANDA:XAGUSD', d: 'Silver' }, { s: 'OANDA:XPTUSD', d: 'Platinum' }, { s: 'OANDA:XCUUSD', d: 'Copper' }] },
-        { title: 'Crypto', symbols: [{ s: 'BINANCE:BTCUSDT', d: 'Bitcoin' }, { s: 'BINANCE:ETHUSDT', d: 'Ethereum' }, { s: 'BINANCE:SOLUSDT', d: 'Solana' }, { s: 'BINANCE:XRPUSDT', d: 'XRP' }] },
-        { title: 'China', symbols: [{ s: 'SSE:000001', d: 'Shanghai Composite' }, { s: 'SZSE:399001', d: 'Shenzhen Component' }, { s: 'HSI:HSI', d: 'Hang Seng' }, { s: 'FX:USDCNH', d: 'USD / CNH' }] },
-      ],
-    }));
-    const pick = $('#ta-pick');
-    const opts = [['AMEX:SPY', 'S&P 500 (SPY)'], ['NASDAQ:QQQ', 'Nasdaq (QQQ)'], ['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['BINANCE:BTCUSDT', 'Bitcoin']]
-      .concat(wl.map(w => [w.tv, w.name || w.tv]));
-    const seen = new Set();
-    pick.innerHTML = opts.filter(o => !seen.has(o[0]) && seen.add(o[0])).map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
-    const drawTa = () => tv('tv-ta', 'technical-analysis', { interval: '1D', symbol: pick.value, showIntervalTabs: true, displayMode: 'single' });
-    pick.addEventListener('change', drawTa);
-    drawTa();
-    tv('tv-news-mini', 'timeline', { feedMode: 'all_symbols', displayMode: 'compact' });
+// ---------------------------------------------------------------- Overview: live prices
+// The filter form decides which assets the price table shows. picks = TradingView symbols, saved as mp-prices.
+const PRICE_GROUPS = [
+  ['Indices', [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow 30'], ['SSE:000001', 'Shanghai'], ['HSI:HSI', 'Hang Seng']]],
+  ['Stocks', [['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla']]],
+  ['Metals', [['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['OANDA:XPTUSD', 'Platinum'], ['OANDA:XPDUSD', 'Palladium'], ['OANDA:XCUUSD', 'Copper']]],
+  ['Oil', [['OANDA:WTICOUSD', 'US crude'], ['OANDA:BCOUSD', 'Brent']]],
+  ['Crypto', [['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum'], ['BINANCE:SOLUSDT', 'Solana'], ['BINANCE:XRPUSDT', 'XRP']]],
+  ['Currencies', [['CAPITALCOM:DXY', 'Dollar index'], ['FX:EURUSD', 'Euro'], ['FX:GBPUSD', 'Pound'], ['FX:USDCNH', 'Yuan']]],
+];
+const PRICE_ALL = PRICE_GROUPS.flatMap(g => g[1]);
+// TradingView's gauge refuses these symbols on other sites, so it reads the fund that tracks them
+const GAUGE_ETF = { 'FOREXCOM:SPXUSD': 'AMEX:SPY', 'FOREXCOM:NSXUSD': 'NASDAQ:QQQ', 'FOREXCOM:DJI': 'AMEX:DIA', 'OANDA:XPTUSD': 'AMEX:PPLT', 'OANDA:XPDUSD': 'AMEX:PALL',
+  'OANDA:WTICOUSD': 'AMEX:USO', 'OANDA:BCOUSD': 'AMEX:BNO', 'CAPITALCOM:DXY': 'AMEX:UUP' };
+const PRICE_DEFAULT = ['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD', 'NASDAQ:NVDA', 'NASDAQ:AAPL', 'OANDA:XAUUSD', 'OANDA:XAGUSD', 'OANDA:WTICOUSD', 'BINANCE:BTCUSDT'];
+const assetName = s => (PRICE_ALL.concat(CATALOG).find(x => x[0] === s) || [0, s.split(':').pop()])[1];
+// first visit after the watchlist was retired: start from the assets saved there
+const savedPicks = store.get('mp-prices', null) || (store.get('mp-watchlist', null) || []).map(w => w.tv);
+let picks = Array.isArray(savedPicks) && (savedPicks.length || store.get('mp-prices', null)) ? savedPicks.filter(s => typeof s === 'string') : PRICE_DEFAULT.slice();
+const priceGroups = () => {
+  const own = picks.filter(s => !PRICE_ALL.some(x => x[0] === s)).map(s => [s, assetName(s)]);
+  return own.length ? PRICE_GROUPS.concat([['Added by you', own]]) : PRICE_GROUPS;
 };
-
-// ---------------------------------------------------------------- watchlist view
-function pill(r, prefix) {
-  if (!r) return '';
-  return `<span class="pill ${r.state}" title="${esc(r.detail || '')}">${prefix ? esc(prefix) + ': ' : ''}${esc(r.label)}</span>`;
-}
-function presBar(s20, s5) {
-  if (s20 == null) return '<span class="plabel">No volume data</span>';
-  const b = Math.round(s20 * 100);
-  return `<div class="pbar" aria-hidden="true"><i style="width:${b}%"></i><s></s></div>
-    <span class="plabel">${b}% buy · 5d ${s5 != null ? Math.round(s5 * 100) + '%' : '–'}</span>`;
-}
-const errText = err => /credit|limit|too many/i.test(err) ? 'Twelve Data rate limit reached; signals retry in a few minutes' : 'No data: ' + esc(err);
-const label = w => w.name || w.tv.split(':').pop();
-function renderTabs() {
-  const names = allLists();
-  if (tab && !names.includes(tab)) tab = '';
-  const count = n => wl.filter(w => !n || w.g === n).length;
-  $('#wl-tabs').innerHTML = [''].concat(names).map(n => `<button type="button" role="tab" aria-selected="${n === tab}" data-list="${esc(n)}">${n ? esc(n) : 'All'}<span class="count">${count(n)}</span></button>`).join('');
-  $('#list-rename').hidden = $('#list-del').hidden = !tab;
-}
-function renderWl() {
-  renderTabs();
-  const sigs = SIG_ALL.filter(([k]) => on(k));
-  const data = ['pres', 'bias', 'sigs'].filter(on); // the cells a "no data" message spans
-  $('#wl-table thead').innerHTML = `<tr><th scope="col">Asset</th>${on('price') ? '<th scope="col" class="num">Price</th>' : ''}${on('chg') ? '<th scope="col" class="num">1 day</th>' : ''}${on('pres') ? '<th scope="col">Pressure (20d)</th>' : ''}${on('bias') ? '<th scope="col">Trend bias</th>' : ''}${on('sigs') ? '<th scope="col">Playbook signals</th>' : ''}<th scope="col"><span class="sr">Actions</span></th></tr>`;
-  const span = 2 + ['price', 'chg'].filter(on).length + data.length;
-  const tb = $('#wl-table tbody');
-  if (!wl.length) { tb.innerHTML = `<tr><td colspan="${span}" class="empty"><b>Your watchlist is empty</b>Search above to add an asset, or restore the default list in <a href="#setup">Settings</a>.</td></tr>`; return; }
-  const rows = wl.map((w, i) => [w, i]).filter(([w]) => inTab(w));
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="${span}" class="empty"><b>“${esc(tab)}” is empty</b>Search above to add assets to this list, or move one here from its details.</td></tr>`; return; }
-  tb.innerHTML = rows.map(([w, i]) => {
-    const r = results.get(w.tv);
-    const a = r && r.a;
-    let body = '', note = '';
-    if (a) {
-      const ch = a.change;
-      if (on('price')) body += `<td class="num c-price">${fmt(a.price)}</td>`;
-      if (on('chg')) body += `<td class="num c-chg"><span class="chg ${ch > 0 ? 'up' : ch < 0 ? 'down' : 'flat'}">${ch == null ? '–' : (ch > 0 ? '+' : '') + ch.toFixed(2) + '%'}</span></td>`;
-      if (on('pres')) body += `<td class="c-pres">${presBar(a.pressure.s20, a.pressure.s5)}</td>`;
-      if (on('bias')) body += `<td class="c-bias">${a.bias ? `<span class="pill ${a.bias.state}">${esc(a.bias.label)}</span>` : '–'}</td>`;
-      if (on('sigs')) body += `<td class="c-sigs">${sigs.map(([k, n]) => pill(a[k], n)).join('') || '<span class="plabel">No playbooks chosen (Columns)</span>'}</td>`;
-    } else {
-      const msg = !r ? '<span class="skel" style="width:10em"></span><span class="sr">Loading…</span>' : r.err === 'nokey' ? 'No free data source for this asset. A free Twelve Data key in <a href="#setup">Settings</a> adds it' : errText(r.err);
-      if (on('price')) body += '<td class="num c-price">–</td>';
-      if (on('chg')) body += '<td class="num c-chg">–</td>';
-      if (data.length) body += `<td colspan="${data.length}" class="c-sigs"><span class="plabel">${msg}</span></td>`;
-      else note = `<span class="plabel">${msg}</span>`;
-    }
-    return `<tr data-i="${i}" tabindex="0"${a ? '' : ' class="nodata"'}><td class="sym"><b>${esc(label(w))}</b><span>${esc(w.tv)}${!tab && w.g ? ` · ${esc(w.g)}` : ''}${r && r.src === 'hl' ? ' · Hyperliquid' : ''}</span>${note}</td>${body}
-      <td class="c-act"><button class="icon-btn" data-rm="${i}" aria-label="Remove ${esc(label(w))}" title="Remove from watchlist"><svg class="ico"><use href="#i-x"/></svg></button></td></tr>`;
+let priceTimer;
+function drawPriceForm() {
+  const groups = priceGroups(), gauge = $('#ta-pick'), cur = gauge.value;
+  $('#px-groups').innerHTML = groups.map(([g, items]) => {
+    const all = items.every(x => picks.includes(x[0]));
+    return `<fieldset><legend>${g}<button type="button" class="px-all" data-group="${g}" aria-label="${all ? 'Clear' : 'Select all'} ${g}">${all ? 'Clear' : 'All'}</button></legend>
+      <div>${items.map(([s, n]) => `<button type="button" class="scn-pick" data-px="${esc(s)}" aria-pressed="${picks.includes(s)}">${esc(n)}</button>`).join('')}</div></fieldset>`;
   }).join('');
-  const anyHl = wl.some(w => (results.get(w.tv) || {}).src === 'hl'), needKey = wl.some(w => (results.get(w.tv) || {}).err === 'nokey');
-  $('#wl-data-note').innerHTML = 'Signals use daily bars and refresh every few minutes. Hover or tap a pill for the reasoning. Crypto uses Binance.' +
-    (anyHl ? ' Rows marked “Hyperliquid” use its free markets that track the stock or metal: prices follow the real ones, but the volume is traded on Hyperliquid, not the exchange.' : '') +
-    (anyHl || needKey ? ' A free Twelve Data key in <a href="#setup">Settings</a> switches them to exchange data and covers every US stock.' : '');
+  $('#px-count').textContent = `${picks.length} shown`;
+  gauge.innerHTML = groups.map(([g, items]) => `<optgroup label="${g}">${items.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}${GAUGE_ETF[s] ? ` (${GAUGE_ETF[s].split(':')[1]})` : ''}</option>`).join('')}</optgroup>`).join('');
+  if (cur && groups.some(g => g[1].some(x => x[0] === cur))) gauge.value = cur;
+  else if (cur) gauge.dispatchEvent(new Event('change')); // the asset on the gauge was removed
 }
-async function loadAll() {
-  const jobs = wl.map(async w => {
-    try { const { bars, map } = await Data.daily(w.tv); results.set(w.tv, { a: analyse(bars, settings()), src: map.src }); }
-    catch (e) { results.set(w.tv, { err: e.code || e.message }); }
-    if (!$('#v-watchlist').hidden) renderWl();
-    if (!$('#v-playbooks').hidden) renderMatrix();
-  });
-  renderWl();
-  await Promise.all(jobs);
-  renderWl();
-}
-function drawQuotes() {
-  const items = wl.filter(inTab);
-  if (!items.length) {
-    const el = $('#tv-wl-quotes');
-    widgets.delete(el.id); stale.delete(el.id);
-    el.classList.add('failed');
-    el.innerHTML = `<div class="tv-err"><svg class="ico"><use href="#i-list"/></svg><span>No assets ${tab ? `in “${esc(tab)}”` : 'yet'}. Search above to add one.</span></div>`;
+function drawPrices() {
+  const el = $('#tv-prices');
+  if (picks.length) {
+    tv(el, 'market-quotes', { showSymbolLogo: true, symbolsGroups: priceGroups().map(([name, items]) => ({ name, symbols: items.filter(x => picks.includes(x[0])).map(([s, n]) => ({ name: s, displayName: n })) })).filter(g => g.symbols.length) });
     return;
   }
-  tv('tv-wl-quotes', 'market-quotes', {
-    showSymbolLogo: true,
-    symbolsGroups: [{ name: tab || 'My watchlist', symbols: items.map(w => ({ name: w.tv, displayName: w.name || w.tv })) }],
+  widgets.delete(el.id); stale.delete(el.id);
+  el.classList.add('failed');
+  el.innerHTML = '<div class="tv-err"><svg class="ico"><use href="#i-list"/></svg><span>Nothing selected. Pick what you want to see in the filter.</span></div>';
+}
+function setPicks(next, focus) {
+  picks = next; store.set('mp-prices', picks);
+  drawPriceForm();
+  if (focus && $(focus)) $(focus).focus();
+  clearTimeout(priceTimer); priceTimer = setTimeout(drawPrices, 500); // several quick taps reload the table once
+}
+function initPrices() {
+  $('#px').open = innerWidth > 1024;
+  $('#px-list').innerHTML = CATALOG.map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
+  drawPriceForm(); drawPrices();
+  $('#px-groups').addEventListener('click', e => {
+    const one = e.target.closest('[data-px]'), all = e.target.closest('[data-group]');
+    if (one) { const s = one.dataset.px; setPicks(picks.includes(s) ? picks.filter(x => x !== s) : picks.concat(s), `[data-px="${s}"]`); }
+    if (all) {
+      const ids = priceGroups().find(g => g[0] === all.dataset.group)[1].map(x => x[0]), rest = picks.filter(s => !ids.includes(s));
+      setPicks(ids.every(s => picks.includes(s)) ? rest : rest.concat(ids), `[data-group="${all.dataset.group}"]`);
+    }
   });
-}
-function openDetail(i) {
-  const w = wl[i]; if (!w) return;
-  const d = $('#detail');
-  if (!d.open) d.showModal();
-  $('#d-title').textContent = w.name || w.tv;
-  tv('tv-detail-chart', 'advanced-chart', () => ({ autosize: true, symbol: w.tv, interval: 'D', timezone: 'Etc/UTC', theme: dark() ? 'dark' : 'light', backgroundColor: cssVar('--elev'), style: '1', allow_symbol_change: false, hide_side_toolbar: false, save_image: false, isTransparent: false }));
-  tv('tv-detail-ta', 'technical-analysis', { interval: '1D', symbol: w.tv, showIntervalTabs: true, displayMode: 'single' });
-  const r = results.get(w.tv), a = r && r.a;
-  const names = { darvas: 'Darvas box', minervini: 'Minervini trend template', livermore: 'Livermore pivotal point', seykota: 'Seykota trend following', ptj: 'Tudor Jones 200-day rule', simons: 'Quant mean reversion' };
-  const rmBtn = `<button class="btn danger" type="button" data-rm="${i}"><svg class="ico"><use href="#i-trash"/></svg>Remove from watchlist</button>`;
-  const listPick = `<label class="d-list"><svg class="ico"><use href="#i-folder"/></svg>List<select id="d-list" data-i="${i}"><option value="">No list (All only)</option>${allLists().map(n => `<option${n === w.g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
-  $('#d-signals').innerHTML = listPick + (a
-    ? Object.keys(names).filter(k => a[k]).map(k => `<div class="sig"><h4>${names[k]} ${pill(a[k])}</h4><p>${esc(a[k].detail)}</p></div>`).join('') + rmBtn
-    : `<p class="fine">${r && r.err === 'nokey' ? 'There is no free data source for this asset\'s signals; a free Twelve Data key (Settings) adds it. The chart and gauge above work without one.' : 'Signals are not available for this symbol yet.'}</p>${rmBtn}`);
-}
-function removeAt(i) {
-  wl.splice(i, 1); saveWl();
-  if ($('#detail').open) $('#detail').close();
-  renderWl(); drawQuotes();
-}
-// Adds a symbol to the watchlist (and to the open list). Returns an error message, or '' when added.
-function addSymbol(raw, name) {
-  let v = raw.trim().toUpperCase().replace(/\s+/g, '');
-  if (!/^([A-Z0-9_]+:)?[A-Z0-9_.!\-/]+$/.test(v)) return 'Use a TradingView symbol like NASDAQ:TSLA or BINANCE:BTCUSDT, or pick a suggestion.';
-  if (!v.includes(':') && /^(BTC|ETH|SOL|XRP|BNB|DOGE|ADA|AVAX|LINK|TRX|DOT|LTC|PEPE|SHIB|TON|SUI)$/.test(v)) v = `BINANCE:${v}USDT`;
-  const have = wl.find(w => w.tv === v);
-  if (have) return `${v} is already on your watchlist${have.g ? ` (in “${have.g}”)` : ''}.`;
-  const known = CATALOG.find(p => p[0] === v);
-  wl.push({ tv: v, name: (name || (known ? known[1] : '')).slice(0, 60), g: tab });
-  saveWl();
-  renderWl(); drawQuotes();
-  Data.daily(v).then(({ bars, map }) => results.set(v, { a: analyse(bars, settings()), src: map.src }))
-    .catch(e2 => results.set(v, { err: e2.code || e2.message })).finally(renderWl);
-  return '';
-}
-
-// ---- search box (combobox): built-in list first, then Twelve Data's US stocks and ETFs
-const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-function localMatches(q) {
-  const n = norm(q);
-  if (!n) return [];
-  const out = [];
-  for (const [sym, name, type, extra] of CATALOG) {
-    const tk = norm(sym.split(':')[1]), nm = name.toLowerCase(), words = (nm + ' ' + (extra || '')).split(/[^a-z0-9]+/);
-    const score = tk === n || norm(nm) === n ? 0 : tk.startsWith(n) ? 1 : norm(nm).startsWith(n) ? 2 : words.some(x => x && x.startsWith(n)) ? 3 : norm(nm + (extra || '')).includes(n) ? 4 : -1;
-    if (score >= 0) out.push({ tv: sym, name, type, score });
-  }
-  return out.sort((a, b) => a.score - b.score).slice(0, 8);
-}
-const TD_EX = { NASDAQ: 'NASDAQ', NYSE: 'NYSE', 'NYSE ARCA': 'AMEX', NYSEARCA: 'AMEX', AMEX: 'AMEX', 'NYSE AMERICAN': 'AMEX', CBOE: 'CBOE', 'CBOE BZX': 'CBOE', BATS: 'CBOE' };
-function remoteToItems(data) {
-  const out = [];
-  for (const x of data) {
-    const ex = TD_EX[String(x.exchange).toUpperCase()];
-    if (!ex || x.country !== 'United States' || !/^[A-Z][A-Z0-9.]{0,9}$/.test(x.symbol)) continue;
-    const type = /etf|fund/i.test(x.instrument_type) ? 'ETF' : /stock|receipt/i.test(x.instrument_type) ? 'Stock' : x.instrument_type;
-    out.push({ tv: `${ex}:${x.symbol}`, name: x.instrument_name, type });
-  }
-  return out.slice(0, 8);
-}
-function initSearch() {
-  const inp = $('#add-sym'), box = $('#add-list'), err = $('#add-err');
-  const remote = new Map(); // query -> items
-  let items = [], active = -1, timer = 0, q = '';
-  const close = () => { box.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); active = -1; };
-  const setActive = i => {
-    active = i;
-    $$('[role=option]', box).forEach((li, k) => li.setAttribute('aria-selected', k === i));
-    const li = box.querySelector(`#opt-${i}`);
-    if (li) { inp.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } else inp.removeAttribute('aria-activedescendant');
-  };
-  const draw = loading => {
-    const typed = q.trim().toUpperCase().replace(/\s+/g, '');
-    const seen = new Set();
-    items = localMatches(q).concat(remote.get(norm(q)) || []).filter(x => !seen.has(x.tv) && seen.add(x.tv)).slice(0, 12);
-    if (/^[A-Z0-9_]+:[A-Z0-9_.!\-/]+$/.test(typed) && !seen.has(typed)) items.push({ tv: typed, name: '', type: 'As typed' });
-    if (!q.trim()) { close(); return; }
-    box.innerHTML = items.map((x, i) => {
-      const have = wl.some(w => w.tv === x.tv);
-      return `<li role="option" id="opt-${i}" data-k="${i}" aria-selected="false"${have ? ' aria-disabled="true"' : ''}>
-        <span class="o-main"><b>${esc(x.name || x.tv)}</b><span>${esc(x.tv)}${have ? ' · already added' : ''}</span></span><span class="kind">${esc(x.type)}</span></li>`;
-    }).join('') + (loading ? '<li class="o-note" role="presentation">Searching more US stocks and ETFs…</li>' : '') +
-      (!items.length && !loading ? '<li class="o-note" role="presentation">No matches. Try a ticker, or type a TradingView code like LSE:SHEL.</li>' : '');
-    box.hidden = false; inp.setAttribute('aria-expanded', 'true');
-    setActive(-1);
-    $('#add-live').textContent = loading ? '' : `${items.length} suggestion${items.length === 1 ? '' : 's'}`;
-  };
-  const pick = i => {
-    const x = items[i]; if (!x) return;
-    if (wl.some(w => w.tv === x.tv)) { err.textContent = `${x.tv} is already on your watchlist.`; return; }
-    const msg = addSymbol(x.tv, x.name);
-    err.textContent = msg;
-    if (!msg) { inp.value = ''; q = ''; close(); $('#add-live').textContent = `Added ${x.name || x.tv}${tab ? ` to ${tab}` : ''}.`; }
-  };
-  inp.addEventListener('input', () => {
-    q = inp.value; err.textContent = '';
-    clearTimeout(timer);
-    const key = norm(q);
-    const want = key.length >= 2 && !q.includes(':') && !remote.has(key);
-    draw(want);
-    if (want) timer = setTimeout(() => {
-      Data.search(q.trim()).then(d => remote.set(key, remoteToItems(d))).catch(() => remote.set(key, []))
-        .finally(() => { if (norm(inp.value) === key && document.activeElement === inp) draw(false); });
-    }, 300);
-  });
-  inp.addEventListener('keydown', e => {
-    const n = items.length;
-    if (e.key === 'ArrowDown') { e.preventDefault(); if (box.hidden && q.trim()) draw(false); setActive(n ? (active + 1) % n : -1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(n ? (active <= 0 ? n - 1 : active - 1) : -1); }
-    else if (e.key === 'Enter' && !box.hidden && active >= 0) { e.preventDefault(); pick(active); }
-    else if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); close(); }
-  });
-  inp.addEventListener('blur', () => setTimeout(close, 120));
-  inp.addEventListener('focus', () => { if (inp.value.trim()) { q = inp.value; draw(false); } });
-  box.addEventListener('pointerdown', e => e.preventDefault()); // keep focus in the input
-  box.addEventListener('click', e => { const li = e.target.closest('[role=option]'); if (li) pick(+li.dataset.k); });
-  $('#add-form').addEventListener('submit', e => {
+  $('#px-reset').addEventListener('click', () => setPicks(PRICE_DEFAULT.slice()));
+  $('#px-form').addEventListener('submit', e => {
     e.preventDefault();
-    // Enter with no highlighted suggestion: take the single obvious match, else the text as a TradingView code
-    const exact = items.find(x => norm(x.tv.split(':')[1]) === norm(inp.value) || x.tv === inp.value.trim().toUpperCase());
-    const msg = exact ? addSymbol(exact.tv, exact.name) : addSymbol(inp.value);
-    err.textContent = msg;
-    if (!msg) { inp.value = ''; q = ''; close(); }
+    const q = $('#px-sym').value.trim(), up = q.toUpperCase().replace(/\s+/g, '');
+    const hit = PRICE_ALL.concat(CATALOG).find(x => x[0] === up || x[0].split(':')[1] === up || x[0] === `BINANCE:${up}USDT` || x[1].toLowerCase() === q.toLowerCase());
+    const s = hit ? hit[0] : up;
+    const err = /^[A-Z0-9_]+:[A-Z0-9_.!\-/]+$/.test(s) ? picks.includes(s) ? `${assetName(s)} is already shown.` : '' : 'Use exchange:ticker, like NYSE:JPM, or pick a suggestion.';
+    $('#px-err').textContent = err;
+    if (err) return;
+    $('#px-sym').value = ''; setPicks(picks.concat(s));
   });
 }
 
-// ---- lists (tabs) and columns
-function initLists() {
-  const form = $('#list-form'), name = $('#list-name'), msg = t => { $('#list-msg').textContent = t; setTimeout(() => { $('#list-msg').textContent = ''; }, 3500); };
-  let mode = 'new';
-  const open = (m) => {
-    mode = m; form.hidden = false;
-    $('#list-label').textContent = m === 'new' ? 'New list name' : `Rename “${tab}” to`;
-    name.value = m === 'new' ? '' : tab; name.focus(); name.select();
-  };
-  const select = n => { tab = n; store.set('mp-wl-tab', tab); renderWl(); drawQuotes(); };
-  $('#wl-tabs').addEventListener('click', e => { const b = e.target.closest('[data-list]'); if (b) select(b.dataset.list); });
-  $('#list-new').addEventListener('click', () => open('new'));
-  $('#list-rename').addEventListener('click', () => open('rename'));
-  $('#list-cancel').addEventListener('click', () => { form.hidden = true; });
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    const n = name.value.trim().replace(/\s+/g, ' ').slice(0, 30);
-    const clash = allLists().find(x => x.toLowerCase() === n.toLowerCase() && x !== (mode === 'rename' ? tab : null));
-    if (!n || /^all$/i.test(n) || clash) { msg(!n ? 'Give the list a name.' : `There is already a list called “${clash || n}”.`); name.focus(); return; }
-    if (mode === 'new') { lists = allLists().concat(n); saveLists(); form.hidden = true; select(n); msg(`Created “${n}”. Assets you add now go into it.`); return; }
-    const old = tab;
-    lists = allLists().map(x => x === old ? n : x); saveLists();
-    wl.forEach(w => { if (w.g === old) w.g = n; }); saveWl();
-    form.hidden = true; select(n); msg(`Renamed to “${n}”.`);
-  });
-  $('#list-del').addEventListener('click', () => {
-    const old = tab, n = wl.filter(w => w.g === old).length;
-    if (!confirm(`Delete the list “${old}”?${n ? ` Its ${n} asset${n === 1 ? '' : 's'} stay on your watchlist under All.` : ''}`)) return;
-    lists = allLists().filter(x => x !== old); saveLists();
-    wl.forEach(w => { if (w.g === old) w.g = ''; }); saveWl();
-    select(''); msg(`Deleted “${old}”.`);
-  });
-  $('#list-auto').addEventListener('click', () => {
-    const kind = w => { const m = mapSymbol(w.tv); return m.metal || /^(OANDA|TVC|FX_IDC):X(PT|PD|CU)/.test(w.tv) ? 'Metals' : m.src === 'binance' ? 'Crypto' : /^(FX|OANDA|FX_IDC|FOREXCOM|FXCM|PEPPERSTONE|SAXO):[A-Z]{6}$/.test(w.tv) ? 'Forex' : DT.isUS(w.tv) ? 'Stocks' : 'Other'; };
-    const loose = wl.filter(w => !w.g);
-    if (!loose.length) { msg('Every asset is already in a list.'); return; }
-    loose.forEach(w => { w.g = kind(w); });
-    saveWl();
-    lists = allLists(); saveLists();
-    renderWl(); drawQuotes();
-    msg(`Sorted ${loose.length} asset${loose.length === 1 ? '' : 's'} into ${new Set(loose.map(w => w.g)).size} list${new Set(loose.map(w => w.g)).size === 1 ? '' : 's'}.`);
-  });
-}
-function initColumns() {
-  const pop = $('#col-pop'), menu = $('#col-menu');
-  const box = (k, n) => `<label class="check"><input type="checkbox" value="${k}"${on(k) ? ' checked' : ''}>${n}</label>`;
-  const draw = () => {
-    pop.innerHTML = `<fieldset><legend>Columns</legend>${COLS.map(([k, n]) => box(k, n)).join('')}</fieldset>
-      <fieldset${on('sigs') ? '' : ' disabled'}><legend>Playbook signals shown</legend>${SIG_ALL.map(([k, n]) => box(k, n)).join('')}</fieldset>
-      <button type="button" class="btn ghost sm" id="col-reset">Reset to default</button>`;
-  };
-  draw();
-  pop.addEventListener('change', e => {
-    const k = e.target.value;
-    cols = e.target.checked ? cols.concat(k) : cols.filter(x => x !== k);
-    store.set('mp-wl-cols', cols);
-    if (k === 'sigs') { draw(); pop.querySelector(`input[value=sigs]`).focus(); }
-    renderWl();
-  });
-  pop.addEventListener('click', e => { if (e.target.id === 'col-reset') { cols = COL_DEFAULT.slice(); store.set('mp-wl-cols', cols); draw(); renderWl(); } });
-  document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-  menu.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; $('summary', menu).focus(); } });
+// ---------------------------------------------------------------- Overview: Lebanon summary (same data as the Lebanon tab)
+function drawLocal() {
+  const r = lbRate(), f = lb.data && lb.data.fuel, wait = '<span class="skel" style="width:6em"></span>';
+  const row = (k, v, sub = '') => `<div><dt>${k}</dt><dd><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</dd></div>`;
+  const usd = (k, x) => row(k, usd2(x), r ? lbpFmt(x * r) : '');
+  const metal = (m, rows) => !m ? row(rows[0][0], wait) : m.err ? row(rows[0][0].split(',')[0], 'Unavailable') : rows.map(([k, x]) => usd(k, m.price * x)).join('');
+  const rate = row('1 US dollar', r ? lbpFmt(r) : lb.data === null && !lb.at ? wait : 'Unavailable');
+  $('#ov-metals').innerHTML = rate + metal(lb.gold, [['Gold, ounce', 1], ...KARATS.slice().reverse().map(([k, p]) => [`Gold ${k}K, gram`, p / OZ])]) + metal(lb.silver, [['Silver, ounce', 1]]);
+  $('#ov-fuel').innerHTML = f ? f.items.map(x => row(`${esc(x.name)}<small>${esc(x.unit)}</small>`, `${x.lbp.toLocaleString('en-US')} LBP`, r ? usd2(x.lbp / r) : '')).join('') : row('Fuel', lb.at ? 'Unavailable' : wait);
+  $('#ov-fuel-note').textContent = f ? `Official ministry prices, ${longDay(f.items[0].date)}` : '';
+  if (!ri.data) { $('#ov-rent').innerHTML = row('Rent', ri.failed ? 'Unavailable' : wait); return; }
+  const top = riAreas('p', { size: 120, type: '', bed: '', max: Infinity, method: 'avg', show: 'month' }).filter(a => a.avg != null).sort((a, b) => b.n - a.n).slice(0, 6);
+  $('#ov-rent').innerHTML = top.sort((a, b) => b.month - a.month).map(a => row(esc(a.name), `${usd0(a.month)}<em>/month</em>`, `${a.n} homes`)).join('');
 }
 
-INIT.watchlist = () => {
-  initSearch(); initLists(); initColumns();
-  $('#wl-table').addEventListener('click', e => {
-    if (e.target.closest('a')) return;
-    const rm = e.target.closest('[data-rm]');
-    if (rm) { e.stopPropagation(); removeAt(+rm.dataset.rm); return; }
-    const tr = e.target.closest('tr[data-i]'); if (tr) openDetail(+tr.dataset.i);
-  });
-  $('#wl-table').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-i]'); if (tr && e.key === 'Enter') openDetail(+tr.dataset.i); });
-  $('#detail').addEventListener('click', e => {
-    if (e.target === e.currentTarget) { e.currentTarget.close(); return; } // backdrop click
-    const rm = e.target.closest('[data-rm]'); if (rm) removeAt(+rm.dataset.rm);
-  });
-  $('#detail').addEventListener('change', e => {
-    if (e.target.id !== 'd-list') return;
-    const w = wl[+e.target.dataset.i]; if (!w) return;
-    w.g = e.target.value; saveWl(); renderWl(); drawQuotes();
-  });
-  $('#d-close').addEventListener('click', () => { $('#detail').close(); });
-  renderWl(); drawQuotes();
+INIT.overview = () => {
+  loadMeters();
+  setInterval(() => { if (!$('#v-overview').hidden && !document.hidden) loadMeters(); }, 60e3);
+  initPrices();
+  const pick = $('#ta-pick'), drawTa = () => tv('tv-ta', 'technical-analysis', { interval: '1D', symbol: GAUGE_ETF[pick.value] || pick.value, showIntervalTabs: true, displayMode: 'single' });
+  pick.addEventListener('change', drawTa);
+  drawTa();
+  tv('tv-news-mini', 'timeline', { feedMode: 'all_symbols', displayMode: 'compact' });
+  $('#v-overview .jump').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) document.getElementById(b.dataset.jump).scrollIntoView(); });
+  drawLocal(); loadLb();
+  loadRents().catch(() => { ri.failed = true; }).then(drawLocal);
 };
 
 // ---------------------------------------------------------------- Signals: scenario simulator
@@ -653,7 +410,7 @@ function scnCard(w, i, r) {
     ['Setup', s.setups.length ? s.setups.map(x => x[1]).join(', ') : 'none active', 'Chart Scanner daily setups (Day Trader skill)'],
     ['Stop', `${fmt(bull.levels.stop)}, ${bull.levels.stopWhy}`, 'Exit Planner / Seykota 2 × ATR'],
     ['Catalysts', s.events.length ? `${s.events.length} scheduled` : 'none scheduled', 'News Monitor rule: scheduled events only, no predictions (Trader skill)'],
-    ['Tilt', tiltTxt, 'pressure meter and playbook trend bias, at most 10 points'],
+    ['Tilt', tiltTxt, 'pressure meter and trend bias, at most 10 points'],
   ];
   const evs = s.events.length ? s.events.map(e => `${shortDay(e.d)}: ${esc(e.label)}${e.approx ? ' (approximate)' : ''}`).join(' · ') : 'none in this window';
   const earn = s.kind === 'stock' ? (r.earn ? ` Earnings: next ${r.earn.estimated ? 'estimated around' : 'on'} ${shortDay(r.earn.next)} (${esc(r.earn.src)}${r.earn.last ? `, last ${shortDay(r.earn.last)}` : ''}).` : ' Earnings date: not found.') : '';
@@ -726,8 +483,8 @@ INIT.signals = () => {
     if (!/^[A-Z0-9_]+:[A-Z0-9_.!\-/]+$/.test(v)) { err.textContent = 'Enter a symbol, like NVDA, BTC or OANDA:XAUUSD.'; return; }
     if (list.some(w => w.tv === v)) { err.textContent = `${label({ tv: v, name })} is already in the simulator.`; return; }
     err.textContent = '';
-    const known = CATALOG.find(p => p[0] === v) || wl.find(w => w.tv === v);
-    list.push({ tv: v, name: name || (known ? (known[1] || known.name || '') : '') });
+    const known = CATALOG.find(p => p[0] === v);
+    list.push({ tv: v, name: name || (known ? known[1] : '') });
     save(); inp.value = '';
     const c2 = scnCat(v);
     if (c2 !== cat) { cat = c2; store.set('mp-scn-cat', cat); }
@@ -752,7 +509,7 @@ INIT.signals = () => {
 };
 
 
-// ---------------------------------------------------------------- news & screener chips
+// ---------------------------------------------------------------- news
 function chips(box, items, onPick) {
   const el = $(box);
   // it[2], when present, is a group label shown before the first chip of that group
@@ -768,78 +525,9 @@ function chips(box, items, onPick) {
 INIT.news = () => {
   const items = [['All markets', { feedMode: 'all_symbols' }], ['Stocks', { feedMode: 'market', market: 'stock' }], ['Crypto', { feedMode: 'market', market: 'crypto' }],
     ['Forex', { feedMode: 'market', market: 'forex' }], ['Commodities', { feedMode: 'market', market: 'futures' }], ['Indices', { feedMode: 'market', market: 'index' }]]
-    .concat(wl.slice(0, 10).map(w => [w.name || w.tv.split(':').pop(), { feedMode: 'symbol', symbol: w.tv }, 'Watchlist']));
+    .concat(picks.slice(0, 10).map(s => [assetName(s), { feedMode: 'symbol', symbol: s }, 'My prices']));
   chips('#news-chips', items, it => tv('tv-news', 'timeline', Object.assign({ displayMode: 'regular' }, it[1])));
 };
-INIT.screener = () => {
-  chips('#scr-chips', [
-    ['US stocks', ['screener', { defaultColumn: 'overview', defaultScreen: 'most_capitalized', market: 'america', showToolbar: true }]],
-    ['Stock heatmap', ['stock-heatmap', { dataSource: 'SPX500', blockSize: 'market_cap_basic', blockColor: 'change', grouping: 'sector', hasTopBar: true, isDataSetEnabled: true, isZoomEnabled: true, hasSymbolTooltip: true, isMonoSize: false }]],
-    ['Crypto', ['screener', { defaultColumn: 'overview', screener_type: 'crypto_mkt', displayCurrency: 'USD', market: 'crypto', showToolbar: true }]],
-    ['Crypto heatmap', ['crypto-coins-heatmap', { dataSource: 'Crypto', blockSize: 'market_cap_calc', blockColor: 'change', hasTopBar: true, isDataSetEnabled: true, isZoomEnabled: true, hasSymbolTooltip: true }]],
-    ['Forex', ['screener', { defaultColumn: 'overview', defaultScreen: 'general', market: 'forex', showToolbar: true }]],
-  ], it => tv('tv-screener', it[1][0], it[1][1]));
-};
-
-// ---------------------------------------------------------------- playbooks
-const BOOKS = [
-  { n: 'Mark Minervini', s: 'Momentum and breakout', k: 'minervini',
-    p: 'Buys leading stocks in confirmed stage-2 uptrends, right as a tight base (a volatility contraction pattern) breaks out on volume.',
-    b: ['Trend template: price above rising 50, 150 and 200-day averages', 'Near 52-week highs, well above the lows', 'Strong earnings and sales growth', 'Cuts losers fast, usually 7–8% maximum loss'],
-    r: 'Checks the 7 price rules of the trend template and flags a tight 10-day range. Earnings are not checked.' },
-  { n: 'Nicolas Darvas', s: 'Momentum and breakout', k: 'darvas',
-    p: 'Draws a "box" around a stock\'s recent trading range and buys only when price breaks out of the top on rising volume.',
-    b: ['Box = recent high and low range', 'Buy the breakout above the box with volume', 'Trailing stop at the bottom of the newest box', 'Stays in as long as boxes keep stacking higher'],
-    r: 'Box = prior 20 days. Breakout = close above the box top with volume at least 1.5× the 50-day average.' },
-  { n: 'Jesse Livermore', s: 'Price action and pivots', k: 'livermore',
-    p: 'Waited for "pivotal points", levels where a trend proves itself, then pressed winners and followed the line of least resistance.',
-    b: ['Trade only leaders in leading groups', 'Enter when price clears a pivot on volume', 'Add to winners, never to losers', 'Patience: most of the time, do nothing'],
-    r: 'Pivot = highest and lowest close of the prior 50 days. Shows distance to the pivot and volume versus the 20-day average.' },
-  { n: 'Paul Tudor Jones', s: 'Macro and trend', k: 'ptj',
-    p: 'Mixes macro views with chart levels and strict risk control. Famous rule: "Nothing good happens below the 200-day moving average."',
-    b: ['Price vs 200-day average decides offense or defense', 'Only trades with about 5:1 reward to risk', 'Defense first: cut losers, never average down', 'Watches turning points around big macro events'],
-    r: 'Shows how far price is above or below its 200-day simple average.' },
-  { n: 'Ed Seykota', s: 'Systematic trend following', k: 'seykota',
-    p: 'A mechanical trend follower: moving-average crossovers decide direction, volatility decides size, and the rules are followed without opinion.',
-    b: ['Trade with the trend until it ends', 'Fast vs slow moving average crossover', 'Size positions by volatility (ATR)', '"The trend is your friend until it bends"'],
-    r: '50 vs 200-day EMA crossover, days since the cross, and a position size from a 2×ATR stop and your risk setting.' },
-  { n: 'Stanley Druckenmiller', s: 'Global macro', k: null,
-    p: 'Makes large, concentrated bets when liquidity, central banks and the economy line up. "Earnings don\'t move the overall market; it\'s the Federal Reserve."',
-    b: ['Follow central-bank liquidity, not headlines', 'Look 18 months ahead', 'Bet big when conviction is high, cut fast when wrong', 'Watch dollar, yields and credit'],
-    r: 'Use the <a href="#signals">Signals</a> tab: Fed balance sheet, 2-year yield, dollar index and the FOMC calendar.' },
-  { n: 'Jim Simons', s: 'Quantitative', k: 'simons',
-    p: 'Renaissance Technologies finds small statistical edges across huge datasets and trades them thousands of times. No stories, only data.',
-    b: ['Many small, uncorrelated bets', 'Mean reversion and short-term patterns', 'Strict, automated risk limits', 'The real models are secret'],
-    r: 'A teaching proxy only: 20-day z-score (how stretched price is from its mean) and 14-day RSI.' },
-  { n: 'Warren Buffett & Peter Lynch', s: 'Fundamental investing', k: null,
-    p: 'Buy wonderful businesses at sensible prices and hold them. Lynch: "Know what you own", and look for growth at a reasonable price.',
-    b: ['Durable competitive advantage, honest management', 'Price-to-earnings vs growth (Lynch\'s PEG under 1)', 'Ignore short-term price signals', 'Track Berkshire\'s quarterly 13F filings'],
-    r: 'Not a chart signal. See Berkshire\'s holdings on <a href="https://www.sec.gov/cgi-bin/browse-edgar?company=berkshire+hathaway&type=13F-HR" target="_blank" rel="noopener">SEC EDGAR 13F filings</a>.' },
-  { n: 'Michael Burry & David Tepper', s: 'Contrarian and distressed', k: null,
-    p: 'Buy what others are forced to sell: deep value, distressed debt and mispriced risk, often well before the crowd agrees.',
-    b: ['Contrarian: buy fear, question euphoria', 'Deep research into balance sheets', 'Tepper: buys when the Fed has the market\'s back', 'Positions are disclosed quarterly (with a 45-day delay)'],
-    r: 'Filings: <a href="https://www.sec.gov/cgi-bin/browse-edgar?company=scion+asset&type=13F-HR" target="_blank" rel="noopener">Scion (Burry)</a> · <a href="https://www.sec.gov/cgi-bin/browse-edgar?company=appaloosa&type=13F-HR" target="_blank" rel="noopener">Appaloosa (Tepper)</a>.' },
-];
-const MATRIX_COLS = [['darvas', 'Darvas'], ['minervini', 'Minervini'], ['livermore', 'Livermore'], ['seykota', 'Seykota'], ['ptj', 'Tudor Jones'], ['simons', 'Quant z-score']];
-function renderMatrix() {
-  const t = $('#matrix');
-  t.tHead.innerHTML = `<tr><th scope="col">Asset</th>${MATRIX_COLS.map(c => `<th scope="col">${c[1]}</th>`).join('')}<th scope="col">Overall</th></tr>`;
-  t.tBodies[0].innerHTML = wl.map(w => {
-    const r = results.get(w.tv), a = r && r.a;
-    const nm = `<th scope="row"><b>${esc(w.name || w.tv.split(':').pop())}</b></th>`;
-    if (!a) return `<tr>${nm}<td colspan="${MATRIX_COLS.length + 1}" class="plabel">${!r ? 'Loading…' : r.err === 'nokey' ? 'No free source: needs a Twelve Data key (<a href="#setup">Settings</a>)' : 'No data'}</td></tr>`;
-    return `<tr>${nm}${MATRIX_COLS.map(c => `<td>${a[c[0]] ? pill(a[c[0]]) : '<span class="plabel">Not enough history</span>'}</td>`).join('')}<td>${a.bias ? `<span class="pill ${a.bias.state}">${esc(a.bias.label)}</span>` : '–'}</td></tr>`;
-  }).join('') || `<tr><td colspan="${MATRIX_COLS.length + 2}" class="empty"><b>No assets yet</b>Add assets to your <a href="#watchlist">watchlist</a> to see signals here.</td></tr>`;
-}
-INIT.playbooks = () => {
-  $('#books').innerHTML = BOOKS.map(b => {
-    const col = b.k && MATRIX_COLS.find(c => c[0] === b.k);
-    const tag = col ? `<span class="kind calc" title="This simplified rule is calculated on your watchlist in the table above">Column: ${col[1]}</span>` : '<span class="kind edu">Reading only</span>';
-    return `<article class="card book"><div class="book-head"><div><span class="style">${b.s}</span><h3>${b.n}</h3></div>${tag}</div><p>${b.p}</p>
-    <h4>Key principles</h4><ul>${b.b.map(x => `<li>${x}</li>`).join('')}</ul><div class="rule"><b>${b.k ? 'In this app:' : 'How to follow:'}</b> ${b.r}</div></article>`;
-  }).join('');
-};
-
 // ---------------------------------------------------------------- Lebanon
 // Fuel prices and the USD/LBP rate come from data/lebanon.json, written hourly by a GitHub Action
 // (scripts/update-lebanon.mjs). Gold and silver use the live prices the rest of the site uses.
@@ -890,8 +578,16 @@ async function lbMetals() {
   box.innerHTML = card('Gold', g) + card('Silver', s);
   $('#lb-metals-upd').textContent = `Updated ${hhmm(lb.at)}`;
   $('#lb-metals-note').innerHTML = 'Spot prices for pure metal, not a shop\'s price. Zoughaib &amp; Sons blocks automated access and Boghos lists its bars and coins without prices, so shop prices cannot be read here; add quotes you receive under <a href="#lebanon" data-jump-to="s-lb-jewel">My shop quotes</a>.';
-  lbJewel();
+  lbJewel(); drawLocal();
 }
+// Shared by the Overview and the Lebanon tab, loaded once.
+let lbReady;
+const loadLb = () => lbReady = lbReady || (async () => {
+  lb.data = await lbJson('lebanon.json');
+  lbRateBanner(); lbFuel(); drawLocal();
+  await lbMetals();
+  setInterval(() => { if (!($('#v-lebanon').hidden && $('#v-overview').hidden) && !document.hidden) lbMetals(); }, 5 * 60e3);
+})();
 
 function lbJewel() {
   const t = $('#lb-jewel'), s = jewelSet(), g = lb.gold;
@@ -1064,19 +760,22 @@ function riTable(s) {
       || `<tr><td colspan="10" class="empty"><b>No location found</b>Check the spelling or widen the filters.</td></tr>`}</tbody>`;
 }
 
+let riReady;
+const loadRents = () => riReady = riReady || (async () => {
+const local = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [lib, data, hist, osm] = await Promise.all([import(new URL('scripts/rent-index/lib.mjs', document.baseURI).href), lbJson('rent-index/index.json'), lbJson('rent-index/history.json'), local('config/lebanon-places.json')]);
+  if (!data || !osm) throw new Error('The rent data could not be loaded. Check your connection and reload.');
+  Object.assign(ri, { lib, data, hist: hist || {}, places: lib.gazetteer(osm.places), centre: new Map() });
+  for (const p of ri.places) { ri.place.set(p.id, p); ri.gov.set(p.district, p.governorate); }
+  // a region's marker sits at the middle of its own places
+  for (const [lvl, f] of [['d', 'district'], ['g', 'governorate']]) for (const name of new Set(ri.places.map(p => p[f]))) {
+    const l = ri.places.filter(p => p[f] === name);
+    ri.centre.set(lvl + name, { name, governorate: l[0].governorate, lat: lib.mean(l.map(p => p.lat)), lon: lib.mean(l.map(p => p.lon)) });
+  }
+})();
 async function initRentMap() {
-  const local = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-  try {
-    const [lib, data, hist, osm] = await Promise.all([import(new URL('scripts/rent-index/lib.mjs', document.baseURI).href), lbJson('rent-index/index.json'), lbJson('rent-index/history.json'), local('config/lebanon-places.json')]);
-    if (!data || !osm) throw new Error('The rent data could not be loaded. Check your connection and reload.');
-    Object.assign(ri, { lib, data, hist: hist || {}, places: lib.gazetteer(osm.places), centre: new Map() });
-    for (const p of ri.places) { ri.place.set(p.id, p); ri.gov.set(p.district, p.governorate); }
-    // a region's marker sits at the middle of its own places
-    for (const [lvl, f] of [['d', 'district'], ['g', 'governorate']]) for (const name of new Set(ri.places.map(p => p[f]))) {
-      const l = ri.places.filter(p => p[f] === name);
-      ri.centre.set(lvl + name, { name, governorate: l[0].governorate, lat: lib.mean(l.map(p => p.lat)), lon: lib.mean(l.map(p => p.lon)) });
-    }
-  } catch (e) { $('#lb-map-msg').hidden = false; $('#lb-map-msg').textContent = e.message; }
+  try { await loadRents(); }
+  catch (e) { $('#lb-map-msg').hidden = false; $('#lb-map-msg').textContent = e.message; }
   ['#lb-r-type', '#lb-r-bed', '#lb-r-max'].forEach(q => $(q).addEventListener('change', drawRents));
   $('#lb-r-size').addEventListener('input', drawRents);
   $('#lb-rent-f').addEventListener('submit', e => e.preventDefault());
@@ -1132,10 +831,7 @@ INIT.lebanon = async () => {
     const l = store.get('mp-lb-quotes', []); l.push({ shop, k, usd, d: new Date().toISOString().slice(0, 10) }); store.set('mp-lb-quotes', l);
     $('#lb-q-price').value = ''; lbQuotes();
   });
-  lb.data = await lbJson('lebanon.json');
-  lbRateBanner(); lbFuel();
-  await Promise.all([lbMetals(), initRentMap()]);
-  setInterval(() => { if (!$('#v-lebanon').hidden && !document.hidden) lbMetals(); }, 5 * 60e3);
+  await Promise.all([loadLb(), initRentMap()]);
 };
 
 // ---------------------------------------------------------------- settings
@@ -1163,7 +859,7 @@ INIT.setup = () => {
     const p = $('#risk-preview');
     p.className = badA || badR ? 'err' : 'fine';
     p.textContent = badA ? 'Account size must be at least 100.' : badR ? 'Risk per trade must be between 0.1% and 5%.'
-      : `Each trade risks about ${money(acct * risk / 100)} (${risk}% of ${money(acct)}). The Seykota playbook sizes positions from this and a 2×ATR stop.`;
+      : `Each trade risks about ${money(acct * risk / 100)} (${risk}% of ${money(acct)}). The scenario simulator sizes positions from this and each scenario's stop.`;
     return !(badA || badR);
   };
   $('#acct').addEventListener('input', checkRisk); $('#risk').addEventListener('input', checkRisk);
@@ -1177,8 +873,7 @@ INIT.setup = () => {
     keyState();
     for (const id of ['#set-ok', '#risk-ok']) { $(id).className = 'ok'; $(id).textContent = 'Saved.'; }
     setTimeout(() => { $('#set-ok').textContent = ''; $('#risk-ok').textContent = ''; }, 2500);
-    if (n.tdKey !== prev) { results.clear(); loadMeters(); }
-    loadAll();
+    if (n.tdKey !== prev) loadMeters();
   });
   // jewellery pricing for the Lebanon tab
   const js = jewelSet();
@@ -1207,41 +902,16 @@ INIT.setup = () => {
     $('#j-making').value = JEWEL_DEF.making; $('#j-markup').value = JEWEL_DEF.markup; $('#j-buyback').value = JEWEL_DEF.buyback;
     checkJewel(); jewelSaved('Back to the defaults.');
   });
-  const refresh = () => { $('#wl-json').value = JSON.stringify(wl, null, 1); };
-  refresh();
-  const msg = (t, bad) => { $('#wl-msg').className = bad ? 'err' : 'ok'; $('#wl-msg').textContent = t; setTimeout(() => { $('#wl-msg').textContent = ''; }, 3000); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#app-info').innerHTML = [['Version', APP_VERSION], ['Running as', standalone ? 'Installed app' : 'Browser tab'],
     ['Offline shell', 'serviceWorker' in navigator && location.protocol === 'https:' ? 'Available' : 'Not available on this connection'],
-    ['Saved in this browser', 'Watchlist and its lists, table columns, scenarios, jewellery charges and shop quotes, settings, theme and a short-lived market data cache']]
+    ['Saved in this browser', 'Chosen live prices, scenarios, jewellery charges and shop quotes, settings, theme and a short-lived market data cache']]
     .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-  $('#wl-copy').addEventListener('click', async () => {
-    refresh();
-    try { await navigator.clipboard.writeText($('#wl-json').value); msg('Copied. Paste it into Settings on your other device.'); }
-    catch { $('#wl-json').select(); msg('Select-all done: copy it manually.'); }
-  });
-  $('#wl-import').addEventListener('click', () => {
-    let v;
-    try {
-      v = JSON.parse($('#wl-json').value);
-      if (!Array.isArray(v) || !v.every(x => x && typeof x.tv === 'string')) throw new Error();
-    } catch { msg('That text is not a valid watchlist.', true); return; }
-    if (!confirm(`Replace your current watchlist (${wl.length} assets) with the pasted list (${v.length} assets)?`)) return;
-    wl = v.map(x => ({ tv: x.tv.toUpperCase().slice(0, 40), name: String(x.name || '').slice(0, 60), g: String(x.g || '').trim().slice(0, 30) }));
-    saveWl(); results.clear(); loadAll(); if (inited.has('watchlist')) drawQuotes(); msg(`Imported ${wl.length} assets.`);
-  });
-  $('#wl-reset').addEventListener('click', () => {
-    if (!confirm('Reset your watchlist to the default list? Assets you added and your own lists will be removed.')) return;
-    wl = DEFAULT_WL.map(w => Object.assign({}, w)); lists = []; tab = ''; saveWl(); saveLists(); store.set('mp-wl-tab', '');
-    refresh(); results.clear(); loadAll(); if (inited.has('watchlist')) drawQuotes(); msg('Reset to the default list.');
-  });
 };
 
 // ---------------------------------------------------------------- start
 route();
-loadAll();
 status();
-setInterval(() => { if (!document.hidden) loadAll(); }, 5 * 60e3);
 setInterval(status, 60e3);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
