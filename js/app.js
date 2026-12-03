@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -192,30 +192,33 @@ async function loadMeters() {
   const timeNote = `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
   // crypto: real taker buy vs sell volume
   try {
-    const all = await Promise.all(COINS.map(c => Data.hourly({ src: 'binance', id: c + 'USDT' }, 24).catch(() => null)));
+    const all = await Promise.all(COINS.map(c => Data.hourly(c + 'USDT').catch(() => null)));
     const ok = all.filter(Boolean);
     if (!ok.length) throw new Error('Binance unreachable');
     meterState.crypto = setMeter('m-crypto', windowsFrom(ok, [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]]),
       `Share of spot volume where buyers took the offer, across ${ok.length} large coins on Binance. ${timeNote}`, 'reported');
-  } catch (e) {
-    meterState.crypto = setMeter('m-crypto', [], `Could not reach Binance (${esc(e.message)}). Some networks block it; try another connection.`);
+  } catch {
+    const okx = (await Promise.all(COINS.map(c => Data.candles(`BINANCE:${c}USDT`, '1h', 24).catch(() => null)))).filter(Boolean);
+    meterState.crypto = okx.length
+      ? setMeter('m-crypto', windowsFrom(okx, [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]]), `Binance could not be reached, so this is close location on hourly bars of ${okx.length} large coins on OKX. ${timeNote}`, 'estimated')
+      : setMeter('m-crypto', [], 'Could not reach a crypto data source. Check your connection.');
   }
-  // stocks and metals: Hyperliquid markets that track them
-  const hlSet = async ids => (await Promise.all(ids.map(s => Data.hourly({ src: 'hl', id: 'xyz:' + s }, 24).catch(() => null)))).filter(Boolean);
+  // stocks and metals: futures markets that track them
+  const hlSet = async ids => (await Promise.all(ids.map(s => Data.candles(s, '1h', 24).catch(() => null)))).filter(Boolean);
   const HL_WIN = [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]];
-  const HL_NOTE = 'Hyperliquid\'s perpetual markets, which trade around the clock and track the real prices; the volume is traded there, not on the exchange.';
+  const HL_NOTE = 'futures markets that trade around the clock and track the real prices; the volume is traded there, not on the exchange.';
   {
-    const hl = await hlSet(['SP500', 'XYZ100']);
+    const hl = await hlSet(['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD']);
     meterState.stocks = hl.length
       ? setMeter('m-stocks', windowsFrom(hl, HL_WIN), `Close location on hourly bars of the S&P 500 and Nasdaq 100 in ${HL_NOTE} ${timeNote}`, 'estimated')
       : setMeter('m-stocks', [], 'Could not reach the stock data source. Check your connection.');
   }
   {
-    const hl = await hlSet(['GOLD', 'SILVER']);
+    const hl = await hlSet(['OANDA:XAUUSD', 'OANDA:XAGUSD']);
     if (hl.length) meterState.metals = setMeter('m-metals', windowsFrom(hl, HL_WIN), `Close location on hourly bars of gold and silver in ${HL_NOTE} ${timeNote}`, 'estimated');
     else {
       try {
-        const paxg = await Data.hourly({ src: 'binance', id: 'PAXGUSDT' }, 24);
+        const paxg = await Data.hourly('PAXGUSDT');
         meterState.metals = setMeter('m-metals', windowsFrom([paxg], HL_WIN), `Gold only, from PAX Gold (a gold-backed token) taker volume. ${timeNote}`, 'reported');
         meterState.metals.goldOnly = true;
       } catch { meterState.metals = setMeter('m-metals', [], 'Could not reach a gold or silver data source. Check your connection.'); }
@@ -274,9 +277,7 @@ const priceGroups = () => {
 };
 // Suggestions without a free data source are left out of the "add" lists.
 const noData = new Set();
-const noDataReady = Data.hlCoin('NASDAQ:NVDA').then(async up => {
-  if (up) for (const [s] of CATALOG) if (mapSymbol(s).src === 'hl' && !await Data.hlCoin(s)) noData.add(s);
-});
+const noDataReady = Data.uncovered(CATALOG.map(p => p[0])).then(l => l.forEach(s => noData.add(s)));
 function drawPriceForm() {
   const groups = priceGroups(), sel = $('#as-pick'), cur = sel.value;
   $('#px-groups').innerHTML = groups.map(([g, items]) => {
@@ -445,7 +446,7 @@ const FOMC = [
   ['2027-04-28', 'Apr 27–28, 2027', ''], ['2027-06-09', 'Jun 8–9, 2027', ''], ['2027-07-28', 'Jul 27–28, 2027', ''],
   ['2027-09-15', 'Sep 14–15, 2027', ''], ['2027-10-27', 'Oct 26–27, 2027', 'strategy only, no rate decision'], ['2027-11-17', 'Nov 16–17, 2027', ''],
 ];
-// One-tap picks per asset class (all have a free data source: Hyperliquid for metals and stocks, Binance for crypto)
+// One-tap picks per asset class (all have a free data source, see js/data.js)
 const SCN_CATS = [
   ['metal', 'Metals', 'i-metals', [['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['OANDA:XPTUSD', 'Platinum'], ['OANDA:XPDUSD', 'Palladium'], ['OANDA:XCUUSD', 'Copper']]],
   ['stock', 'Stocks', 'i-stocks', [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:MSFT', 'Microsoft'],
@@ -454,7 +455,7 @@ const SCN_CATS = [
 ];
 const SCN_DEFAULT = [['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['FOREXCOM:SPXUSD', 'S&P 500'], ['NASDAQ:NVDA', 'Nvidia'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']];
 const scnCat = tv => { const m = mapSymbol(tv); const k = Scn.kindOf(tv, m.src); return k === 'crypto' ? 'crypto' : k === 'metal' ? 'metal' : 'stock'; };
-const SRC_NAME = { binance: 'Binance', hl: 'Hyperliquid' };
+const SRC_NAME = { binance: 'Binance', hl: 'Hyperliquid', okx: 'OKX', bybit: 'Bybit', bf: 'Binance' };
 const sgn = x => (x >= 0 ? '+' : '') + x.toFixed(1) + '%';
 const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const units = (x, crypto) => crypto ? (x >= 1 ? x.toFixed(2) : x.toPrecision(2)) : x >= 10 ? Math.floor(x).toLocaleString('en-US') : x.toFixed(2);
@@ -534,9 +535,9 @@ INIT.signals = () => {
     try {
       const { bars, map } = await Data.daily(w.tv);
       const a = analyse(bars, settings());
-      const kind = Scn.kindOf(w.tv, map.src);
+      const type = mapSymbol(w.tv).src, kind = Scn.kindOf(w.tv, type);
       const earn = kind === 'stock' && DT.isUS(w.tv) ? await Data.earnings(w.tv.split(':').pop()).catch(() => null) : null;
-      const s = Scn.build({ tv: w.tv, bars, src: map.src, a, weeks, fomc: FOMC.map(f => [f[0], f[1]]), earn });
+      const s = Scn.build({ tv: w.tv, bars, src: type, a, weeks, fomc: FOMC.map(f => [f[0], f[1]]), earn });
       s.src = map.src;
       return { s, earn };
     } catch (e) { return { err: e.code || e.message }; }
