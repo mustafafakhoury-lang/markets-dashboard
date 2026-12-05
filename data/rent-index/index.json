@@ -4,9 +4,9 @@
  "source_url": "https://onesouqlb.com/real-estate/prices",
  "source_reported": "2026-12-03",
  "last_success": "2026-12-03T08:59:48.363Z",
- "last_attempt": "2026-12-03T08:59:48.363Z",
+ "last_attempt": "2026-12-05T14:30:56.979Z",
  "next_refresh": "2026-12-05T08:59:48.363Z",
- "error": null,
+ "error": "only 251 valid homes (usually 1122): the page layout may have changed",
  "collection": {
   "ads": 1438,
   "homes": 1122,
