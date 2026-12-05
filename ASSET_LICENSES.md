@@ -2,7 +2,7 @@
 
 Every image and font the site ships, with its source and licence. Add a row whenever an asset is added or replaced. Do not add an asset whose licence is unknown.
 
-**How the stock photographs were identified:** the owner downloaded them on 2026-12-05. The source site, photographer and photo ID below come from the original download filenames (`<photographer>-<id>-unsplash.jpg` and `pexels-<photographer>-<id>.jpg`). The licence is the one those sites apply to every free download. Before launch, open each photo page and confirm the photo is still offered under that licence. **Owner to confirm** marks anything not verified on the photo page itself.
+**How the stock photographs were identified:** the owner downloaded them on 2026-12-05. The source site, photographer and photo ID below come from the original download filenames (`<photographer>-<id>-unsplash.jpg` and `pexels-<photographer>-<id>.jpg`). The licence is the one those sites apply to every free download. The owner confirmed on 2026-12-05 that each photo is offered under that free licence.
 
 ## Stock photographs (in `assets/images/`)
 
@@ -10,13 +10,13 @@ Each photo was cropped and resized to WebP at the widths listed. The originals a
 
 | File (widths) | Shows | Photographer | Source | Licence |
 | --- | --- | --- | --- | --- |
-| `technology/abstract-glass-strands-{720,1440}.webp` | Abstract render, glass strands and spheres | Santhosh Kanthala | [Pexels 40636520](https://www.pexels.com/photo/40636520/) | [Pexels License](https://www.pexels.com/license/) (owner to confirm) |
-| `precious-metals/gold-bars-close-up-{640,1280}.webp` | Gold bars, close-up | Jingming Pan | [Unsplash iYsrkq5qq0Q](https://unsplash.com/photos/iYsrkq5qq0Q) | [Unsplash License](https://unsplash.com/license) (owner to confirm) |
-| `precious-metals/gold-bars-and-coins-{640,1280,1920}.webp` | Gold bars and bullion coins | Zlataky.cz | [Unsplash S6cWf7TIk9U](https://unsplash.com/photos/S6cWf7TIk9U) | [Unsplash License](https://unsplash.com/license) (owner to confirm) |
-| `precious-metals/silver-bars-and-rounds-{640,1280}.webp` | Silver bars and rounds | Scottsdale Mint | [Unsplash Y40F09ajloY](https://unsplash.com/photos/Y40F09ajloY) | [Unsplash License](https://unsplash.com/license) (owner to confirm) |
-| `lebanon/beirut-downtown-street-{640,1280,1920}.webp` | Street in downtown Beirut | Yl Lew | [Pexels 36340594](https://www.pexels.com/photo/36340594/) | [Pexels License](https://www.pexels.com/license/) (owner to confirm) |
-| `lebanon/beirut-skyline-flag-{640,1280,1920}.webp` | Beirut towers under a Lebanese flag (cropped) | Ali Marouni | [Pexels 29677953](https://www.pexels.com/photo/29677953/) | [Pexels License](https://www.pexels.com/license/) (owner to confirm) |
-| `property/residential-tower-night-{480,960}.webp` | Residential tower at night, black and white (cropped). Location not stated by the source | Christian Harb | [Unsplash BE3tH7hXHvE](https://unsplash.com/photos/BE3tH7hXHvE) | [Unsplash License](https://unsplash.com/license) (owner to confirm) |
+| `technology/abstract-glass-strands-{720,1440}.webp` | Abstract render, glass strands and spheres | Santhosh Kanthala | [Pexels 40636520](https://www.pexels.com/photo/40636520/) | [Pexels License](https://www.pexels.com/license/) |
+| `precious-metals/gold-bars-close-up-{640,1280}.webp` | Gold bars, close-up | Jingming Pan | [Unsplash iYsrkq5qq0Q](https://unsplash.com/photos/iYsrkq5qq0Q) | [Unsplash License](https://unsplash.com/license) |
+| `precious-metals/gold-bars-and-coins-{640,1280,1920}.webp` | Gold bars and bullion coins | Zlataky.cz | [Unsplash S6cWf7TIk9U](https://unsplash.com/photos/S6cWf7TIk9U) | [Unsplash License](https://unsplash.com/license) |
+| `precious-metals/silver-bars-and-rounds-{640,1280}.webp` | Silver bars and rounds | Scottsdale Mint | [Unsplash Y40F09ajloY](https://unsplash.com/photos/Y40F09ajloY) | [Unsplash License](https://unsplash.com/license) |
+| `lebanon/beirut-downtown-street-{640,1280,1920}.webp` | Street in downtown Beirut | Yl Lew | [Pexels 36340594](https://www.pexels.com/photo/36340594/) | [Pexels License](https://www.pexels.com/license/) |
+| `lebanon/beirut-skyline-flag-{640,1280,1920}.webp` | Beirut towers under a Lebanese flag (cropped) | Ali Marouni | [Pexels 29677953](https://www.pexels.com/photo/29677953/) | [Pexels License](https://www.pexels.com/license/) |
+| `property/residential-tower-night-{480,960}.webp` | Residential tower at night, black and white (cropped). Location not stated by the source | Christian Harb | [Unsplash BE3tH7hXHvE](https://unsplash.com/photos/BE3tH7hXHvE) | [Unsplash License](https://unsplash.com/license) |
 
 Notes:
 - Neither licence requires credit, but credit is given here as good practice.
