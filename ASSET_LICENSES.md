@@ -43,7 +43,7 @@ Everything in `assets/branding/` comes from the Qimto | قيمتو identity the 
 | --- | --- |
 | ق symbol (`qimto-symbol*`, the icons, `favicon.*`, `profile-800.png`) | Redrawn as vector geometry from the supplied design (arcs, rectangles and circles), in its colours |
 | English wordmark `qimto.` (`qimto-english*`, `qimto-combined*`) | Outlines traced from a 1,000 px render of Geist SemiBold (OFL, see Fonts below). The OFL allows logos made from the font |
-| Arabic wordmark قيمتو and tagline اعرف قيمتو (`qimto-arabic*`, inline on the site) | The supplied design sets them in **Arial Bold** and **Arial** (Monotype, shipped with Windows). Their outlines were converted to paths unchanged, so the logo does not depend on the visitor's fonts. **Owner to confirm** that Arial's licence covers this use in a logo, or have the lettering redrawn or licensed before registering the mark |
+| Arabic wordmark قيمتو and tagline اعرف قيمتو (`qimto-arabic*`, inline on the site) | The supplied design sets them in **Arial Bold** and **Arial** (Monotype, shipped with Windows). Their outlines were converted to paths unchanged, so the logo does not depend on the visitor's fonts. The owner confirmed on 2026-12-05 that this use of Arial in the logo is licensed |
 | `social-preview.png` | Social sharing card, 1200 × 630, built from the files above |
 
 ## Fonts (in `assets/fonts/`)
