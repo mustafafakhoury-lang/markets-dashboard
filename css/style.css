@@ -1,7 +1,7 @@
 /*
 QIMTO design system ("qimto." / Know what it's worth.)
 VOICE: precise and understated; numbers first, plain words, no hype.
-COLOUR: ink-navy base, one teal accent used sparingly (links, focus, the active state, the wordmark's period).
+COLOUR: ink-navy base, one teal accent used sparingly (links, focus, the active state, the dots and square of the ق symbol).
         Green/red only for market direction, always paired with a sign, arrow or word. Every colour lives in the tokens below.
 SURFACES: flat. Hairline borders instead of shadows, modest radii, no glows or gradients on data.
 TYPE: Geist (Inter/system fallback), tabular numbers for all financial values.
@@ -17,9 +17,9 @@ MOTION: short colour/opacity transitions only; none with prefers-reduced-motion.
 /* ------------------------------------------------------------------ tokens */
 :root{
   color-scheme:dark;
-  /* surfaces: base #0B111B, surface #101925, card #151F2E */
+  /* surfaces: base #0B111B, surface #101D29 (the logo's deep charcoal), card #151F2E */
   --bg:#0B111B;
-  --surface:#101925;
+  --surface:#101D29;
   --surface-2:#151F2E;
   --nav:#0B111B;
   --elev:#151F2E;
@@ -37,8 +37,10 @@ MOTION: short colour/opacity transitions only; none with prefers-reduced-motion.
   --accent-2:#93C5FD;
   --on-accent:#05201D;
   --pin:#0F766E;
+  --logo-ink:#F5F5F3;
+  --logo-acc:#2DD4BF;
   /* text */
-  --text:#F1F5F9;
+  --text:#F5F5F3;
   --text-2:#A3B1C4;
   --muted:#94A3B8;
   /* market + semantic */
@@ -64,26 +66,28 @@ MOTION: short colour/opacity transitions only; none with prefers-reduced-motion.
 }
 :root[data-theme=light]{
   color-scheme:light;
-  --bg:#F7F5F1;
+  --bg:#F5F5F3;
   --surface:#FFFFFF;
-  --surface-2:#F3F0EA;
-  --nav:#FCFBF8;
+  --surface-2:#EFEFEC;
+  --nav:#FAFAF8;
   --elev:#FFFFFF;
   --input:#FFFFFF;
-  --hover:#EFEBE4;
+  --hover:#EAEAE6;
   --raised:#FFFFFF;
-  --border:#E3DED5;
-  --divider:#ECE7DF;
-  /* teal 700 on white keeps text and buttons above 4.5:1 */
-  --accent:#0F766E;
-  --accent-btn:#0F766E;
-  --accent-hover:#115E59;
-  --accent-bg:#E7F6F4;
-  --accent-text:#0F766E;
+  --border:#DEDED8;
+  --divider:#E8E8E4;
+  /* brand teal #087F73 (4.9:1 on white); text uses a step darker to stay above 4.5:1 on the off-white page */
+  --accent:#087F73;
+  --accent-btn:#087F73;
+  --accent-hover:#066459;
+  --accent-bg:#E4F3F1;
+  --accent-text:#07756A;
   --accent-2:#1D4ED8;
   --on-accent:#FFFFFF;
-  --pin:#0F766E;
-  --text:#0B111B;
+  --pin:#087F73;
+  --logo-ink:#101D29;
+  --logo-acc:#087F73;
+  --text:#101D29;
   --text-2:#475262;
   --muted:#5E6A78;
   /* the darker greens/reds of the light theme keep direction readable on white */
@@ -96,7 +100,7 @@ MOTION: short colour/opacity transitions only; none with prefers-reduced-motion.
   --scrim:rgb(11 17 27 / .4);
   --shadow:0 1px 2px rgb(11 17 27 / .04);
   --shadow-lg:0 12px 32px rgb(11 17 27 / .14);
-  --focus:#0F766E;
+  --focus:#087F73;
   --grid-line:rgb(71 85 105 / .14);
 }
 
@@ -139,10 +143,13 @@ main:focus{outline:none}
 .top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:var(--s4);
   min-height:var(--head-h);padding:max(8px,env(safe-area-inset-top)) max(env(safe-area-inset-right),clamp(16px,3vw,32px)) 8px max(env(safe-area-inset-left),clamp(16px,3vw,32px));
   background:var(--nav);border-bottom:1px solid var(--border);transition:background-color var(--t) var(--ease)}
-.brand{display:flex;align-items:baseline;gap:12px;text-decoration:none;color:var(--text);flex:none;border-radius:var(--r-sm);padding:2px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);flex:none;border-radius:var(--r-sm);padding:2px 0}
 .brand:hover{color:var(--text)}
 .wordmark{font-size:23px;font-weight:600;letter-spacing:-.045em;line-height:1;white-space:nowrap}
-.wordmark i{font-style:normal;color:var(--accent)}
+.q-mark{height:32px;width:auto;flex:none;display:block;overflow:visible}
+.q-mark .q-body{fill:var(--logo-ink)}
+.q-mark .q-sq,.q-mark .q-d1,.q-mark .q-d2{fill:var(--logo-acc)}
+.brand .wordmark{margin-left:2px}
 .brand-tag{font-size:12.5px;color:var(--muted);white-space:nowrap;padding-left:12px;border-left:1px solid var(--border);line-height:1.1}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;margin-left:var(--s4)}
 .tabs::-webkit-scrollbar{display:none}
@@ -413,9 +420,16 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 /* ------------------------------------------------------------------ footer + bottom nav */
 .disclaimer{border-top:1px solid var(--border);background:var(--nav);color:var(--text-2);padding:var(--s8) clamp(16px,3vw,32px);font-size:13px}
 .foot{max-width:1360px;margin:0 auto;display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.2fr);gap:var(--s4) var(--s12)}
-.foot-brand .wordmark{font-size:20px;color:var(--text)}
+.foot-logo{display:inline-flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;border-radius:var(--r-sm)}
+.foot-logo:hover{color:var(--text)}
+.foot-logo .q-mark{height:30px}
+.foot-brand .wordmark{font-size:21px;color:var(--text)}
+.foot-div{width:1px;height:22px;background:var(--border);margin:0 4px}
+.foot-arw{height:25px;width:auto;display:block;color:var(--text)}
+.foot-tag{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ar-tag-foot{height:15px;width:auto;display:block;color:var(--accent-text)}
 .foot-brand p{margin-top:var(--s2);color:var(--muted)}
-.foot-ar{font-size:17px;color:var(--muted);margin-left:6px}
+
 .foot-nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:var(--s3)}
 .foot-nav a{color:var(--text-2);text-decoration:none}
 .foot-nav a:hover{color:var(--accent-text)}
@@ -483,6 +497,7 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 }
 @media (max-width:380px){
   .wordmark{font-size:21px}
+  .q-mark{height:29px}
   .split b{font-size:24px}
   .bottom a{font-size:9.5px}
 }
@@ -939,3 +954,21 @@ kbd{font:500 11px/1 var(--font);padding:4px 6px;border-radius:5px;border:1px sol
 .ex-spark .spark circle{display:none}
 @media (max-width:1240px){.search-btn{min-width:0;width:40px;padding:0;justify-content:center}.search-btn span,.search-btn kbd{display:none}}
 @media (max-width:560px){.ex-mkt{min-height:190px}.ex-spark{max-height:84px}}
+
+/* ---- Arabic identity: hero eyebrow, symbol intro, empty states */
+.hero-eye{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.q-mini{height:15px;width:auto;display:block}
+.ar-sep{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.6;margin:0 2px}
+.ar-tag-eye{height:13px;width:auto;display:block;color:var(--accent-text)}
+/* the symbol settles in once per page load: body, then the square, then the two dots (0.85 s) */
+@media (prefers-reduced-motion:no-preference){
+  .q-intro .q-body,.q-intro .q-sq,.q-intro .q-d1,.q-intro .q-d2{transform-box:fill-box;transform-origin:50% 50%}
+  .q-intro .q-body{animation:q-rise .45s var(--ease) both}
+  .q-intro .q-sq{animation:q-pop .28s .3s var(--ease) both}
+  .q-intro .q-d1{animation:q-pop .24s .48s var(--ease) both}
+  .q-intro .q-d2{animation:q-pop .24s .61s var(--ease) both}
+}
+@keyframes q-rise{from{opacity:0;transform:translateY(8%) scale(.94)}}
+@keyframes q-pop{from{opacity:0;transform:scale(.3)}}
+/* empty states carry the symbol, quietly */
+.empty::before{content:"";display:block;width:26px;height:29px;margin:0 auto 10px;background:var(--muted);opacity:.35;-webkit-mask:url(../assets/branding/qimto-symbol-black.svg) center/contain no-repeat;mask:url(../assets/branding/qimto-symbol-black.svg) center/contain no-repeat}

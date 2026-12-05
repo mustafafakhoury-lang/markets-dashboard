@@ -37,10 +37,14 @@ From Wikimedia Commons, converted to WebP and otherwise unchanged. The same cred
 
 ## Brand graphics (made for this project)
 
-| File | What |
+Everything in `assets/branding/` comes from the Qimto | قيمتو identity the owner supplied on 2026-12-05: the ق symbol, the English and Arabic wordmarks and the Arabic tagline.
+
+| What | How it was made |
 | --- | --- |
-| `assets/icons/qimto.svg` and the PNG icons beside it | Q mark: a ring whose tail is the wordmark's teal period |
-| `assets/images/branding/og-qimto.png` | Social sharing card, 1200 × 630 |
+| ق symbol (`qimto-symbol*`, the icons, `favicon.*`, `profile-800.png`) | Redrawn as vector geometry from the supplied design (arcs, rectangles and circles), in its colours |
+| English wordmark `qimto.` (`qimto-english*`, `qimto-combined*`) | Outlines traced from a 1,000 px render of Geist SemiBold (OFL, see Fonts below). The OFL allows logos made from the font |
+| Arabic wordmark قيمتو and tagline اعرف قيمتو (`qimto-arabic*`, inline on the site) | The supplied design sets them in **Arial Bold** and **Arial** (Monotype, shipped with Windows). Their outlines were converted to paths unchanged, so the logo does not depend on the visitor's fonts. **Owner to confirm** that Arial's licence covers this use in a logo, or have the lettering redrawn or licensed before registering the mark |
+| `social-preview.png` | Social sharing card, 1200 × 630, built from the files above |
 
 ## Fonts (in `assets/fonts/`)
 
@@ -48,7 +52,7 @@ From Wikimedia Commons, converted to WebP and otherwise unchanged. The same cred
 | --- | --- | --- |
 | `geist-latin.woff2`, `geist-latin-ext.woff2` | Geist (variable, weights 400–700) by the Geist Project Authors (Vercel), latin and latin-ext subsets as served by Google Fonts | SIL Open Font License 1.1, full text in `assets/fonts/OFL.txt` |
 
-Arabic text (قيمتو, لبنان) uses the visitor's system Arabic font. No Arabic webfont is shipped.
+Other Arabic text on the site (such as لبنان) uses the visitor's system Arabic font. No Arabic webfont is shipped.
 
 ## Third-party content loaded at run time (not stored here)
 

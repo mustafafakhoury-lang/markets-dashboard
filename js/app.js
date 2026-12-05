@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '20';
+const APP_VERSION = '21';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- assets
@@ -93,7 +93,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------- theme (Dark default, Light, System)
-const THEME_COLOR = { dark: '#0B111B', light: '#FCFBF8' };
+const THEME_COLOR = { dark: '#0B111B', light: '#FAFAF8' };
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const themePref = () => { const p = store.get('mp-theme', 'dark'); return ['dark', 'light', 'system'].includes(p) ? p : 'dark'; };
 function applyTheme(pref) {
