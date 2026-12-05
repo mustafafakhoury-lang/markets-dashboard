@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '18';
+const APP_VERSION = '19';
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -92,7 +92,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------- theme (Dark default, Light, System)
-const THEME_COLOR = { dark: '#0F172A', light: '#FFFFFF' };
+const THEME_COLOR = { dark: '#0B111B', light: '#FFFFFF' };
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const themePref = () => { const p = store.get('mp-theme', 'dark'); return ['dark', 'light', 'system'].includes(p) ? p : 'dark'; };
 function applyTheme(pref) {
@@ -687,7 +687,7 @@ function lbBullion() {
   $('#bl-cats').innerHTML = BL_CATS.map(([k, n]) => `<button type="button" data-cat="${k}" aria-selected="${k === blCat}" aria-pressed="${k === blCat}">${n}</button>`).join('');
   $('#bl-list').innerHTML = BULLION.filter(b => !blCat || b[0] === blCat).map(b => {
     const p = blPrice(b), value = p && b[3] * blMetal(b).price / OZ;
-    return `<article class="card bl-item"><div class="bl-pic">${b[7] ? `<img class="p-${b[7]}" src="img/${b[7]}.jpg" alt="" loading="lazy">` : '<svg class="ico"><use href="#i-coins"/></svg>'}<b>${b[2]}</b></div>
+    return `<article class="card bl-item"><div class="bl-pic">${b[7] ? `<img class="p-${b[7]}" src="img/${b[7]}.webp" alt="" loading="lazy" decoding="async">` : '<svg class="ico"><use href="#i-coins"/></svg>'}<b>${b[2]}</b></div>
       <h3>${esc(b[1])}</h3><div class="lb-val">${p ? both(p) : '<b>–</b><span>No live price right now</span>'}</div>
       <p class="meta">${p ? `${((p / value - 1) * 100).toFixed(1)}% above metal value<br>` : ''}Mark-up: ${esc(b[6])}</p></article>`;
   }).join('');

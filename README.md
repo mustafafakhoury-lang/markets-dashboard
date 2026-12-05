@@ -1,6 +1,8 @@
-# Markets Pulse
+# Qimto
 
-A free, installable web app for following stocks, gold, silver and crypto:
+**qimto.** Know what it's worth.
+
+From global markets to local prices, Qimto brings the numbers that matter into one place: a free, installable web app for stocks, metals, currencies, commodities and crypto, plus Lebanon's local prices.
 
 - **Overview**: two sections. *International*: buy/sell pressure meters (crypto, US stocks, gold and silver), live prices with a filter to choose which assets to see (saved in your browser), a price chart and buy or sell gauge for any asset, and the latest news. *Lebanon*: the dollar rate, gold, silver, fuel and rents, from the same data as the Lebanon tab.
 - **Signals**: the scenario simulator. Choose metals, stocks or crypto (one-tap picks or any symbol) and see Bull, Base and Bear cases for the next 1, 2 or 4 weeks, built with the rules of the [Day Trader](https://github.com/Jakeschincariol/day-trader-skill) and [Trader](https://github.com/jakeschincariol/trader-skill) skill packs (MIT).
@@ -39,7 +41,7 @@ Bull, Base and Bear cases for the next 1, 2 or 4 weeks for any stock, metal or c
 
 - **USD/LBP rate**: the middle of the buy and sell price in Lebanon's market, from [lbprate.com](https://lbprate.com) (updated about twice a day). Banque du Liban's site refuses automated requests. Every lira amount on the tab uses this rate, and the page shows it.
 - **Gold and silver**: the site's live international price (same sources as above), per ounce and per gram, in USD and LBP. Tiles above it answer the common questions (ounce, 10 g bar, gold lira, 1 kg silver bar, 18K and 21K jewellery per gram).
-- **Coins and bars**: `BULLION` in `js/app.js`. Each item keeps a price a Lebanese seller asked and the metal's ounce price at that moment; today's estimate = that price × live ounce price ÷ reference ounce price. Zoughaib & Sons answers automated requests with a CAPTCHA, so its prices are entered by hand; the rest come from 961today. Update the pairs (and the date in `index.html`) when mark-ups change. Photos in `img/` are from Wikimedia Commons, credited on the page.
+- **Coins and bars**: `BULLION` in `js/app.js`. Each item keeps a price a Lebanese seller asked and the metal's ounce price at that moment; today's estimate = that price × live ounce price ÷ reference ounce price. Zoughaib & Sons answers automated requests with a CAPTCHA, so its prices are entered by hand; the rest come from 961today. Update the pairs (and the date in `index.html`) when mark-ups change. Photos in `img/` (WebP) are from Wikimedia Commons, credited on the page and recorded in `img/CREDITS.md`.
 - **Calculator**: gold or silver, purity, weight and the jeweller's commission ($ per gram, % or total).
 - **Jewellery estimate per gram**: gold value × (1 + markup) + making charge. Defaults $8/g, 5%, and 4% buyback discount, editable in Settings (saved as `mp-jewel`).
 - **Fuel**: the Ministry of Energy and Water's official price table (gasoline 95 and 98 and diesel per 20 litres, the 10 kg gas cylinder), with the decision number and date and the change from the previous schedule.
@@ -57,9 +59,13 @@ An area-based price index, not a property listing site: one price per town or ne
 - **Tests**: `node --test scripts/rent-index/lib.test.mjs`
 - **Not used**: Vivadoo and REFLB (their terms forbid reuse without permission), darna.me (blocks automated access), OpenSooq (terms restrict scraping, and only about 40 rentals).
 
-## Design system and themes
+## Brand, design system and themes
 
-- All colours, spacing and radii are CSS custom properties at the top of `css/style.css` (dark tokens on `:root`, light tokens on `:root[data-theme=light]`). Green and red are reserved for market direction and always come with a sign, arrow or word.
+- **Brand**: wordmark `qimto.` (lower case, the period in the teal accent), tagline "Know what it's worth." The Q mark (`icons/qimto.svg`) is a ring whose tail is that teal period; the PNG icons, the maskable icon and the social card `img/og-qimto.png` are rendered from it. Domain and trademark clearance for the name have not been checked.
+- **Tokens**: all colours, spacing and radii are CSS custom properties at the top of `css/style.css` (dark tokens on `:root`, light tokens on `:root[data-theme=light]`). Dark: base #0B111B, surface #101925, card #151F2E, accent #2DD4BF, text #F1F5F9, muted #94A3B8, up #22C55E, down #F87171. The light theme uses teal #0F766E and darker green and red so text stays above 4.5:1 contrast on white. Green and red are reserved for market direction and always come with a sign, arrow or word.
+- **Type**: Geist (Google Fonts, OFL), tabular numbers for every figure.
+- **Imagery**: custom SVG only for abstract graphics (the hero globe and contour lines are inline in `index.html`); real photos as WebP with their licences in `img/CREDITS.md`. No stock illustration, no continuous animation; transitions are switched off with reduced motion.
+- **AI features**: none yet, by design. The site shows only measured or clearly labelled estimated figures. An AI summary would be a future enhancement, and only with a reliable source, a label and a timestamp.
 - Appearance can be **Dark** (default), **Light** or **System**: header toggle or Settings. The choice is saved as `mp-theme` in localStorage and applied before first paint. TradingView widgets cannot switch theme live, so visible ones are recreated on change and hidden ones when next shown.
 
 ## Run locally

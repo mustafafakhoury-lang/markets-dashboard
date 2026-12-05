@@ -1,4 +1,4 @@
-# Markets Pulse
+# Qimto (formerly Markets Pulse)
 
 Static site (vanilla HTML, CSS and JS, no build step) served by GitHub Pages. Details: `README.md`.
 
@@ -19,5 +19,6 @@ Static site (vanilla HTML, CSS and JS, no build step) served by GitHub Pages. De
 
 - Do not commit or push without the owner's approval.
 - Never put API keys or personal details in code, data files, URLs or requests.
+- Brand: wordmark `qimto.`, tagline "Know what it's worth.", tokens at the top of `css/style.css`. No fake AI features, no invented insights. localStorage keys keep their `mp-` prefix so saved settings survive.
 - When shipped files change, bump `CACHE` in `sw.js` and `APP_VERSION` in `js/app.js` together.
 - Tests: `node --test scripts/rent-index/lib.test.mjs`

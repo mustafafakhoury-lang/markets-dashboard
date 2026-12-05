@@ -3,9 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Markets Pulse</title>
-<meta name="description" content="Live stocks, gold, silver and crypto with buy/sell pressure, scenarios and news, plus gold, fuel and rent prices in Lebanon.">
-<meta name="theme-color" content="#0F172A">
+<title>QIMTO | Know What It's Worth</title>
+<meta name="description" content="Track global markets, precious metals, currencies, commodities, stocks and Lebanon's local prices with Qimto - your market intelligence platform.">
+<meta name="theme-color" content="#0B111B">
+<meta name="application-name" content="Qimto">
+<link rel="canonical" href="https://mustafafakhoury-lang.github.io/markets-dashboard/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Qimto">
+<meta property="og:title" content="QIMTO | Know What It's Worth">
+<meta property="og:description" content="Track global markets, precious metals, currencies, commodities, stocks and Lebanon's local prices with Qimto - your market intelligence platform.">
+<meta property="og:url" content="https://mustafafakhoury-lang.github.io/markets-dashboard/">
+<meta property="og:image" content="https://mustafafakhoury-lang.github.io/markets-dashboard/img/og-qimto.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="qimto. Know what it's worth.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="QIMTO | Know What It's Worth">
+<meta name="twitter:description" content="Track global markets, precious metals, currencies, commodities, stocks and Lebanon's local prices with Qimto - your market intelligence platform.">
+<meta name="twitter:image" content="https://mustafafakhoury-lang.github.io/markets-dashboard/img/og-qimto.png">
 <meta name="color-scheme" content="dark light">
 <script>
 // Apply the saved theme before first paint (Dark by default) so the page never flashes.
@@ -17,18 +32,20 @@
   r.dataset.theme = d ? 'dark' : 'light';
   r.dataset.themePref = p;
   var m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = d ? '#0F172A' : '#FFFFFF';
+  if (m) m.content = d ? '#0B111B' : '#FFFFFF';
 })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/qimto.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-64.png" type="image/png" sizes="64x64">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Qimto">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -71,9 +88,9 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
-  <a class="brand" href="#overview" aria-label="Markets Pulse, go to Overview">
-    <span class="brand-logo" aria-hidden="true"></span>
-    <span class="brand-name">Markets <b>Pulse</b></span>
+  <a class="brand" href="#overview" aria-label="Qimto, go to Overview">
+    <span class="wordmark" aria-hidden="true">qimto<i>.</i></span>
+    <span class="brand-tag" aria-hidden="true">Know what it's worth.</span>
   </a>
   <nav class="tabs" id="tabs" aria-label="Sections">
     <a href="#overview" data-tab="overview"><svg class="ico"><use href="#i-overview"/></svg><span>Overview</span></a>
@@ -95,10 +112,22 @@
 
 <main id="main" tabindex="-1">
 <!-- OVERVIEW -->
-<section class="view" id="v-overview" aria-labelledby="headline">
-  <div class="page-head">
-    <p class="eyebrow">Market overview</p>
-    <h1 id="headline">Reading the market's buying and selling pressure…</h1>
+<section class="view" id="v-overview" aria-labelledby="hero-title">
+  <div class="hero">
+    <svg class="hero-topo" viewBox="0 0 1200 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1"><ellipse cx="1010" cy="130" rx="90" ry="50" transform="rotate(-12 1010 130)"/><ellipse cx="1010" cy="130" rx="138" ry="80" transform="rotate(-9.5 1010 130)"/><ellipse cx="1010" cy="130" rx="186" ry="110" transform="rotate(-7 1010 130)"/><ellipse cx="1010" cy="130" rx="234" ry="140" transform="rotate(-4.5 1010 130)"/><ellipse cx="1010" cy="130" rx="282" ry="170" transform="rotate(-2 1010 130)"/><ellipse cx="1010" cy="130" rx="330" ry="200" transform="rotate(0.5 1010 130)"/><ellipse cx="1010" cy="130" rx="378" ry="230" transform="rotate(3 1010 130)"/></g></svg>
+    <div class="hero-copy">
+      <p class="eyebrow">Global markets · Lebanon's local prices</p>
+      <h1 id="hero-title">Know what it's <em>worth</em>.</h1>
+      <p class="hero-sub">From global markets to local prices, Qimto brings the numbers that matter into one place.</p>
+      <p class="hero-pulse"><small>Right now</small><span id="headline" aria-live="polite">Reading the market's buying and selling pressure…</span></p>
+    </div>
+    <svg class="hero-globe" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+      <circle class="g-rim" cx="100" cy="100" r="80"/>
+      <g class="g-grid"><ellipse cx="100" cy="38.7" rx="51.4" ry="9.3"/><ellipse cx="100" cy="66.2" rx="72.5" ry="13.1"/><ellipse cx="100" cy="100.0" rx="80.0" ry="14.4"/><ellipse cx="100" cy="133.8" rx="72.5" ry="13.1"/><ellipse cx="100" cy="161.3" rx="51.4" ry="9.3"/><ellipse cx="100" cy="100" rx="33.8" ry="80"/><ellipse cx="100" cy="100" rx="61.3" ry="80"/><ellipse cx="100" cy="100" rx="76.1" ry="80"/></g>
+      <g class="g-arc"><path d="M114 92Q86 60 58 74"/><path d="M114 92Q74 78 34 98"/><path d="M114 92Q130 78 146 118"/><path d="M114 92Q141 78 168 98"/></g>
+      <g class="g-node"><circle cx="58" cy="74" r="2.2"/><circle cx="34" cy="98" r="2.2"/><circle cx="146" cy="118" r="2.2"/><circle cx="168" cy="98" r="2.2"/><circle cx="150" cy="64" r="2.2"/><circle cx="82" cy="138" r="2.2"/></g>
+      <circle class="g-halo" cx="114" cy="92" r="7"/><circle class="g-home" cx="114" cy="92" r="3.2"/>
+    </svg>
   </div>
   <nav class="chips jump" aria-label="Jump to section">
     <button type="button" data-jump="s-int">International</button><button type="button" data-jump="s-local">Lebanon</button>
@@ -433,7 +462,13 @@
 </main>
 
 <footer class="disclaimer">
-  <p><b>Not financial advice.</b> Markets Pulse is an educational tool. Prices come from Hyperliquid, OKX, Bybit and Binance and headlines from TradingView. They may be delayed and can be wrong. Signals are simplified rules of thumb, not recommendations to buy or sell. Do your own research and never risk money you cannot afford to lose.</p>
+  <div class="foot">
+    <div class="foot-brand"><span class="wordmark">qimto<i>.</i></span><p>Know what it's worth.</p></div>
+    <div>
+      <p><b>Not financial advice.</b> Qimto is an educational tool. Prices come from Hyperliquid, OKX, Bybit and Binance and headlines from TradingView; Lebanese prices from the sources named on the Lebanon tab. They may be delayed and can be wrong. Signals are simplified rules of thumb, not recommendations to buy or sell. Do your own research and never risk money you cannot afford to lose.</p>
+      <p class="foot-meta">Free public data, no accounts and no tracking. Photo credits are listed beside each photo.</p>
+    </div>
+  </div>
 </footer>
 
 <nav class="bottom" id="bottom" aria-label="Sections">
