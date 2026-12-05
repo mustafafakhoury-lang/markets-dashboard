@@ -1,6 +1,6 @@
 // App-shell cache so the app opens fast and installs on phones. Market data is never cached here.
-const CACHE = 'qimto-v19';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/daytrade.js', 'js/scenario.js', 'js/app.js', 'manifest.webmanifest', 'icons/qimto.svg', 'icons/favicon-64.png', 'icons/icon-192.png'];
+const CACHE = 'qimto-v20';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/daytrade.js', 'js/scenario.js', 'js/app.js', 'manifest.webmanifest', 'assets/fonts/geist-latin.woff2', 'assets/icons/qimto.svg', 'assets/icons/favicon-64.png', 'assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

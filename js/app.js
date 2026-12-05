@@ -7,7 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '19';
+const APP_VERSION = '20';
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -92,7 +93,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------- theme (Dark default, Light, System)
-const THEME_COLOR = { dark: '#0B111B', light: '#FFFFFF' };
+const THEME_COLOR = { dark: '#0B111B', light: '#FCFBF8' };
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const themePref = () => { const p = store.get('mp-theme', 'dark'); return ['dark', 'light', 'system'].includes(p) ? p : 'dark'; };
 function applyTheme(pref) {
@@ -130,18 +131,34 @@ addEventListener('online', status);
 addEventListener('offline', status);
 
 // ---------------------------------------------------------------- router
-const VIEWS = ['overview', 'signals', 'news', 'lebanon', 'setup'];
+const VIEWS = ['overview', 'markets', 'signals', 'news', 'lebanon', 'setup'];
+const SUBS = {
+  markets: { pressure: 's-mk-pressure', prices: 's-mk-prices', chart: 's-mk-chart', labels: 's-mk-labels' },
+  lebanon: { top: 'v-lebanon', rate: 's-lb-rate', gold: 's-lb-metals', bars: 's-lb-bars', jewellery: 's-lb-calc', calc: 's-lb-calc', fuel: 's-lb-fuel', rent: 's-lb-rent' },
+};
 const inited = new Set();
 const INIT = {};
+let current = '';
 function route() {
-  const id = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
-  for (const v of VIEWS) $('#v-' + v).hidden = v !== id;
-  $$('[data-tab]').forEach(a => { if (a.dataset.tab === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const [h, sub] = location.hash.slice(1).split('/'), id = VIEWS.includes(h) ? h : 'overview', changed = id !== current;
+  current = id;
+  if (changed) {
+    for (const v of VIEWS) $('#v-' + v).hidden = v !== id;
+    $$('[data-tab]').forEach(a => { if (a.dataset.tab === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  }
   if (!inited.has(id)) { inited.add(id); INIT[id] && INIT[id](); }
-  redrawStale();
-  if (id === 'lebanon') { if (lb.map) setTimeout(() => lb.map.invalidateSize(), 0); if (lb.gold) lbPrices(); }
-  window.scrollTo(0, 0);
+  if (changed) {
+    redrawStale();
+    if (id === 'lebanon') { if (lb.map) setTimeout(() => lb.map.invalidateSize(), 0); if (lb.gold) lbPrices(); }
+  }
+  const target = sub && sub !== 'top' && SUBS[id] && document.getElementById(SUBS[id][sub]);
+  if (target) {
+    target.scrollIntoView({ behavior: changed || calm() ? 'auto' : 'smooth' });
+    // content above may still be loading on a first visit: settle once it has
+    if (changed) setTimeout(() => target.scrollIntoView(), 900);
+  } else if (changed || sub === 'top') window.scrollTo({ top: 0, behavior: changed || calm() ? 'auto' : 'smooth' });
 }
+const go = h => { if (location.hash === h) route(); else location.hash = h; };
 addEventListener('hashchange', route);
 
 // ---------------------------------------------------------------- pressure meters
@@ -246,12 +263,13 @@ const quotes = {}; // symbol -> {p: price, chg: 24-hour change in %}, or null wh
 let quotesAt = 0, quotesBad = false;
 const pct = x => x == null || !isFinite(x) ? '<span class="plabel">–</span>' : `<span class="chg ${x > 0 ? 'up' : x < 0 ? 'down' : 'flat'}">${(x > 0 ? '+' : '') + x.toFixed(2)}%</span>`;
 async function loadQuotes() {
-  const r = await Data.quotes([...new Set(TAPE.concat($('#v-overview').hidden ? [] : picks))]);
+  const r = await Data.quotes([...new Set(TAPE.concat(mktOn() ? picks : []))]);
   Object.assign(quotes, r.prices);
   quotesBad = r.failed;
   if (!r.failed) quotesAt = Date.now();
   $('#tape').innerHTML = TAPE.filter(s => quotes[s]).map(s => `<span><b>${esc(assetName(s))}</b>${fmt(quotes[s].p)}${pct(quotes[s].chg)}</span>`).join('');
-  if (inited.has('overview')) drawPrices();
+  if (mkt) drawPrices();
+  drawSnap();
 }
 
 // ---------------------------------------------------------------- Overview: live prices
@@ -286,6 +304,7 @@ function drawPriceForm() {
       <div>${items.map(([s, n]) => `<button type="button" class="scn-pick" data-px="${esc(s)}" aria-pressed="${picks.includes(s)}">${esc(n)}</button>`).join('')}</div></fieldset>`;
   }).join('');
   $('#px-count').textContent = `${picks.length} shown`;
+  drawPxCats();
   sel.innerHTML = groups.map(([g, items]) => `<optgroup label="${g}">${items.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
   if (groups.some(g => g[1].some(x => x[0] === cur))) sel.value = cur;
   else if (cur) drawAsset(); // the asset on the chart was removed
@@ -300,13 +319,19 @@ async function loadPast() {
 function drawPrices() {
   const t = $('#px-table'), focus = document.activeElement && document.activeElement.dataset.asset, cur = $('#as-pick').value;
   $('#px-upd').textContent = !quotesAt && !quotesBad ? 'Loading…' : quotesBad ? `Some prices could not update${quotesAt ? `; last full update ${hhmm(quotesAt)}` : ''}` : `Updated ${new Date(quotesAt).toLocaleTimeString()}`;
-  t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, items.filter(x => picks.includes(x[0]))]).filter(g => g[1].length).map(([g, items]) => `<tr class="px-g"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
+  t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, items.filter(x => picks.includes(x[0]))]).filter(g => g[1].length && (!pxCat || g[0] === pxCat)).map(([g, items]) => `<tr class="px-g"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
     const q = quotes[s], m = past[s] || [], move = c => q && c ? (q.p / c - 1) * 100 : null;
     return `<tr data-row="${esc(s)}"${s === cur ? ' class="on"' : ''}><td><button type="button" data-asset="${esc(s)}" aria-label="${esc(n)}: show chart and gauge">${esc(n)}</button></td>` +
       (q === null ? '<td colspan="4" class="num plabel">No free price for this asset</td></tr>' : `<td class="num"><b>${q ? fmt(q.p) : '–'}</b></td><td class="num">${pct(q && q.chg)}</td><td class="num">${pct(move(m[0]))}</td><td class="num px-30">${pct(move(m[1]))}</td></tr>`);
-  }).join('')).join('') || '<tr><td colspan="5" class="empty"><b>Nothing selected</b>Pick what you want to see in the filter.</td></tr>';
+  }).join('')).join('') || (pxCat ? `<tr><td colspan="5" class="empty"><b>Nothing chosen in ${esc(pxCat)}</b>Add some under “Choose what to see”, or show all categories.</td></tr>` : '<tr><td colspan="5" class="empty"><b>Nothing selected</b>Pick what you want to see in the filter.</td></tr>');
   if (focus) { const b = $(`#px-table [data-asset="${focus}"]`); if (b) b.focus(); }
   const q = quotes[cur]; $('#as-price').innerHTML = q ? `<b>${fmt(q.p)}</b>${pct(q.chg)}<small>24 hours</small>` : '';
+}
+let pxCat = '';
+function drawPxCats() {
+  const names = priceGroups().map(g => g[0]);
+  if (pxCat && !names.includes(pxCat)) pxCat = '';
+  $('#px-cats').innerHTML = [['', 'All']].concat(names.map(n => [n, n])).map(([k, n]) => `<button type="button" data-cat="${esc(k)}" aria-pressed="${k === pxCat}">${esc(n)}</button>`).join('');
 }
 function setPicks(next, focus) {
   picks = next; store.set('mp-prices', picks);
@@ -318,7 +343,7 @@ function initPrices() {
   $('#px').open = innerWidth > 1024;
   noDataReady.then(() => { $('#px-list').innerHTML = CATALOG.filter(p => !noData.has(p[0])).map(p => `<option value="${esc(p[1])}">${esc(p[0].split(':')[1])}</option>`).join(''); });
   drawPriceForm(); drawPrices(); loadPast();
-  setInterval(() => { if (!document.hidden && !$('#v-overview').hidden) loadPast(); }, 30 * 60e3);
+  setInterval(() => { if (!document.hidden && mktOn()) loadPast(); }, 30 * 60e3);
   $('#px-groups').addEventListener('click', e => {
     const one = e.target.closest('[data-px]'), all = e.target.closest('[data-group]');
     if (one) { const s = one.dataset.px; setPicks(picks.includes(s) ? picks.filter(x => x !== s) : picks.concat(s), `[data-px="${s}"]`); }
@@ -413,8 +438,61 @@ function initAsset() {
   drawAsset();
 }
 
+// ---------------------------------------------------------------- Overview: market snapshot
+const SNAP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['OANDA:XAUUSD', 'Gold'], ['OANDA:XAGUSD', 'Silver'], ['OANDA:WTICOUSD', 'US crude oil'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['FX:EURUSD', 'Euro / Dollar']];
+const snapBars = {}; // symbol -> last 30 daily closes, or null when they could not load
+async function loadSnapBars() {
+  await Promise.all(SNAP.map(async ([s]) => { try { const { bars } = await Data.daily(s); snapBars[s] = bars.slice(-30).map(b => b.c); } catch { snapBars[s] = null; } }));
+  drawSnap();
+}
+function spark(cs, cls = '') {
+  if (!cs || cs.length < 2) return '';
+  const lo = Math.min(...cs), hi = Math.max(...cs), x = i => (i / (cs.length - 1) * 116 + 2).toFixed(1), y = v => (34 - (v - lo) / (hi - lo || 1) * 30).toFixed(1);
+  return `<svg class="spark ${cls}" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><path d="${cs.map((c, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(c)).join('')}"/><circle cx="${x(cs.length - 1)}" cy="${y(cs[cs.length - 1])}" r="2.4"/></svg>`;
+}
+// New York Stock Exchange regular hours, 9:30 to 16:00 New York time, with its published 2026-2027 holidays and early closes.
+const NYSE_OFF = { 2026: ['01-01', '01-19', '02-16', '04-03', '05-25', '06-19', '07-03', '09-07', '11-26', '12-25'], 2027: ['01-01', '01-18', '02-15', '03-26', '05-31', '06-18', '07-05', '09-06', '11-25', '12-24'] };
+const NYSE_HALF = ['2026-11-27', '2026-12-24', '2027-11-26'];
+function usMarket(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(x => [x.type, x.value]));
+  const off = NYSE_OFF[p.year];
+  if (!off) return null; // no calendar loaded for this year: say nothing rather than guess
+  const md = `${p.month}-${p.day}`, mins = +p.hour * 60 + +p.minute, close = NYSE_HALF.includes(`${p.year}-${md}`) ? 780 : 960;
+  return { open: !['Sat', 'Sun'].includes(p.weekday) && !off.includes(md) && mins >= 570 && mins < close };
+}
+function drawSnap() {
+  if (!inited.has('overview')) return;
+  const focus = document.activeElement && document.activeElement.dataset.sym, wait = '<span class="skel" style="width:5em"></span>';
+  const tiles = SNAP.map(([s, n]) => {
+    const q = quotes[s], cs = snapBars[s];
+    const say = q ? `${n}: ${fmt(q.p)}${q.chg != null ? `, ${q.chg >= 0 ? 'up' : 'down'} ${Math.abs(q.chg).toFixed(2)}% in 24 hours` : ''}. Show its chart` : `${n}: no price yet`;
+    return `<button type="button" class="snap-t" data-sym="${esc(s)}" aria-label="${esc(say)}"><span class="snap-n">${esc(n)}</span>
+      <b class="snap-p">${q ? fmt(q.p) : q === null ? '<span class="plabel">Unavailable</span>' : wait}</b><span class="snap-c">${q ? pct(q.chg) : ''}${q ? '<small>24 h</small>' : ''}</span>${spark(cs)}</button>`;
+  });
+  const r = lbRate(), rd = lb.data && lb.data.rate;
+  tiles.push(`<a class="snap-t snap-lb" href="#lebanon/rate"><span class="snap-n">1 US dollar in Lebanon</span><b class="snap-p">${r ? `${r.toLocaleString('en-US')} <small>LBP</small>` : lb.data === null && !lb.at ? wait : '<span class="plabel">Unavailable</span>'}</b>
+    <span class="snap-c"><span class="kind sched">Scheduled</span></span><span class="snap-src">${rd ? `${esc(rd.source)}, ${longDay(rd.as_of)}` : ''}</span></a>`);
+  $('#snap').innerHTML = tiles.join('');
+  if (focus) { const b = $(`#snap [data-sym="${focus}"]`); if (b) b.focus(); }
+  $('#snap-upd').textContent = quotesAt ? `Live · updated ${new Date(quotesAt).toLocaleTimeString()}` : quotesBad ? 'Prices could not update. Retrying…' : 'Loading prices…';
+  const m = usMarket();
+  $('#snap-status').innerHTML = (m ? `<span class="mstat${m.open ? ' on' : ''}">US stock exchanges ${m.open ? 'open' : 'closed'}</span>` : '') + '<span class="mstat on">Crypto trades 24/7</span>';
+  const sp = snapBars['FOREXCOM:SPXUSD'], gd = snapBars['OANDA:XAUUSD'];
+  $('#ex-spark').innerHTML = spark(sp || gd, 'wide');
+  $('#ex-spark-cap').textContent = sp ? 'S&P 500, last 30 days' : gd ? 'Gold, last 30 days' : 'Stocks, metals, crypto and currencies';
+}
+function initSnap() {
+  drawSnap(); loadSnapBars();
+  setInterval(() => { if (!$('#v-overview').hidden && !document.hidden) loadSnapBars(); }, 30 * 60e3);
+  $('#snap').addEventListener('click', e => {
+    const b = e.target.closest('[data-sym]'); if (!b) return;
+    $('#as-pick').value = b.dataset.sym; drawAsset(); go('#markets/chart');
+  });
+}
+
 // ---------------------------------------------------------------- Overview: Lebanon summary (same data as the Lebanon tab)
 function drawLocal() {
+  drawSnap();
   const r = lbRate(), f = lb.data && lb.data.fuel, wait = '<span class="skel" style="width:6em"></span>';
   const row = (k, v, sub = '') => `<div><dt>${k}</dt><dd><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</dd></div>`;
   const usd = (k, x) => row(k, usd2(x), r ? lbpFmt(x * r) : '');
@@ -428,15 +506,28 @@ function drawLocal() {
   $('#ov-rent').innerHTML = top.sort((a, b) => b.month - a.month).map(a => row(esc(a.name), `${usd0(a.month)}<em>/month</em>`, `${a.n} homes`)).join('');
 }
 
-INIT.overview = () => {
+// The meters, price list and chart live on Global Markets; the Overview's headline and snapshot use the same data.
+let mkt = false;
+const mktOn = () => !$('#v-overview').hidden || !$('#v-markets').hidden;
+function startMarkets() {
+  if (mkt) return;
+  mkt = true;
   loadMeters();
-  setInterval(() => { if (!$('#v-overview').hidden && !document.hidden) loadMeters(); }, 60e3);
+  setInterval(() => { if (mktOn() && !document.hidden) loadMeters(); }, 60e3);
   initPrices(); initAsset();
+  $('#px-cats').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    pxCat = b.dataset.cat; drawPxCats(); drawPrices();
+    const f = $$('#px-cats [data-cat]').find(x => x.dataset.cat === pxCat); if (f) f.focus();
+  });
+}
+INIT.overview = () => {
+  startMarkets(); initSnap();
   tv('tv-news-mini', 'timeline', { feedMode: 'all_symbols', displayMode: 'compact' });
-  $('#v-overview .jump').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) document.getElementById(b.dataset.jump).scrollIntoView(); });
   drawLocal(); loadLb();
   loadRents().catch(() => { ri.failed = true; }).then(drawLocal);
 };
+INIT.markets = startMarkets;
 
 // ---------------------------------------------------------------- Signals: scenario simulator
 // Bull / Base / Bear cases built with the rules of the Day Trader and Trader skill packs (see js/scenario.js).
@@ -670,7 +761,8 @@ const loadLb = () => lbReady = lbReady || (async () => {
 // Coins and bars. Each has a price a Lebanese seller asked (usd) while the metal's ounce price was ref, so the price today
 // is usd x live ounce price / ref. To refresh the mark-ups, replace usd and ref together (and the date in index.html).
 // [category, name, weight, fine grams, usd, ref, source, photo]
-const Z = 'Zoughaib & Sons', T = '961today', BL_CATS = [['', 'All'], ['swiss', 'Valcambi and Swiss bars'], ['local', 'Local bars'], ['coin', 'Gold coins'], ['silver', 'Silver']];
+const Z = 'Zoughaib & Sons', T = '961today', BL_CATS = [['', 'All'], ['swiss', 'Gold bars: Swiss and Valcambi'], ['local', 'Gold bars: local'], ['coin', 'Gold coins'], ['silver', 'Silver bars']];
+const PHOTO = { valcambi: 'valcambi-gold-bar', ingots: 'gold-ingots', lira: 'gold-half-sovereign', silver: 'silver-bar' };
 const BULLION = [
   ...[['1 g', 1, 157.26], ['2.5 g', 2.5, 372.16], ['5 g', 5, 723.32], ['10 g', 10, 1425.64], ['20 g', 20, 2831.27], ['1 ounce', OZ, 4391.1], ['50 g', 50, 7063.18]].map(([w, g, usd]) => ['swiss', 'Swiss gold bar', w, g, usd, 4331.58, T, 'valcambi']),
   ...[['100 g', 100, 12198], ['250 g', 250, 30367], ['500 g', 500, 60734], ['1 kg', 1000, 121067]].map(([w, g, usd]) => ['swiss', 'Valcambi gold bar', w, g, usd, 3750.9, Z, 'valcambi']),
@@ -687,7 +779,7 @@ function lbBullion() {
   $('#bl-cats').innerHTML = BL_CATS.map(([k, n]) => `<button type="button" data-cat="${k}" aria-selected="${k === blCat}" aria-pressed="${k === blCat}">${n}</button>`).join('');
   $('#bl-list').innerHTML = BULLION.filter(b => !blCat || b[0] === blCat).map(b => {
     const p = blPrice(b), value = p && b[3] * blMetal(b).price / OZ;
-    return `<article class="card bl-item"><div class="bl-pic">${b[7] ? `<img class="p-${b[7]}" src="img/${b[7]}.webp" alt="" loading="lazy" decoding="async">` : '<svg class="ico"><use href="#i-coins"/></svg>'}<b>${b[2]}</b></div>
+    return `<article class="card bl-item"><div class="bl-pic">${b[7] ? `<img class="p-${b[7]}" src="assets/images/products/${PHOTO[b[7]]}.webp" alt="" loading="lazy" decoding="async">` : '<svg class="ico"><use href="#i-coins"/></svg>'}<b>${b[2]}</b></div>
       <h3>${esc(b[1])}</h3><div class="lb-val">${p ? both(p) : '<b>–</b><span>No live price right now</span>'}</div>
       <p class="meta">${p ? `${((p / value - 1) * 100).toFixed(1)}% above metal value<br>` : ''}Mark-up: ${esc(b[6])}</p></article>`;
   }).join('');
@@ -789,7 +881,33 @@ function drawRents() {
   const s = riState();
   $('#lb-r-size').setAttribute('aria-invalid', !s.size);
   if (!ri.data) return;
-  riTiles(s); riMap(s); riTable(s);
+  riTiles(s); riMap(s); riTable(s); riSel(s);
+}
+function riSelect(key) { ri.sel = key; riSel(riState()); }
+function riSel(s) {
+  const box = $('#lb-ri-sel'); if (!ri.data) return;
+  const bed = s.bed === '' ? 'any bedrooms' : `${s.bed === '4' ? '4+' : s.bed} bedroom${s.bed === '1' ? '' : 's'}`;
+  const filters = [s.size ? `${s.size} m²` : 'no size set', s.type === '' ? 'any property' : s.type === '0' ? 'apartments' : 'houses and villas', bed, s.max === Infinity ? 'any rent' : `up to ${usd0(s.max)}/month`, s.method === 'avg' ? 'average' : 'median'].join(' · ');
+  let main = '<p class="ri-sel-hint">Pick an area on the map or in the table below to see its rent here.</p>';
+  if (ri.sel) {
+    const [lvl, id] = [ri.sel[0], ri.sel.slice(2)], a = riAreas(lvl, s).find(x => x.key === ri.sel) || riArea(lvl, lvl === 'p' ? +id : id, [], s);
+    const where = [a.district, a.governorate].filter((x, i, l) => x && x !== a.name && l.indexOf(x) === i).join(', ');
+    const cell = (k, v, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    main = `<div class="ri-sel-name"><small>Selected location</small><b>${esc(a.name)}</b>${where ? `<span>${esc(where)}</span>` : ''}</div>` + (a.avg == null
+      ? `<dl class="ri-sel-nums">${cell('Status', 'Insufficient data', `${a.n} observation${a.n === 1 ? '' : 's'}; at least ${ri.lib.COVERAGE.low} needed`)}</dl>`
+      : `<dl class="ri-sel-nums">${s.size ? cell(`Rent, ${s.size} m²`, `${usd0(a.month)}<em>/month</em>`, s.method === 'avg' ? 'average' : 'median') : ''}${cell('Per m²', usd2(a.rate), s.method === 'avg' ? `average · median ${usd2(a.median)}` : `median · average ${usd2(a.avg)}`)}${cell('Observations', a.n, `${a.coverage} coverage`)}${cell('Updated', new Date(ri.data.last_success).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }), 'last refresh')}</dl>`);
+  }
+  box.innerHTML = `${main}<p class="ri-sel-foot"><span>Showing: ${filters}</span><span>Asking rents from ads, not signed contracts. Fewer than ${ri.lib.COVERAGE.low} homes: no price.</span></p>`;
+}
+// Centre the map on an area and open its marker (from the table or the search)
+function riGo(key) {
+  ri.sel = key;
+  if (!lb.map || !ri.data) { riSel(riState()); return; }
+  const p = ri.place.get(+key.slice(2)); if (!p) return;
+  lb.map.closePopup(); lb.map.setView([p.lat, p.lon], 14, { animate: false }); riMap(riState());
+  $('#lb-map').scrollIntoView({ block: 'center' });
+  const m = ri.marks.get(key); if (m) m.openPopup();
+  riSel(riState());
 }
 function riTiles(s) {
   const rows = ri.data.rows.filter(r => (s.type === '' || r[6] === +s.type) && (s.bed === '' || (s.bed === '4' ? r[5] >= 4 : r[5] === +s.bed)));
@@ -809,7 +927,7 @@ function riMap(s) {
   if (!lb.map || !L || !ri.data) return;
   const z = lb.map.getZoom(), level = riLevel(z), areas = riAreas(level, s), box = lb.map.getBounds().pad(0.1), taken = [];
   lb.layer.clearLayers(); ri.marks.clear();
-  const add = (a, html, extra) => ri.marks.set(a.key, L.marker([a.lat, a.lon], Object.assign({ icon: L.divIcon({ className: 'rent-pin-wrap', iconSize: null, html }) }, extra)).bindPopup(() => riPopup(a, riState()), { minWidth: 260, maxWidth: 320 }).addTo(lb.layer));
+  const add = (a, html, extra) => ri.marks.set(a.key, L.marker([a.lat, a.lon], Object.assign({ icon: L.divIcon({ className: 'rent-pin-wrap', iconSize: null, html }) }, extra)).bindPopup(() => riPopup(a, riState()), { minWidth: 260, maxWidth: 320 }).on('popupopen', () => riSelect(a.key)).addTo(lb.layer));
   // best-covered areas first; a label that would overlap another becomes a dot until you zoom in
   for (const a of areas.filter(a => a.value != null).sort((a, b) => b.n - a.n)) {
     if (!box.contains([a.lat, a.lon])) continue;
@@ -877,11 +995,7 @@ async function initRentMap() {
   $('#lb-rent-table').addEventListener('click', e => {
     const sort = e.target.closest('[data-sort]');
     if (sort) { const k = sort.dataset.sort; ri.dir = ri.sort === k ? -ri.dir : ['name', 'district'].includes(k) ? 1 : -1; ri.sort = k; riTable(riState()); $(`#lb-rent-table [data-sort="${k}"]`).focus(); return; }
-    const go = e.target.closest('tr') && $('[data-area]', e.target.closest('tr')); if (!go || !lb.map) return;
-    const p = ri.place.get(+go.dataset.area.slice(2));
-    lb.map.closePopup(); lb.map.setView([p.lat, p.lon], 14, { animate: false }); riMap(riState());
-    $('#lb-map').scrollIntoView({ block: 'center' });
-    const m = ri.marks.get(go.dataset.area); if (m) m.openPopup();
+    const area = e.target.closest('tr') && $('[data-area]', e.target.closest('tr')); if (area) riGo(area.dataset.area);
   });
   try {
     await loadLeaflet();
@@ -899,10 +1013,6 @@ async function initRentMap() {
 }
 
 INIT.lebanon = async () => {
-  $('#v-lebanon .jump').addEventListener('click', e => {
-    const b = e.target.closest('[data-jump]'); if (!b) return;
-    document.getElementById(b.dataset.jump).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
   $('#bl-cats').addEventListener('click', e => {
     const b = e.target.closest('[data-cat]'); if (!b) return;
     blCat = b.dataset.cat; lbBullion(); $('#bl-list').scrollLeft = 0; $(`#bl-cats [data-cat="${blCat}"]`).focus();
@@ -974,6 +1084,70 @@ INIT.setup = () => {
     ['Saved in this browser', 'Chosen live prices, scenarios, jewellery charges, settings, theme and a short-lived market data cache']]
     .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 };
+
+// ---------------------------------------------------------------- quick search (Ctrl K, ⌘K or /)
+const QK_PAGES = [
+  ['Overview', '#overview', 'Page', 'home snapshot start'], ['Global markets', '#markets', 'Page', 'world stocks indices'],
+  ['Buy and sell pressure', '#markets/pressure', 'Global markets', 'buyers sellers volume meter'], ['Live prices', '#markets/prices', 'Global markets', 'quotes list watchlist'],
+  ['Chart and buy or sell gauge', '#markets/chart', 'Global markets', 'graph history indicators rating'], ['Reading the labels', '#markets/labels', 'Global markets', 'live estimated historical help glossary'],
+  ['Signals & insights', '#signals', 'Page', 'scenario simulator bull bear forecast odds'], ['News', '#news', 'Page', 'headlines'],
+  ['Lebanon', '#lebanon', 'Page', 'local beirut'], ['Dollar rate in Lebanon', '#lebanon/rate', 'Lebanon', 'usd lbp lira exchange currency'],
+  ['Gold and silver in Lebanon', '#lebanon/gold', 'Lebanon', 'ounce gram karat 18k 21k 24k'], ['Coins and bars', '#lebanon/bars', 'Lebanon', 'valcambi lira bullion'],
+  ['Jewellery calculator', '#lebanon/jewellery', 'Lebanon', 'jewelry commission making charge'], ['Fuel prices', '#lebanon/fuel', 'Lebanon', 'gasoline benzine diesel gas cylinder petrol'],
+  ['Real estate and rentals', '#lebanon/rent', 'Lebanon', 'rent apartment house property map square metre'], ['Settings', '#setup', 'Page', 'theme dark light risk jewellery install'],
+];
+let qkHits = [], qkAt = 0;
+function qkFind(text) {
+  const q = text.trim().toLowerCase();
+  const pages = QK_PAGES.map(([n, h, k, w]) => ({ n, k, hay: `${n} ${k} ${w}`.toLowerCase(), run: () => go(h) }));
+  const own = PRICE_ALL.concat(picks.filter(s => !PRICE_ALL.some(x => x[0] === s)).map(s => [s, assetName(s)]));
+  const chart = s => () => { startMarkets(); $('#as-pick').value = s; drawAsset(); go('#markets/chart'); };
+  const assets = own.map(([s, n]) => ({ n, k: 'Chart', hay: `${n} ${s}`.toLowerCase(), run: chart(s) }))
+    .concat(CATALOG.filter(c => !noData.has(c[0]) && !own.some(x => x[0] === c[0])).map(c => ({ n: c[1], k: 'Add to Live prices', hay: `${c[1]} ${c[0]} ${c[3] || ''}`.toLowerCase(), run: () => { startMarkets(); setPicks(picks.concat(c[0])); chart(c[0])(); } })));
+  const areas = ri.data ? riAreas('p', riState()).filter(a => a.avg != null).map(a => ({ n: a.name, k: `Rent · ${a.district || 'Lebanon'}`, hay: `${a.name} ${a.district} rent`.toLowerCase(), run: () => { go('#lebanon/rent'); setTimeout(() => riGo(a.key), 50); } })) : [];
+  if (!q) return pages.slice(0, 9);
+  const score = x => x.hay.startsWith(q) ? 0 : x.hay.includes(' ' + q) ? 1 : x.hay.includes(q) ? 2 : 9;
+  return pages.concat(assets, areas).map(x => [score(x), x]).filter(([v]) => v < 9).sort((a, b) => a[0] - b[0]).slice(0, 9).map(x => x[1]);
+}
+function qkDraw() {
+  qkHits = qkFind($('#qk-q').value); qkAt = Math.min(qkAt, Math.max(qkHits.length - 1, 0));
+  $('#qk-list').innerHTML = qkHits.map((x, i) => `<li role="option" id="qk-${i}" aria-selected="${i === qkAt}" data-i="${i}"><span>${esc(x.n)}</span><small>${esc(x.k)}</small></li>`).join('')
+    || '<li class="qk-none" role="presentation">Nothing found. Try a section, an asset or a town.</li>';
+  $('#qk-q').setAttribute('aria-activedescendant', qkHits.length ? 'qk-' + qkAt : '');
+}
+function qkOpen() { const d = $('#qk'); if (d.open) return; $('#qk-q').value = ''; qkAt = 0; qkDraw(); d.showModal(); $('#qk-q').focus(); }
+function qkRun(i) { const x = qkHits[i]; if (!x) return; $('#qk').close(); x.run(); }
+$('#qk-open').addEventListener('click', qkOpen);
+$('#qk-q').addEventListener('input', () => { qkAt = 0; qkDraw(); });
+$('#qk-q').addEventListener('keydown', e => {
+  const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (d && qkHits.length) { e.preventDefault(); qkAt = (qkAt + d + qkHits.length) % qkHits.length; qkDraw(); $('#qk-' + qkAt).scrollIntoView({ block: 'nearest' }); }
+});
+$('#qk-form').addEventListener('submit', e => { e.preventDefault(); qkRun(qkAt); });
+$('#qk-list').addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) qkRun(+li.dataset.i); });
+$('#qk').addEventListener('click', e => { if (e.target === $('#qk')) $('#qk').close(); }); // click outside the box
+addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+  if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); qkOpen(); }
+});
+if (/Mac|iPhone|iPad/.test(navigator.platform)) $('#qk-open kbd').textContent = '⌘K';
+
+// ---------------------------------------------------------------- section navigation: highlight the section in view
+for (const nav of $$('.subnav')) {
+  const view = nav.closest('.view').id.slice(2), links = new Map();
+  for (const a of $$('a[data-sub]', nav)) { const el = document.getElementById(SUBS[view][a.dataset.sub]); if (el) links.set(a.dataset.sub === 'top' ? $('.lb-hero', el) || el : el, a); }
+  const mark = a => { for (const l of links.values()) l.toggleAttribute('aria-current', l === a); if (a) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); };
+  const seen = new Set(), io = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target);
+    const first = [...links.keys()].find(el => seen.has(el));
+    if (first && !links.get(first).hasAttribute('aria-current')) mark(links.get(first));
+  }, { rootMargin: '-130px 0px -55% 0px' });
+  for (const el of links.keys()) io.observe(el);
+}
+
+// ---------------------------------------------------------------- photographs fade in once loaded (no motion when reduced)
+document.documentElement.classList.add('js');
+for (const i of $$('img.ph')) { if (i.complete) i.classList.add('in'); else { i.addEventListener('load', () => i.classList.add('in'), { once: true }); i.addEventListener('error', () => i.classList.add('in'), { once: true }); } }
 
 // ---------------------------------------------------------------- start
 route();
