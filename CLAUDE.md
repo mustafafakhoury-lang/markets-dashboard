@@ -7,7 +7,7 @@ Static site (vanilla HTML, CSS and JS, no build step) served by GitHub Pages. De
 **This is an area-based rental market intelligence platform, not a property listing platform.** Permanent rules:
 
 - One market profile and at most one map marker per area. Never show individual ads, photos, agent contacts or booking buttons.
-- Area zones are OpenStreetMap boundaries only (`config/lebanon-zones.json`, built by `scripts/rent-index/build-zones.mjs`). An area without one stays a dot; never draw or guess a boundary.
+- Area zones are OpenStreetMap boundaries only (`config/lebanon-zones.json`, built by `scripts/rent-index/build-zones.mjs`): the area's own, or else the smallest official boundary around it that holds no other area, named on the page. Otherwise the area stays a dot; never draw or guess a boundary.
 - Individual ads are background observations, used only to calculate area statistics.
 - Never invent a rent, a coordinate, a history or a source. Too few observations means "Insufficient data".
 - Never label a median as an average. Call the rents advertised asking rents, not signed contracts.

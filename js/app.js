@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '22';
+const APP_VERSION = '23';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- assets
@@ -835,7 +835,7 @@ function loadLeaflet() {
 // ---- rental price index: one price per area, never one marker per property. Observations, history and the place list
 // are loaded once; every filter change only recalculates in the browser (scripts/rent-index/lib.mjs has the formulas).
 const usd0 = x => x == null ? '–' : '$' + Math.round(x).toLocaleString('en-US');
-const ri = { lib: null, data: null, hist: {}, places: [], place: new Map(), gov: new Map(), zones: { p: {}, d: {}, g: {} }, marks: new Map() };
+const ri = { lib: null, data: null, hist: {}, places: [], place: new Map(), gov: new Map(), zones: { p: {}, d: {}, g: {}, via: {} }, marks: new Map() };
 const riLevel = z => z < 9 ? 'g' : z < 11 ? 'd' : 'p';
 function riState() {
   const size = +$('#lb-r-size').value, on = id => $(`#${id} [aria-pressed=true]`).dataset.v;
@@ -864,8 +864,10 @@ const riShow = (x, s) => s.show === 'sqm' ? usd2(x) : usd0(x);
 const riRange = (a, s) => s.show === 'sqm' || !s.size ? `${usd2(a.lo)} – ${usd2(a.hi)}` : `${usd0(a.lo * s.size)} – ${usd0(a.hi * s.size)}`;
 const riUnit = s => s.show === 'sqm' || !s.size ? 'per m², each month' : `a month for ${s.size} m²`;
 const riTip = (a, s) => a.value == null
-  ? `<div class="rent-tip"><b>${esc(a.name)}</b><span>Not enough ads yet for a price</span></div>`
-  : `<div class="rent-tip"><b>${esc(a.name)}</b><strong>${riRange(a, s)}</strong><span>Typical asking rent, ${riUnit(s)}</span></div>`;
+  ? `<div class="rent-tip"><b>${esc(a.name)}</b><span>Not enough ads yet for a price</span>${riVia(a)}</div>`
+  : `<div class="rent-tip"><b>${esc(a.name)}</b><strong>${riRange(a, s)}</strong><span>Typical asking rent, ${riUnit(s)}</span>${riVia(a)}</div>`;
+// an area with no boundary of its own is drawn with the official one around it, and says so
+const riVia = a => { const v = a.key[0] === 'p' && ri.zones.via[a.key.slice(2)]; return v ? `<small>Outline: the ${esc(v)} boundary around it</small>` : ''; };
 // One teal, lighter = lower rent. Dark mode runs from the dark surface up to the bright end.
 const RI_RAMP = { light: ['#D3F0EB', '#9ADFD3', '#52C2B0', '#14917F', '#0B5F55'], dark: ['#10433D', '#156458', '#1D8C7B', '#2DBFA9', '#8DE9DA'] };
 
@@ -956,7 +958,7 @@ const local = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
   const [lib, data, hist, osm, zones] = await Promise.all([import(new URL('scripts/rent-index/lib.mjs', document.baseURI).href), lbJson('rent-index/index.json'), lbJson('rent-index/history.json'), local('config/lebanon-places.json'), local('config/lebanon-zones.json')]);
   if (!data || !osm) throw new Error('The rent data could not be loaded. Check your connection and reload.');
   // outlines are optional: without them every area is a dot
-  Object.assign(ri, { lib, data, hist: hist || {}, places: lib.gazetteer(osm.places), centre: new Map(), zones: Object.assign({ p: {}, d: {}, g: {} }, zones || {}) });
+  Object.assign(ri, { lib, data, hist: hist || {}, places: lib.gazetteer(osm.places), centre: new Map(), zones: Object.assign({ p: {}, d: {}, g: {}, via: {} }, zones || {}) });
   for (const p of ri.places) { ri.place.set(p.id, p); ri.gov.set(p.district, p.governorate); }
   // a region's marker sits at the middle of its own places
   for (const [lvl, f] of [['d', 'district'], ['g', 'governorate']]) for (const name of new Set(ri.places.map(p => p[f]))) {

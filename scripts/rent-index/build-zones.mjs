@@ -86,19 +86,29 @@ const regions = await overpass(`${LB}rel(area.lb)[boundary=administrative][admin
 await new Promise(r => setTimeout(r, 5000));
 const local = await overpass(`(rel[boundary=administrative][admin_level~"^(6|7|8|9|10)$"](${bbox});rel[place~"^(city|town|village|suburb|neighbourhood|quarter)$"](${bbox}););out geom;`);
 
-const cands = local.map(r => ({ names: [r.tags['name:en'], r.tags.name, r.tags.int_name, r.tags['name:fr'], r.tags.alt_name, r.tags.official_name].filter(Boolean).flatMap(n => [n, ...n.split(/,| and /)]).map(norm), polys: polygons(r) }))
+const cands = local.map(r => ({ label: en(r.tags), names: [r.tags['name:en'], r.tags.name, r.tags.int_name, r.tags['name:fr'], r.tags.alt_name, r.tags.official_name].filter(Boolean).flatMap(n => [n, ...n.split(/,| and /)]).map(norm), polys: polygons(r) }))
   .filter(c => c.polys.length).map(c => Object.assign(c, { area: area(c.polys) }));
 const zones = {}, missing = [];
 for (const p of used) {
   const keys = [p.name, ...(p.also || [])].map(norm);
   const hit = cands.filter(c => inPoly(c.polys, [p.lat, p.lon]) && c.names.some(n => keys.some(k => like(n, k)))).sort((a, b) => b.area - a.area)[0]; // same name at two levels (a quarter and its sector): the whole quarter
-  if (hit) zones[p.id] = pack(hit.polys, 0.00012, 5); else missing.push(p.name);
+  if (hit) { zones[p.id] = pack(hit.polys, 0.00012, 5); hit.taken = true; } else missing.push(p);
+}
+// An area with no boundary of its own takes the smallest official boundary around it, but only one that holds no other
+// area of the index and is not already another area's zone. The page names that boundary, so the outline is never
+// passed off as the area's own limits.
+const via = {}, dots = [];
+for (const p of missing) {
+  const host = cands.filter(c => !c.taken && inPoly(c.polys, [p.lat, p.lon])).sort((a, b) => a.area - b.area)[0];
+  if (host && !used.some(o => o !== p && inPoly(host.polys, [o.lat, o.lon]))) { zones[p.id] = pack(host.polys, 0.00012, 5); via[p.id] = host.label; host.taken = true; }
+  else dots.push(p.name);
 }
 const region = lvl => Object.fromEntries(regions.filter(r => r.tags.admin_level === lvl).map(r => [short(en(r.tags)), pack(polygons(r), lvl === '4' ? 0.0015 : 0.0008, 4)]));
 const gov = region('4'), dist = region('5');
 if (gov.Beirut && !dist.Beirut) dist.Beirut = gov.Beirut; // Beirut is a governorate with no districts below it
 
-const out = { source: 'OpenStreetMap contributors (ODbL)', built: new Date().toISOString().slice(0, 10), about: 'Area outlines for the rent map. p: place id -> polygons, d: district, g: governorate. Each polygon is [outer ring, ...holes] of [lat, lon].', p: zones, d: dist, g: gov };
+const out = { source: 'OpenStreetMap contributors (ODbL)', built: new Date().toISOString().slice(0, 10), about: 'Area outlines for the rent map. p: place id -> polygons, via: place id -> name of the official boundary used when the area has none of its own, d: district, g: governorate. Each polygon is [outer ring, ...holes] of [lat, lon].', p: zones, via, d: dist, g: gov };
 await writeFile(new URL('config/lebanon-zones.json', ROOT), JSON.stringify(out) + '\n');
-console.log(`${Object.keys(zones).length} of ${used.length} areas outlined; districts ${Object.keys(dist).length}, governorates ${Object.keys(gov).length}.`);
-if (missing.length) console.log('No OpenStreetMap outline (shown as points):', missing.join(', '));
+console.log(`${Object.keys(zones).length} of ${used.length} areas outlined (${Object.keys(via).length} by the boundary around them); districts ${Object.keys(dist).length}, governorates ${Object.keys(gov).length}.`);
+if (Object.keys(via).length) console.log('Boundary around them:', Object.entries(via).map(([id, n]) => `${byId.get(+id).name} -> ${n}`).join(', '));
+if (dots.length) console.log('No boundary (shown as dots):', dots.join(', '));
