@@ -428,7 +428,7 @@
       <figure><img class="ph" src="assets/images/lebanon/beirut-skyline-flag-1280.webp" srcset="assets/images/lebanon/beirut-skyline-flag-640.webp 640w, assets/images/lebanon/beirut-skyline-flag-1280.webp 1280w, assets/images/lebanon/beirut-skyline-flag-1920.webp 1920w" sizes="(max-width: 760px) 100vw, 38vw" width="1920" height="1440" alt="Residential towers in Beirut under a Lebanese flag" loading="lazy" decoding="async" style="object-position:50% 35%"><figcaption>Beirut skyline. Photo for illustration, not a listing.</figcaption></figure>
       <div>
         <p class="ri-lede">What does a home cost to rent, area by area?</p>
-        <p>Qimto turns advertised asking rents into one price per town or neighbourhood. Choose a size and filters, then pick an area on the map or in the table. Individual ads are never shown.</p>
+        <p>Qimto turns advertised asking rents into one price per town or neighbourhood. Each area is shaded by its rent. Hover over or tap an area to see its typical range, from the lower to the higher end. Individual ads are never shown.</p>
       </div>
     </div>
     <article class="card">
@@ -438,27 +438,22 @@
         <label>Property<select id="lb-r-type"><option value="">Any</option><option value="0">Apartment</option><option value="1">House or villa</option></select></label>
         <label>Bedrooms<select id="lb-r-bed"><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></label>
         <label>Max monthly rent<select id="lb-r-max"><option value="">Any</option><option value="500">$500</option><option value="750">$750</option><option value="1000">$1,000</option><option value="1500">$1,500</option><option value="2000">$2,000</option><option value="3000">$3,000</option><option value="5000">$5,000</option></select></label>
-        <div class="ri-seg" id="lb-r-method" role="group" aria-label="Calculation"><button type="button" data-v="avg" aria-pressed="true">Average</button><button type="button" data-v="median" aria-pressed="false">Median</button></div>
         <div class="ri-seg" id="lb-r-show" role="group" aria-label="Price shown"><button type="button" data-v="month" aria-pressed="true">Monthly rent</button><button type="button" data-v="sqm" aria-pressed="false">Rent per m²</button></div>
       </form>
-      <div class="ri-sel" id="lb-ri-sel" aria-live="polite"></div>
       <div class="lb-map-wrap">
-        <div class="lb-map" id="lb-map" role="region" aria-label="Map of rental prices by area"></div>
+        <div class="lb-map" id="lb-map" role="region" aria-label="Map of rental prices by area. Use the site search to find an area by name."></div>
         <div class="lb-map-count" id="lb-map-count" aria-live="polite" hidden></div>
         <div class="lb-map-msg" id="lb-map-msg" hidden></div>
       </div>
-      <div class="lb-map-key" id="lb-map-key" hidden><span><i class="rent-pill"></i>20+ observations</span><span><i class="rent-pill approx"></i>10–19</span><span><i class="rent-dot"></i>Zoom in for the price</span><span><i class="rent-dot none"></i>Insufficient data</span></div>
+      <div class="lb-map-key" id="lb-map-key" hidden></div>
       <div id="lb-ri-warn"></div>
     </article>
     <div class="lb-avgs" id="lb-ri-tiles"></div>
     <p class="fine" id="lb-ri-skew"></p>
-    <article class="card flush">
-      <div class="ri-find"><label for="lb-r-find">Compare areas</label><input id="lb-r-find" type="search" placeholder="Search any town or neighbourhood" autocomplete="off"></div>
-      <div class="scroll ri-scroll" tabindex="0" role="region" aria-label="Rental prices by area"><table class="lb-table ri-table" id="lb-rent-table" aria-label="Rental prices by area"></table></div>
-    </article>
     <details class="ri-how"><summary>How these prices are calculated</summary>
       <p>Each area's price comes from apartments and houses advertised for rent there in the last 90 days, read from One Souq's public list about every 48 hours. These are asking rents, not signed contracts.</p>
-      <p>Average = the mean of each home's own rent per m². Median = the middle value. Estimate = your size × that rate. When an area has at least 10 homes within 25% of your size, only those set the rate. The typical range covers the middle half of homes.</p>
+      <p>Each area's shade is its median rent per m² (times your size for monthly rents), split into five equal groups from lower to higher. The range shown for an area is its typical range: the middle half of its homes, from the 25th to the 75th percentile, so a single unusually cheap or expensive ad does not set it. When an area has at least 10 homes within 25% of your size, only those set the figures.</p>
+      <p>Outlines are the town and neighbourhood boundaries in OpenStreetMap. An area OpenStreetMap has no outline for, such as Downtown Beirut, shows as a dot at its centre. Zoom out to see districts, then governorates.</p>
       <p>Coverage describes the sample size only: High 50 or more, Medium 20–49, Low 10–19. Below 10, no price is shown. Districts and governorates are calculated from all of their homes. The 30- and 90-day changes cover all homes in the area, whatever the filters. Bedroom filters leave out homes whose ad gives no bedroom count.</p>
     </details>
   </section>

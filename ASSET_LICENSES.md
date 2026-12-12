@@ -57,5 +57,6 @@ Other Arabic text on the site (such as لبنان) uses the visitor's system Ara
 ## Third-party content loaded at run time (not stored here)
 
 - Map tiles: © OpenStreetMap contributors (ODbL), credited on the map.
+- Rent-map zones (`config/lebanon-zones.json`) and the place list (`config/lebanon-places.json`): OpenStreetMap boundaries and places, © OpenStreetMap contributors (ODbL), simplified. The map credits OpenStreetMap.
 - Map library: Leaflet 1.9.4 (BSD-2-Clause), from cdnjs.
 - News and indicator widgets: TradingView embeds, under TradingView's widget terms.

@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '21';
+const APP_VERSION = '22';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- assets
@@ -107,6 +107,7 @@ function applyTheme(pref) {
   if (root.dataset.theme === mode) return;
   root.dataset.theme = mode;
   redrawWidgets();
+  dispatchEvent(new Event('mp-theme'));
 }
 function setTheme(pref) { store.set('mp-theme', pref); applyTheme(pref); }
 $('#theme-toggle').addEventListener('click', () => setTheme(dark() ? 'light' : 'dark'));
@@ -834,11 +835,11 @@ function loadLeaflet() {
 // ---- rental price index: one price per area, never one marker per property. Observations, history and the place list
 // are loaded once; every filter change only recalculates in the browser (scripts/rent-index/lib.mjs has the formulas).
 const usd0 = x => x == null ? '–' : '$' + Math.round(x).toLocaleString('en-US');
-const ri = { lib: null, data: null, hist: {}, places: [], place: new Map(), gov: new Map(), sort: 'month', dir: -1, marks: new Map(), pop: false };
+const ri = { lib: null, data: null, hist: {}, places: [], place: new Map(), gov: new Map(), zones: { p: {}, d: {}, g: {} }, marks: new Map() };
 const riLevel = z => z < 9 ? 'g' : z < 11 ? 'd' : 'p';
 function riState() {
   const size = +$('#lb-r-size').value, on = id => $(`#${id} [aria-pressed=true]`).dataset.v;
-  return { size: size >= 20 && size <= 800 ? size : null, type: $('#lb-r-type').value, bed: $('#lb-r-bed').value, max: +$('#lb-r-max').value || Infinity, method: on('lb-r-method'), show: on('lb-r-show') };
+  return { size: size >= 20 && size <= 800 ? size : null, type: $('#lb-r-type').value, bed: $('#lb-r-bed').value, max: +$('#lb-r-max').value || Infinity, method: 'median', show: on('lb-r-show') };
 }
 // Areas of one level (p place, d district, g governorate) under the current filters. A region is calculated from its
 // own homes, not from its neighbourhoods' averages.
@@ -858,56 +859,31 @@ function riArea(level, id, rows, s) {
     value: s.show === 'sqm' ? rate : month, d30: ri.lib.change(ri.hist[key], 30, s.method), d90: ri.lib.change(ri.hist[key], 90, s.method) });
 }
 const riShow = (x, s) => s.show === 'sqm' ? usd2(x) : usd0(x);
-const riPct = x => x == null ? '<span class="plabel">not enough history yet</span>' : `<span class="chg ${x > 0 ? 'up' : x < 0 ? 'down' : 'flat'}">${sgn(x)}</span>`;
-const riKind = { High: 'reported', Medium: 'info', Low: 'warn', Insufficient: '' };
-
-function riPopup(a, s) {
-  const word = s.method === 'avg' ? 'average' : 'median', src = `<a href="${esc(ri.data.source_url)}" target="_blank" rel="noopener">${esc(ri.data.source)}</a>`;
-  const head = `<div class="rent-pop"><b>${esc(a.name)}</b><span>${esc([a.district, a.governorate].filter((x, i, l) => x && x !== a.name && l.indexOf(x) === i).join(', '))}</span>`;
-  if (a.avg == null) {
-    const region = riAreas('d', Object.assign({}, s, { max: Infinity })).find(d => d.key === 'd:' + a.district);
-    return `${head}<dl><dt>Status</dt><dd><b>Insufficient data</b></dd><dt>Observations</dt><dd>${a.n} (at least ${ri.lib.COVERAGE.low} needed)</dd></dl>${region && region.avg != null ? `<small>For reference, the whole ${esc(a.district)} district: ${usd2(region.rate)}/m² ${word}, from ${region.n} homes.</small>` : ''}</div>`;
-  }
-  const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
-  // the same rate split by type and bedrooms, where a group has enough homes of its own
-  const split = [['Apartments', x => x.type === 0], ['Houses', x => x.type === 1], ['1 bedroom', x => x.beds === 1], ['2 bedrooms', x => x.beds === 2], ['3 bedrooms', x => x.beds === 3], ['4+ bedrooms', x => x.beds >= 4]]
-    .map(([n, f]) => [n, ri.lib.profile(a.rows.filter(f))]).filter(([, g]) => g.avg != null && g.n < a.n).map(([n, g]) => row(n, `${usd2(g[s.method])}/m² (${g.n})`)).join('');
-  return `${head}<dl>${s.size ? row(`Estimate, ${s.size} m²`, `<b>${usd0(a.month)}</b>/month`) : ''}${row('Average', `${usd2(a.avg)}/m²`)}${row('Median', `${usd2(a.median)}/m²`)}
-    ${row('Typical range', `${usd2(a.lo)} – ${usd2(a.hi)}/m²`)}${row('Observations', `${a.n}${a.similar ? ` (${a.used} of similar size set the rate)` : ''}`)}${split}${row('30-day change', riPct(a.d30))}${row('90-day change', riPct(a.d90))}
-    ${row('Sample coverage', a.coverage)}${row('Source', src)}${row('Updated', when(ri.data.last_success))}</dl><small>Advertised asking rents, not signed contracts. ${s.size ? `Estimate = ${s.size} m² × ${word} rent per m².` : ''}</small></div>`;
-}
+// The typical range: the middle half of an area's homes (25th to 75th percentile of rent per m²), so one unusually
+// cheap or expensive ad never sets it. Monthly for the chosen size, or per m².
+const riRange = (a, s) => s.show === 'sqm' || !s.size ? `${usd2(a.lo)} – ${usd2(a.hi)}` : `${usd0(a.lo * s.size)} – ${usd0(a.hi * s.size)}`;
+const riUnit = s => s.show === 'sqm' || !s.size ? 'per m², each month' : `a month for ${s.size} m²`;
+const riTip = (a, s) => a.value == null
+  ? `<div class="rent-tip"><b>${esc(a.name)}</b><span>Not enough ads yet for a price</span></div>`
+  : `<div class="rent-tip"><b>${esc(a.name)}</b><strong>${riRange(a, s)}</strong><span>Typical asking rent, ${riUnit(s)}</span></div>`;
+// One teal, lighter = lower rent. Dark mode runs from the dark surface up to the bright end.
+const RI_RAMP = { light: ['#D3F0EB', '#9ADFD3', '#52C2B0', '#14917F', '#0B5F55'], dark: ['#10433D', '#156458', '#1D8C7B', '#2DBFA9', '#8DE9DA'] };
 
 function drawRents() {
   const s = riState();
   $('#lb-r-size').setAttribute('aria-invalid', !s.size);
   if (!ri.data) return;
-  riTiles(s); riMap(s); riTable(s); riSel(s);
+  riTiles(s); riMap(s);
 }
-function riSelect(key) { ri.sel = key; riSel(riState()); }
-function riSel(s) {
-  const box = $('#lb-ri-sel'); if (!ri.data) return;
-  const bed = s.bed === '' ? 'any bedrooms' : `${s.bed === '4' ? '4+' : s.bed} bedroom${s.bed === '1' ? '' : 's'}`;
-  const filters = [s.size ? `${s.size} m²` : 'no size set', s.type === '' ? 'any property' : s.type === '0' ? 'apartments' : 'houses and villas', bed, s.max === Infinity ? 'any rent' : `up to ${usd0(s.max)}/month`, s.method === 'avg' ? 'average' : 'median'].join(' · ');
-  let main = '<p class="ri-sel-hint">Pick an area on the map or in the table below to see its rent here.</p>';
-  if (ri.sel) {
-    const [lvl, id] = [ri.sel[0], ri.sel.slice(2)], a = riAreas(lvl, s).find(x => x.key === ri.sel) || riArea(lvl, lvl === 'p' ? +id : id, [], s);
-    const where = [a.district, a.governorate].filter((x, i, l) => x && x !== a.name && l.indexOf(x) === i).join(', ');
-    const cell = (k, v, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
-    main = `<div class="ri-sel-name"><small>Selected location</small><b>${esc(a.name)}</b>${where ? `<span>${esc(where)}</span>` : ''}</div>` + (a.avg == null
-      ? `<dl class="ri-sel-nums">${cell('Status', 'Insufficient data', `${a.n} observation${a.n === 1 ? '' : 's'}; at least ${ri.lib.COVERAGE.low} needed`)}</dl>`
-      : `<dl class="ri-sel-nums">${s.size ? cell(`Rent, ${s.size} m²`, `${usd0(a.month)}<em>/month</em>`, s.method === 'avg' ? 'average' : 'median') : ''}${cell('Per m²', usd2(a.rate), s.method === 'avg' ? `average · median ${usd2(a.median)}` : `median · average ${usd2(a.avg)}`)}${cell('Observations', a.n, `${a.coverage} coverage`)}${cell('Updated', new Date(ri.data.last_success).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }), 'last refresh')}</dl>`);
-  }
-  box.innerHTML = `${main}<p class="ri-sel-foot"><span>Showing: ${filters}</span><span>Asking rents from ads, not signed contracts. Fewer than ${ri.lib.COVERAGE.low} homes: no price.</span></p>`;
-}
-// Centre the map on an area and open its marker (from the table or the search)
+// From the search: fit the area on the map and show its range
 function riGo(key) {
-  ri.sel = key;
-  if (!lb.map || !ri.data) { riSel(riState()); return; }
+  if (!lb.map || !ri.data || !window.L) return;
   const p = ri.place.get(+key.slice(2)); if (!p) return;
-  lb.map.closePopup(); lb.map.setView([p.lat, p.lon], 14, { animate: false }); riMap(riState());
+  const z = ri.zones.p[p.id];
+  if (z) lb.map.fitBounds(window.L.polygon(z).getBounds(), { maxZoom: 15, animate: false }); else lb.map.setView([p.lat, p.lon], 14, { animate: false });
+  riMap(riState());
   $('#lb-map').scrollIntoView({ block: 'center' });
-  const m = ri.marks.get(key); if (m) m.openPopup();
-  riSel(riState());
+  const l = ri.marks.get(key); if (l) l.openTooltip(z ? undefined : [p.lat, p.lon]);
 }
 function riTiles(s) {
   const rows = ri.data.rows.filter(r => (s.type === '' || r[6] === +s.type) && (s.bed === '' || (s.bed === '4' ? r[5] >= 4 : r[5] === +s.bed)));
@@ -925,55 +901,62 @@ function riTiles(s) {
 function riMap(s) {
   const L = window.L;
   if (!lb.map || !L || !ri.data) return;
-  const z = lb.map.getZoom(), level = riLevel(z), areas = riAreas(level, s), box = lb.map.getBounds().pad(0.1), taken = [];
+  const z = lb.map.getZoom(), level = riLevel(z), areas = riAreas(level, s), box = lb.map.getBounds().pad(0.25), taken = [];
+  const dark = document.documentElement.dataset.theme === 'dark', ramp = RI_RAMP[dark ? 'dark' : 'light'];
+  const edge = dark ? '#0B111B' : '#FFFFFF', hover = dark ? '#F5F5F3' : '#101D29', none = '#94A3B8';
   lb.layer.clearLayers(); ri.marks.clear();
-  const add = (a, html, extra) => ri.marks.set(a.key, L.marker([a.lat, a.lon], Object.assign({ icon: L.divIcon({ className: 'rent-pin-wrap', iconSize: null, html }) }, extra)).bindPopup(() => riPopup(a, riState()), { minWidth: 260, maxWidth: 320 }).on('popupopen', () => riSelect(a.key)).addTo(lb.layer));
-  // best-covered areas first; a label that would overlap another becomes a dot until you zoom in
-  for (const a of areas.filter(a => a.value != null).sort((a, b) => b.n - a.n)) {
-    if (!box.contains([a.lat, a.lon])) continue;
-    const text = riShow(a.value, s), w = Math.max(a.name.length * 5.6, text.length * 8.5) / 2 + 12, p = lb.map.latLngToContainerPoint([a.lat, a.lon]);
-    const free = !taken.some(t => Math.abs(t.x - p.x) < t.w + w && Math.abs(t.y - p.y) < 40);
-    if (free) taken.push({ x: p.x, y: p.y, w });
-    add(a, free ? `<div class="rent-pill area${a.coverage === 'Low' ? ' approx' : ''}"><b>${text}</b><span>${esc(a.name)}</span></div>` : '<div class="rent-dot"></div>', { title: `${a.name}: ${text}`, riseOnHover: true, zIndexOffset: 500 });
-  }
-  if (level === 'p') {
-    const known = new Map(areas.map(a => [a.key, a]));
-    for (const p of ri.places) {
-      const k = 'p:' + p.id, a = known.get(k);
-      if ((a ? a.avg != null : z < 13) || !box.contains([p.lat, p.lon])) continue;
-      add(a || riArea('p', p.id, [], s), '<div class="rent-dot none"></div>', { title: `${p.name}: insufficient data`, keyboard: false });
+  // five equal-sized groups (quintiles) of the median, so every shade is used whatever the spread
+  const priced = areas.filter(a => a.value != null), vals = priced.map(a => a.value).sort((x, y) => x - y);
+  const cuts = [0.2, 0.4, 0.6, 0.8].map(q => ri.lib.quantile(vals, q)), tone = v => ramp[cuts.filter(c => v > c).length];
+  const zones = ri.zones[level] || {};
+  const list = areas.filter(a => a.value != null || (level === 'p' && a.n > 0)).map(a => {
+    const poly = zones[a.key.slice(2)], shape = poly && poly.length ? L.polygon(poly) : null, b = shape && shape.getBounds();
+    return { a, shape, size: b ? (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest()) : 0 };
+  }).sort((x, y) => y.size - x.size); // larger zones first, so the ones inside them stay on top
+  const hoverable = (layer, has, base) => layer
+    .bindTooltip(() => riTip(layer.area, riState()), { sticky: !!layer.setLatLngs, direction: 'top', offset: [0, -6], className: 'rent-tt', opacity: 1 })
+    .on('mouseover', () => layer.setStyle({ weight: 2.5, color: hover, fillOpacity: has ? .85 : .32 }))
+    .on('mouseout', () => layer.setStyle(base));
+  for (const { a, shape } of list) {
+    const has = a.value != null, fill = has ? tone(a.value) : none;
+    let layer;
+    if (shape) {
+      if (!shape.getBounds().intersects(box)) continue;
+      const base = { color: has ? edge : none, weight: 1.2, opacity: 1, fillColor: fill, fillOpacity: has ? .62 : .14, dashArray: has ? null : '4 4' };
+      layer = shape.setStyle(base); layer.area = a; hoverable(layer, has, base);
+    } else {
+      if (!box.contains([a.lat, a.lon])) continue;
+      const base = { radius: has ? 8 : 5, color: has ? edge : none, weight: 2, opacity: 1, fillColor: fill, fillOpacity: has ? 1 : .6 };
+      layer = L.circleMarker([a.lat, a.lon], base); layer.area = a; hoverable(layer, has, base);
     }
+    ri.marks.set(a.key, layer.addTo(lb.layer));
   }
-  $('#lb-map-key').hidden = false;
-  const n = areas.filter(a => a.value != null).length;
+  // labels: best-covered areas first; one that would overlap another is left off (its zone still answers hover and tap)
+  for (const { a, shape } of list.filter(o => o.a.value != null).sort((x, y) => y.a.n - x.a.n)) {
+    const at = shape && level !== 'p' ? shape.getCenter() : L.latLng(a.lat, a.lon);
+    if (!box.contains(at)) continue;
+    const text = riRange(a, s), w = Math.max(a.name.length * 5.8, text.length * 7.4) / 2 + 12, p = lb.map.latLngToContainerPoint(at);
+    if (taken.some(t => Math.abs(t.x - p.x) < t.w + w && Math.abs(t.y - p.y) < 38)) continue;
+    taken.push({ x: p.x, y: p.y, w });
+    L.marker(at, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'rent-pin-wrap', iconSize: null, html: `<div class="rent-pill"><b>${text}</b><span>${esc(a.name)}</span></div>` }) }).addTo(lb.layer);
+  }
+  const n = priced.length, what = s.show === 'sqm' ? 'per m²' : s.size ? `for ${s.size} m²` : '';
   $('#lb-map-msg').hidden = n > 0;
-  $('#lb-map-msg').innerHTML = s.size ? '<b>No area has enough data</b>Try a wider filter, or zoom out for districts.' : '<b>Enter a size</b>Use a size between 20 and 800 m².';
+  $('#lb-map-msg').innerHTML = s.size ? '<b>No area has enough ads</b>Try a wider filter, or zoom out for districts.' : '<b>Enter a size</b>Use a size between 20 and 800 m².';
   $('#lb-map-count').hidden = false;
-  $('#lb-map-count').textContent = `${n} ${level === 'p' ? 'area' : level === 'd' ? 'district' : 'governorate'}${n === 1 ? '' : 's'} · ${s.method === 'avg' ? 'average' : 'median'} ${s.show === 'sqm' ? 'rent per m²' : s.size ? `rent for ${s.size} m²` : ''}`;
-}
-const RI_COLS = [['name', 'Location'], ['district', 'District'], ['avg', 'Average / m²'], ['median', 'Median / m²'], ['month', 'Estimate'], ['lo', 'Typical range / m²'], ['n', 'Observations'], ['d30', '30-day change'], ['coverage', 'Coverage'], ['upd', 'Updated']];
-function riTable(s) {
-  const q = $('#lb-r-find').value.trim().toLowerCase(), areas = riAreas('p', s), have = new Set(areas.map(a => a.key));
-  let rows = areas;
-  if (q) {
-    const hit = p => [p.name, p.district, p.governorate, ...(p.also || [])].some(x => x && x.toLowerCase().includes(q));
-    rows = areas.filter(a => hit(ri.place.get(+a.key.slice(2)))).concat(s.max === Infinity ? ri.places.filter(p => hit(p) && !have.has('p:' + p.id)).slice(0, 60).map(p => riArea('p', p.id, [], s)) : []);
-  }
-  const col = ri.sort === 'coverage' || ri.sort === 'upd' ? 'n' : ri.sort;
-  rows.sort((a, b) => (a.avg == null) - (b.avg == null) || (a[col] == null) - (b[col] == null) || (typeof a[col] === 'string' ? a[col].localeCompare(b[col]) : a[col] - b[col]) * ri.dir || b.n - a.n);
-  $('#lb-rent-table').innerHTML = `<thead><tr>${RI_COLS.map(([k, n], i) => `<th scope="col"${i > 1 && i < 8 ? ' class="num"' : ''} aria-sort="${ri.sort === k ? (ri.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${k}">${k === 'month' && s.size ? `${s.size} m² / month` : n}</button></th>`).join('')}</tr></thead><tbody>${
-    rows.map(a => `<tr${a.avg == null ? ' class="ri-none"' : ''}><th scope="row"><button type="button" class="ri-go" data-area="${a.key}">${esc(a.name)}</button></th><td>${esc(a.district)}</td>${a.avg == null
-      ? `<td colspan="4" class="plabel">Insufficient data</td>` : `<td class="num">${usd2(a.avg)}</td><td class="num">${usd2(a.median)}</td><td class="num"><b>${usd0(a.month)}</b></td><td class="num">${usd2(a.lo)} – ${usd2(a.hi)}</td>`}
-      <td class="num">${a.n}</td><td class="num">${a.d30 == null ? '–' : riPct(a.d30)}</td><td><span class="kind ${riKind[a.coverage]}">${a.coverage}</span></td><td>${a.n ? new Date(ri.data.last_success).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '–'}</td></tr>`).join('')
-      || `<tr><td colspan="10" class="empty"><b>No location found</b>Check the spelling or widen the filters.</td></tr>`}</tbody>`;
+  $('#lb-map-count').textContent = `${n} ${level === 'p' ? 'area' : level === 'd' ? 'district' : 'governorate'}${n === 1 ? '' : 's'} · typical rent ${what}`;
+  $('#lb-map-key').hidden = false;
+  $('#lb-map-key').innerHTML = (n ? `<span class="ri-scale"><small>${riShow(vals[0], s)}</small>${ramp.map(c => `<i style="background:${c}"></i>`).join('')}<small>${riShow(vals[n - 1], s)}</small></span><span>Shade: median asking rent ${what}, lower to higher</span>` : '') +
+    `<span><i class="ri-sw-none"></i>Not enough ads</span><span>${level === 'p' ? 'Hover or tap an area for its typical range. A dot marks an area with no outline in OpenStreetMap.' : 'Zoom in for towns and neighbourhoods.'}</span>`;
 }
 
 let riReady;
 const loadRents = () => riReady = riReady || (async () => {
 const local = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [lib, data, hist, osm] = await Promise.all([import(new URL('scripts/rent-index/lib.mjs', document.baseURI).href), lbJson('rent-index/index.json'), lbJson('rent-index/history.json'), local('config/lebanon-places.json')]);
+  const [lib, data, hist, osm, zones] = await Promise.all([import(new URL('scripts/rent-index/lib.mjs', document.baseURI).href), lbJson('rent-index/index.json'), lbJson('rent-index/history.json'), local('config/lebanon-places.json'), local('config/lebanon-zones.json')]);
   if (!data || !osm) throw new Error('The rent data could not be loaded. Check your connection and reload.');
-  Object.assign(ri, { lib, data, hist: hist || {}, places: lib.gazetteer(osm.places), centre: new Map() });
+  // outlines are optional: without them every area is a dot
+  Object.assign(ri, { lib, data, hist: hist || {}, places: lib.gazetteer(osm.places), centre: new Map(), zones: Object.assign({ p: {}, d: {}, g: {} }, zones || {}) });
   for (const p of ri.places) { ri.place.set(p.id, p); ri.gov.set(p.district, p.governorate); }
   // a region's marker sits at the middle of its own places
   for (const [lvl, f] of [['d', 'district'], ['g', 'governorate']]) for (const name of new Set(ri.places.map(p => p[f]))) {
@@ -987,25 +970,18 @@ async function initRentMap() {
   ['#lb-r-type', '#lb-r-bed', '#lb-r-max'].forEach(q => $(q).addEventListener('change', drawRents));
   $('#lb-r-size').addEventListener('input', drawRents);
   $('#lb-rent-f').addEventListener('submit', e => e.preventDefault());
-  $('#lb-r-find').addEventListener('input', () => ri.data && riTable(riState()));
-  ['#lb-r-method', '#lb-r-show'].forEach(q => $(q).addEventListener('click', e => {
+  $('#lb-r-show').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    $$('button', $(q)).forEach(x => x.setAttribute('aria-pressed', x === b)); drawRents();
-  }));
-  $('#lb-rent-table').addEventListener('click', e => {
-    const sort = e.target.closest('[data-sort]');
-    if (sort) { const k = sort.dataset.sort; ri.dir = ri.sort === k ? -ri.dir : ['name', 'district'].includes(k) ? 1 : -1; ri.sort = k; riTable(riState()); $(`#lb-rent-table [data-sort="${k}"]`).focus(); return; }
-    const area = e.target.closest('tr') && $('[data-area]', e.target.closest('tr')); if (area) riGo(area.dataset.area);
+    $$('button', $('#lb-r-show')).forEach(x => x.setAttribute('aria-pressed', x === b)); drawRents();
   });
+  addEventListener('mp-theme', () => riMap(riState()));
   try {
     await loadLeaflet();
     const L = window.L;
     lb.map = L.map('lb-map', { scrollWheelZoom: true, minZoom: 8, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).setView([33.885, 35.55], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(lb.map);
     lb.layer = L.layerGroup().addTo(lb.map);
-    // an opened popup pans the map; redrawing then would close it, so the redraw waits until it is closed
-    const redraw = () => { if (!ri.pop) riMap(riState()); };
-    lb.map.on('moveend', redraw).on('zoomstart', () => lb.map.closePopup()).on('popupopen', () => { ri.pop = true; }).on('popupclose', () => { ri.pop = false; setTimeout(redraw, 0); });
+    lb.map.on('moveend', () => riMap(riState()));
   } catch (e) {
     $('#lb-map').innerHTML = `<div class="tv-err"><svg class="ico"><use href="#i-alert"/></svg><span>${esc(e.message)}</span></div>`;
   }
