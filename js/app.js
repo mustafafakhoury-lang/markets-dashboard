@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '24';
+const APP_VERSION = '25';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- assets
@@ -132,7 +132,7 @@ addEventListener('online', status);
 addEventListener('offline', status);
 
 // ---------------------------------------------------------------- router
-const VIEWS = ['overview', 'markets', 'signals', 'news', 'lebanon', 'setup'];
+const VIEWS = ['overview', 'markets', 'signals', 'lebanon', 'setup'];
 const SUBS = {
   markets: { pressure: 's-mk-pressure', prices: 's-mk-prices', chart: 's-mk-chart', labels: 's-mk-labels' },
   lebanon: { top: 'v-lebanon', rate: 's-lb-rate', gold: 's-lb-metals', bars: 's-lb-bars', jewellery: 's-lb-calc', calc: 's-lb-calc', fuel: 's-lb-fuel', rent: 's-lb-rent' },
@@ -692,12 +692,6 @@ function chips(box, items, onPick) {
   };
   onPick(items[0]);
 }
-INIT.news = () => {
-  const items = [['All markets', { feedMode: 'all_symbols' }], ['Stocks', { feedMode: 'market', market: 'stock' }], ['Crypto', { feedMode: 'market', market: 'crypto' }],
-    ['Forex', { feedMode: 'market', market: 'forex' }], ['Commodities', { feedMode: 'market', market: 'futures' }], ['Indices', { feedMode: 'market', market: 'index' }]]
-    .concat(picks.slice(0, 10).map(s => [assetName(s), { feedMode: 'symbol', symbol: s }, 'My prices']));
-  chips('#news-chips', items, it => tv('tv-news', 'timeline', Object.assign({ displayMode: 'regular' }, it[1])));
-};
 // ---------------------------------------------------------------- Lebanon
 // Fuel prices and the USD/LBP rate come from data/lebanon.json, written hourly by a GitHub Action
 // (scripts/update-lebanon.mjs). Gold and silver use the live prices the rest of the site uses.
@@ -1068,7 +1062,7 @@ const QK_PAGES = [
   ['Overview', '#overview', 'Page', 'home snapshot start'], ['Global markets', '#markets', 'Page', 'world stocks indices'],
   ['Buy and sell pressure', '#markets/pressure', 'Global markets', 'buyers sellers volume meter'], ['Live prices', '#markets/prices', 'Global markets', 'quotes list watchlist'],
   ['Chart and buy or sell gauge', '#markets/chart', 'Global markets', 'graph history indicators rating'], ['Reading the labels', '#markets/labels', 'Global markets', 'live estimated historical help glossary'],
-  ['Signals & insights', '#signals', 'Page', 'scenario simulator bull bear forecast odds'], ['News', '#news', 'Page', 'headlines'],
+  ['Signals & insights', '#signals', 'Page', 'scenario simulator bull bear forecast odds'],
   ['Lebanon', '#lebanon', 'Page', 'local beirut'], ['Dollar rate in Lebanon', '#lebanon/rate', 'Lebanon', 'usd lbp lira exchange currency'],
   ['Gold and silver in Lebanon', '#lebanon/gold', 'Lebanon', 'ounce gram karat 18k 21k 24k'], ['Coins and bars', '#lebanon/bars', 'Lebanon', 'valcambi lira bullion'],
   ['Jewellery calculator', '#lebanon/jewellery', 'Lebanon', 'jewelry commission making charge'], ['Fuel prices', '#lebanon/fuel', 'Lebanon', 'gasoline benzine diesel gas cylinder petrol'],

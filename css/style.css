@@ -150,7 +150,6 @@ main:focus{outline:none}
 .q-mark .q-body{fill:var(--logo-ink)}
 .q-mark .q-sq,.q-mark .q-d1,.q-mark .q-d2{fill:var(--logo-acc)}
 .brand .wordmark{margin-left:2px}
-.brand-tag{font-size:12.5px;color:var(--muted);white-space:nowrap;padding-left:12px;border-left:1px solid var(--border);line-height:1.1}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;margin-left:var(--s4)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:none;display:flex;align-items:center;gap:var(--s2);min-height:40px;padding:0 12px;border-radius:var(--r-sm);
@@ -439,7 +438,6 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 .bottom{display:none}
 
 /* ------------------------------------------------------------------ responsive */
-@media (max-width:1500px){.brand-tag{display:none}}
 @media (max-width:1440px){.tabs .ico{display:none}}
 @media (max-width:1240px){
   .tabs a{padding:0 10px}
