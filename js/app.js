@@ -7,8 +7,26 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '25';
+const APP_VERSION = '26';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Delete collapse: the removed items fold away, then the list re-renders and the items left
+// slide up to close the gap (FLIP on the elements that carry the key attribute).
+function foldAway(box, key, gone, redraw) {
+  gone = gone.filter(Boolean);
+  if (!box || !gone.length || calm() || !gone[0].animate) { redraw(); return; }
+  const fold = el => el.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scaleY(.6) translateY(-6px)', filter: 'blur(3px)' }],
+    { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished.catch(() => {});
+  gone.forEach(el => { el.style.transformOrigin = '50% 0'; el.style.pointerEvents = 'none'; });
+  Promise.all(gone.map(fold)).then(() => {
+    const at = new Map([...box.querySelectorAll(`[${key}]`)].filter(el => !gone.includes(el)).map(el => [el.getAttribute(key), el.getBoundingClientRect()]));
+    redraw();
+    box.querySelectorAll(`[${key}]`).forEach(el => {
+      const a = at.get(el.getAttribute(key)); if (!a) return;
+      const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (dx || dy) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  });
+}
 
 // ---------------------------------------------------------------- assets
 // Suggestions for the "add a symbol" boxes: [TradingView symbol, name, type, extra search words]
@@ -109,9 +127,21 @@ function applyTheme(pref) {
   redrawWidgets();
   dispatchEvent(new Event('mp-theme'));
 }
-function setTheme(pref) { store.set('mp-theme', pref); applyTheme(pref); }
-$('#theme-toggle').addEventListener('click', () => setTheme(dark() ? 'light' : 'dark'));
-$('#theme-pick').addEventListener('change', e => setTheme(e.target.value));
+// The new theme spreads out from the control that was used, like ink: a circle grows from its centre
+// over a snapshot of the old page. Without View Transitions, or with reduced motion, it switches at once.
+function setTheme(pref, from) {
+  store.set('mp-theme', pref);
+  const mode = pref === 'system' ? (sysDark.matches ? 'dark' : 'light') : pref;
+  if (!from || calm() || !document.startViewTransition || document.hidden || document.documentElement.dataset.theme === mode) { applyTheme(pref); return; }
+  const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const vt = document.startViewTransition(() => applyTheme(pref));
+  vt.ready.then(() => document.documentElement.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+    { duration: Math.min(900, 380 + reach / 3), easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+}
+$('#theme-toggle').addEventListener('click', e => setTheme(dark() ? 'light' : 'dark', e.currentTarget));
+$('#theme-pick').addEventListener('change', e => setTheme(e.target.value, e.target.closest('label')));
 sysDark.addEventListener('change', () => { if (themePref() === 'system') applyTheme('system'); });
 addEventListener('storage', e => { if (e.key === 'mp-theme') applyTheme(themePref()); });
 applyTheme(themePref());
@@ -320,7 +350,7 @@ async function loadPast() {
 function drawPrices() {
   const t = $('#px-table'), focus = document.activeElement && document.activeElement.dataset.asset, cur = $('#as-pick').value;
   $('#px-upd').textContent = !quotesAt && !quotesBad ? 'Loading…' : quotesBad ? `Some prices could not update${quotesAt ? `; last full update ${hhmm(quotesAt)}` : ''}` : `Updated ${new Date(quotesAt).toLocaleTimeString()}`;
-  t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, items.filter(x => picks.includes(x[0]))]).filter(g => g[1].length && (!pxCat || g[0] === pxCat)).map(([g, items]) => `<tr class="px-g"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
+  t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, items.filter(x => picks.includes(x[0]))]).filter(g => g[1].length && (!pxCat || g[0] === pxCat)).map(([g, items]) => `<tr class="px-g" data-row="g:${esc(g)}"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
     const q = quotes[s], m = past[s] || [], move = c => q && c ? (q.p / c - 1) * 100 : null;
     return `<tr data-row="${esc(s)}"${s === cur ? ' class="on"' : ''}><td><button type="button" data-asset="${esc(s)}" aria-label="${esc(n)}: show chart and gauge">${esc(n)}</button></td>` +
       (q === null ? '<td colspan="4" class="num plabel">No free price for this asset</td></tr>' : `<td class="num"><b>${q ? fmt(q.p) : '–'}</b></td><td class="num">${pct(q && q.chg)}</td><td class="num">${pct(move(m[0]))}</td><td class="num px-30">${pct(move(m[1]))}</td></tr>`);
@@ -335,9 +365,11 @@ function drawPxCats() {
   $('#px-cats').innerHTML = [['', 'All']].concat(names.map(n => [n, n])).map(([k, n]) => `<button type="button" data-cat="${esc(k)}" aria-pressed="${k === pxCat}">${esc(n)}</button>`).join('');
 }
 function setPicks(next, focus) {
+  const body = $('#px-table').tBodies[0], gone = [...body.querySelectorAll('tr[data-row]')].filter(tr => picks.includes(tr.dataset.row) && !next.includes(tr.dataset.row));
   picks = next; store.set('mp-prices', picks);
-  drawPriceForm(); drawPrices();
+  drawPriceForm();
   if (focus && $(focus)) $(focus).focus();
+  foldAway(body, 'data-row', gone, drawPrices);
   loadQuotes(); loadPast();
 }
 function initPrices() {
@@ -556,8 +588,8 @@ function scnCard(w, i, r) {
   const head = s => `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${s ? ` · ${SRC_NAME[s.src] || ''}` : ''}</span></div>
     ${s ? `<div class="scn-price"><b>${fmt(s.price)}</b><span>last price</span></div>` : ''}
     <button class="icon-btn" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator" title="Remove"><svg class="ico"><use href="#i-x"/></svg></button></header>`;
-  if (!r) return `<article class="card scn" aria-busy="true">${head()}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
-  if (r.err) return `<article class="card scn is-na">${head()}<p class="plabel">${r.err === 'nosource' ? 'There is no free data for this asset, so it has no scenarios.' : esc(/credit|limit|too many/i.test(r.err) ? 'Rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
+  if (!r) return `<article data-key="${esc(w.tv)}" class="card scn" aria-busy="true">${head()}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
+  if (r.err) return `<article data-key="${esc(w.tv)}" class="card scn is-na">${head()}<p class="plabel">${r.err === 'nosource' ? 'There is no free data for this asset, so it has no scenarios.' : esc(/credit|limit|too many/i.test(r.err) ? 'Rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
   const s = r.s, [bull, base, bear] = s.scenarios;
   const lead = [bull, base, bear].reduce((a, b) => (b.p > a.p ? b : a));
   const tf = `Next ${s.weeks === 1 ? 'week' : s.weeks + ' weeks'} (to ${shortDay(s.to)})`;
@@ -583,7 +615,7 @@ function scnCard(w, i, r) {
   ];
   const evs = s.events.length ? s.events.map(e => `${shortDay(e.d)}: ${esc(e.label)}${e.approx ? ' (approximate)' : ''}`).join(' · ') : 'none in this window';
   const earn = s.kind === 'stock' ? (r.earn ? ` Earnings: next ${r.earn.estimated ? 'estimated around' : 'on'} ${shortDay(r.earn.next)} (${esc(r.earn.src)}${r.earn.last ? `, last ${shortDay(r.earn.last)}` : ''}).` : ' Earnings date: not found.') : '';
-  return `<article class="card scn">${head(s)}
+  return `<article data-key="${esc(w.tv)}" class="card scn">${head(s)}
     <div class="scn-odds" role="img" aria-label="Bull ${bull.p}%, Base ${base.p}%, Bear ${bear.p}%">
       <i class="t" style="flex:${bull.p}"><span>▲ ${bull.p}%</span></i><i class="n" style="flex:${base.p}"><span>● ${base.p}%</span></i><i class="s" style="flex:${bear.p}"><span>▼ ${bear.p}%</span></i></div>
     <div class="scn-rules">${rules.map(([k, v, t]) => `<span class="scn-rule" title="${esc(t)}"><b>${k}</b>${esc(v)}</span>`).join('')}</div>
@@ -659,7 +691,7 @@ INIT.signals = () => {
     if (c2 !== cat) { cat = c2; store.set('mp-scn-cat', cat); }
     calc(v);
   };
-  const remove = tv => { list = list.filter(w => w.tv !== tv); save(); res.delete(tv); draw(); };
+  const remove = tv => { list = list.filter(w => w.tv !== tv); save(); res.delete(tv); foldAway(out, 'data-key', [...out.querySelectorAll('[data-key]')].filter(el => el.dataset.key === tv), draw); };
   $('#scn-cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; store.set('mp-scn-cat', cat); draw(); });
   $('#scn-cats').addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
@@ -778,6 +810,12 @@ function lbBullion() {
       <h3>${esc(b[1])}</h3><div class="lb-val">${p ? both(p) : '<b>–</b><span>No live price right now</span>'}</div>
       <p class="meta">${p ? `${((p / value - 1) * 100).toFixed(1)}% above metal value<br>` : ''}Mark-up: ${esc(b[6])}</p></article>`;
   }).join('');
+  blEdges();
+}
+// Carousel edges fade only on the side that still has products to scroll to.
+function blEdges() {
+  const l = $('#bl-list'), max = l.scrollWidth - l.clientWidth, x = Math.abs(l.scrollLeft);
+  l.classList.toggle('fade-l', x > 2); l.classList.toggle('fade-r', max - x > 2);
 }
 // The questions most visitors come with, answered first.
 function lbGlance() {
@@ -863,7 +901,8 @@ const riTip = (a, s) => a.value == null
 // an area with no boundary of its own is drawn with the official one around it, and says so
 const riVia = a => { const v = a.key[0] === 'p' && ri.zones.via[a.key.slice(2)]; return v ? `<small>Outline: the ${esc(v)} boundary around it</small>` : ''; };
 // One teal, lighter = lower rent. Dark mode runs from the dark surface up to the bright end.
-const RI_RAMP = { light: ['#D3F0EB', '#9ADFD3', '#52C2B0', '#14917F', '#0B5F55'], dark: ['#10433D', '#156458', '#1D8C7B', '#2DBFA9', '#8DE9DA'] };
+// rent shading, built in OKLCH: one teal hue, even lightness steps (light: pale to deep; dark: deep to bright)
+const RI_RAMP = { light: ['oklch(93% .04 182)', 'oklch(84% .075 182)', 'oklch(73% .105 182)', 'oklch(58% .1 182)', 'oklch(43% .08 182)'], dark: ['oklch(35% .055 182)', 'oklch(45% .075 182)', 'oklch(56% .095 182)', 'oklch(72% .12 182)', 'oklch(88% .085 182)'] };
 
 function drawRents() {
   const s = riState();
@@ -989,6 +1028,7 @@ INIT.lebanon = async () => {
     const b = e.target.closest('[data-cat]'); if (!b) return;
     blCat = b.dataset.cat; lbBullion(); $('#bl-list').scrollLeft = 0; $(`#bl-cats [data-cat="${blCat}"]`).focus();
   });
+  $('#bl-list').addEventListener('scroll', blEdges, { passive: true }); addEventListener('resize', blEdges);
   $('.bl-nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'), l = $('#bl-list'); if (b) l.scrollBy({ left: b.dataset.go * l.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   lbPurity();
   $('#lb-m').addEventListener('change', lbPurity);
