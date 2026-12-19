@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Qimto | قيمتو · Know what it's worth</title>
 <meta name="description" content="Track global markets, precious metals, currencies, commodities, stocks and Lebanon's local prices with Qimto - your market intelligence platform.">
-<meta name="theme-color" content="#0B111B">
+<meta name="theme-color" content="#070E17">
 <meta name="application-name" content="Qimto">
 <link rel="canonical" href="https://mustafafakhoury-lang.github.io/markets-dashboard/">
 <meta property="og:type" content="website">
@@ -32,7 +32,7 @@
   r.dataset.theme = d ? 'dark' : 'light';
   r.dataset.themePref = p;
   var m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = d ? '#0B111B' : '#FAFAF8';
+  if (m) m.content = d ? '#070E17' : '#FBFBF8';
 })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -110,7 +110,7 @@
     <a class="icon-btn" href="#setup" data-tab="setup" aria-label="Settings"><svg class="ico"><use href="#i-settings"/></svg></a>
   </div>
 </header>
-<div class="tape" id="tape" aria-label="Ticker tape"></div>
+<div class="tape-bar"><div class="tape" id="tape" aria-label="Ticker tape"></div></div>
 <div class="banner warn" id="offline" role="status" hidden><svg class="ico"><use href="#i-offline"/></svg><span>You are offline. Prices and signals shown were loaded earlier and are not live.</span></div>
 
 <main id="main" tabindex="-1">
@@ -188,7 +188,7 @@
     <p class="sub">Stocks, indices, precious metals, energy, crypto and currencies: who is buying, live prices, and a chart and gauge for any asset.</p>
   </div>
   <nav class="subnav" aria-label="Global markets sections">
-    <a href="#markets/pressure" data-sub="pressure">Buy and sell pressure</a><a href="#markets/prices" data-sub="prices">Live prices</a><a href="#markets/chart" data-sub="chart">Chart and gauge</a><a href="#markets/labels" data-sub="labels">Reading the labels</a>
+    <div class="subnav-in"><a href="#markets/pressure" data-sub="pressure">Buy and sell pressure</a><a href="#markets/prices" data-sub="prices">Live prices</a><a href="#markets/chart" data-sub="chart">Chart and gauge</a><a href="#markets/labels" data-sub="labels">Reading the labels</a></div>
   </nav>
 
   <section class="section" id="s-mk-pressure" aria-labelledby="h-pressure">
@@ -358,7 +358,7 @@
     </div>
   </div>
   <nav class="subnav" aria-label="Lebanon sections">
-    <a href="#lebanon/top" data-sub="top">Overview</a><a href="#lebanon/rate" data-sub="rate">Currency</a><a href="#lebanon/gold" data-sub="gold">Gold &amp; silver</a><a href="#lebanon/jewellery" data-sub="jewellery">Jewellery</a><a href="#lebanon/fuel" data-sub="fuel">Fuel</a><a href="#lebanon/rent" data-sub="rent">Real estate</a>
+    <div class="subnav-in"><a href="#lebanon/top" data-sub="top">Overview</a><a href="#lebanon/rate" data-sub="rate">Currency</a><a href="#lebanon/gold" data-sub="gold">Gold &amp; silver</a><a href="#lebanon/jewellery" data-sub="jewellery">Jewellery</a><a href="#lebanon/fuel" data-sub="fuel">Fuel</a><a href="#lebanon/rent" data-sub="rent">Real estate</a></div>
   </nav>
   <section class="section" id="s-lb-rate" aria-labelledby="h-lb-rate">
     <div class="section-head"><h2 id="h-lb-rate">Currency exchange</h2><span class="kind sched">Scheduled</span></div>

@@ -7,8 +7,16 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '26';
+const APP_VERSION = '27';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
+function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
+function watchEdges(el) {
+  if (!el || el.classList.contains('edge-fade')) return;
+  el.classList.add('edge-fade'); el.addEventListener('scroll', () => fadeEdges(el), { passive: true });
+  new ResizeObserver(() => fadeEdges(el)).observe(el); new MutationObserver(() => fadeEdges(el)).observe(el, { childList: true, subtree: true });
+  fadeEdges(el);
+}
 // Delete collapse: the removed items fold away, then the list re-renders and the items left
 // slide up to close the gap (FLIP on the elements that carry the key attribute).
 function foldAway(box, key, gone, redraw) {
@@ -111,7 +119,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------- theme (Dark default, Light, System)
-const THEME_COLOR = { dark: '#0B111B', light: '#FAFAF8' };
+const THEME_COLOR = { dark: '#070E17', light: '#FBFBF8' }; // hex of --bg (dark) and --nav (light): browser toolbars want hex
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const themePref = () => { const p = store.get('mp-theme', 'dark'); return ['dark', 'light', 'system'].includes(p) ? p : 'dark'; };
 function applyTheme(pref) {
@@ -810,12 +818,6 @@ function lbBullion() {
       <h3>${esc(b[1])}</h3><div class="lb-val">${p ? both(p) : '<b>–</b><span>No live price right now</span>'}</div>
       <p class="meta">${p ? `${((p / value - 1) * 100).toFixed(1)}% above metal value<br>` : ''}Mark-up: ${esc(b[6])}</p></article>`;
   }).join('');
-  blEdges();
-}
-// Carousel edges fade only on the side that still has products to scroll to.
-function blEdges() {
-  const l = $('#bl-list'), max = l.scrollWidth - l.clientWidth, x = Math.abs(l.scrollLeft);
-  l.classList.toggle('fade-l', x > 2); l.classList.toggle('fade-r', max - x > 2);
 }
 // The questions most visitors come with, answered first.
 function lbGlance() {
@@ -938,7 +940,7 @@ function riMap(s) {
   if (!lb.map || !L || !ri.data) return;
   const z = lb.map.getZoom(), level = riLevel(z), areas = riAreas(level, s), box = lb.map.getBounds().pad(0.25), taken = [];
   const dark = document.documentElement.dataset.theme === 'dark', ramp = RI_RAMP[dark ? 'dark' : 'light'];
-  const edge = dark ? '#0B111B' : '#FFFFFF', hover = dark ? '#F5F5F3' : '#101D29', none = '#94A3B8';
+  const edge = dark ? 'oklch(16% .022 255)' : 'oklch(100% 0 0)', hover = dark ? 'oklch(96.5% .006 255)' : 'oklch(22% .03 255)', none = 'oklch(70% .026 255)';
   lb.layer.clearLayers(); ri.marks.clear();
   // five equal-sized groups (quintiles) of the median, so every shade is used whatever the spread
   const priced = areas.filter(a => a.value != null), vals = priced.map(a => a.value).sort((x, y) => x - y);
@@ -1028,7 +1030,7 @@ INIT.lebanon = async () => {
     const b = e.target.closest('[data-cat]'); if (!b) return;
     blCat = b.dataset.cat; lbBullion(); $('#bl-list').scrollLeft = 0; $(`#bl-cats [data-cat="${blCat}"]`).focus();
   });
-  $('#bl-list').addEventListener('scroll', blEdges, { passive: true }); addEventListener('resize', blEdges);
+  watchEdges($('#bl-list'));
   $('.bl-nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'), l = $('#bl-list'); if (b) l.scrollBy({ left: b.dataset.go * l.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   lbPurity();
   $('#lb-m').addEventListener('change', lbPurity);
@@ -1148,7 +1150,8 @@ if (/Mac|iPhone|iPad/.test(navigator.platform)) $('#qk-open kbd').textContent = 
 for (const nav of $$('.subnav')) {
   const view = nav.closest('.view').id.slice(2), links = new Map();
   for (const a of $$('a[data-sub]', nav)) { const el = document.getElementById(SUBS[view][a.dataset.sub]); if (el) links.set(a.dataset.sub === 'top' ? $('.lb-hero', el) || el : el, a); }
-  const mark = a => { for (const l of links.values()) l.toggleAttribute('aria-current', l === a); if (a) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); };
+  const strip = $('.subnav-in', nav); watchEdges(strip);
+  const mark = a => { for (const l of links.values()) l.toggleAttribute('aria-current', l === a); if (a) strip.scrollTo({ left: a.offsetLeft - strip.clientWidth / 2 + a.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); };
   const seen = new Set(), io = new IntersectionObserver(es => {
     for (const e of es) if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target);
     const first = [...links.keys()].find(el => seen.has(el));
@@ -1156,6 +1159,8 @@ for (const nav of $$('.subnav')) {
   }, { rootMargin: '-130px 0px -55% 0px' });
   for (const el of links.keys()) io.observe(el);
 }
+
+watchEdges($('#tape')); watchEdges($('#tabs'));
 
 // ---------------------------------------------------------------- photographs fade in once loaded (no motion when reduced)
 document.documentElement.classList.add('js');
