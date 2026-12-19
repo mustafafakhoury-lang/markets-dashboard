@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '29';
+const APP_VERSION = '30';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -119,7 +119,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------- theme (Dark default, Light, System)
-const THEME_COLOR = { dark: '#030611', light: '#F9FBFE' }; // hex of --bg (dark) and --nav (light): browser toolbars want hex
+const THEME_COLOR = { dark: '#01010D', light: '#FFFFFF' }; // hex of --bg (dark) and --nav (light): browser toolbars want hex
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const themePref = () => { const p = store.get('mp-theme', 'dark'); return ['dark', 'light', 'system'].includes(p) ? p : 'dark'; };
 function applyTheme(pref) {
@@ -438,7 +438,7 @@ function drawChart() {
   box.innerHTML = `<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="${esc(name)}: from ${fmt(cs[0])} to ${fmt(cs[n])}, lowest ${fmt(lo)}, highest ${fmt(hi)}. Use the arrow keys to read each point.">
     ${grid.map(v => `<line class="g" x1="0" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - R + 8}" y="${y(v) + 4}">${fmt(v)}</text>`).join('')}
     ${ticks.map(f => { const i = Math.round(f * n); return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${when(bars[i].t)}</text>`; }).join('')}
-    <path class="a" d="${line}L${x(n)} ${H - B}L${x(0)} ${H - B}Z"/><path class="l" d="${line}"/><circle class="d" cx="${x(n)}" cy="${y(cs[n])}" r="4"/>
+    <defs><linearGradient id="as-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient></defs><path class="a" d="${line}L${x(n)} ${H - B}L${x(0)} ${H - B}Z"/><path class="l" d="${line}"/><circle class="d" cx="${x(n)}" cy="${y(cs[n])}" r="4"/>
     <g class="h" visibility="hidden"><line y1="${T}" y2="${H - B}"/><circle r="5"/></g></svg><div class="as-tip" hidden></div>`;
   const svg = $('svg', box), h = $('.h', svg), tip = $('.as-tip', box);
   let at = n;
@@ -898,9 +898,9 @@ const riTip = (a, s) => a.value == null
   : `<div class="rent-tip"><b>${esc(a.name)}</b><strong>${riRange(a, s)}</strong><span>Typical asking rent, ${riUnit(s)}</span>${riVia(a)}</div>`;
 // an area with no boundary of its own is drawn with the official one around it, and says so
 const riVia = a => { const v = a.key[0] === 'p' && ri.zones.via[a.key.slice(2)]; return v ? `<small>Outline: the ${esc(v)} boundary around it</small>` : ''; };
-// One teal, lighter = lower rent. Dark mode runs from the dark surface up to the bright end.
-// rent shading, built in OKLCH: one teal hue, even lightness steps (light: pale to deep; dark: deep to bright)
-const RI_RAMP = { light: ['oklch(93% .04 182)', 'oklch(84% .075 182)', 'oklch(73% .105 182)', 'oklch(58% .1 182)', 'oklch(43% .08 182)'], dark: ['oklch(35% .055 182)', 'oklch(45% .075 182)', 'oklch(56% .095 182)', 'oklch(72% .12 182)', 'oklch(88% .085 182)'] };
+// rent shading, OKLCH, one violet hue in five even lightness steps (brand ramp #DDD6FE #A78BFA #8B5CF6 #6331FB #4C1D95).
+// Light: pale = lower rent, deep = higher. Dark: the same five, reversed, so higher rent stands out brighter on the dark map.
+const RI_RAMP = { light: ['oklch(89.4% .055 293.3)', 'oklch(70.9% .159 293.5)', 'oklch(60.6% .219 292.7)', 'oklch(52.2% .27 283.2)', 'oklch(38% .178 293.7)'], dark: ['oklch(38% .178 293.7)', 'oklch(52.2% .27 283.2)', 'oklch(60.6% .219 292.7)', 'oklch(70.9% .159 293.5)', 'oklch(89.4% .055 293.3)'] };
 
 function drawRents() {
   const s = riState();
@@ -936,7 +936,7 @@ function riMap(s) {
   if (!lb.map || !L || !ri.data) return;
   const z = lb.map.getZoom(), level = riLevel(z), areas = riAreas(level, s), box = lb.map.getBounds().pad(0.25), taken = [];
   const dark = document.documentElement.dataset.theme === 'dark', ramp = RI_RAMP[dark ? 'dark' : 'light'];
-  const edge = dark ? 'oklch(12.5% .028 262)' : 'oklch(100% 0 0)', hover = dark ? 'oklch(97% .008 262)' : 'oklch(20% .035 262)', none = 'oklch(70% .035 262)';
+  const edge = dark ? 'oklch(8.7% .04 274)' : 'oklch(100% 0 0)', hover = dark ? 'oklch(90% .132 160.1)' : 'oklch(44.8% .108 151.3)', none = 'oklch(68% .038 296)'; // selected/hovered area: mint outline
   lb.layer.clearLayers(); ri.marks.clear();
   // five equal-sized groups (quintiles) of the median, so every shade is used whatever the spread
   const priced = areas.filter(a => a.value != null), vals = priced.map(a => a.value).sort((x, y) => x - y);

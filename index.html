@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Qimto (قيمتو): Know what it's worth</title>
 <meta name="description" content="Live global prices with buying and selling pressure, plus Lebanon's dollar rate, gold and silver, fuel prices and rents by area. Free public sources, named on every page.">
-<meta name="theme-color" content="#030611">
+<meta name="theme-color" content="#01010D">
 <meta name="application-name" content="Qimto">
 <link rel="canonical" href="https://mustafafakhoury-lang.github.io/markets-dashboard/">
 <meta property="og:type" content="website">
@@ -32,7 +32,7 @@
   r.dataset.theme = d ? 'dark' : 'light';
   r.dataset.themePref = p;
   var m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = d ? '#030611' : '#F9FBFE';
+  if (m) m.content = d ? '#01010D' : '#FFFFFF';
 })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -121,6 +121,7 @@
       <h1 id="hero-title">Know what it's worth.</h1>
       <p class="intro-ar" lang="ar" dir="rtl"><svg class="ar-tag-intro" viewBox="0 0 100 21.85" role="img" aria-label="اعرف قيمتو"><use href="#ar-tag"/></svg></p>
       <p class="intro-sub">Global prices and who is buying them, next to Lebanon's dollar rate, gold, fuel and rents. Each figure says where it comes from and when it was updated.</p>
+      <p class="intro-cta"><a class="btn primary" href="#markets">Global markets</a><a class="btn" href="#lebanon">Lebanon prices</a></p>
     </div>
     <p class="intro-now"><span>Right now</span><b id="headline" aria-live="polite">Reading the market's buying and selling pressure…</b></p>
   </div>
