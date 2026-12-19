@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '31';
+const APP_VERSION = '32';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -179,10 +179,11 @@ const inited = new Set();
 const INIT = {};
 let current = '';
 function route() {
-  const [h, sub] = location.hash.slice(1).split('/'), id = VIEWS.includes(h) ? h : 'overview', changed = id !== current;
+  const [h, sub] = location.hash.slice(1).split('/'), id = VIEWS.includes(h) ? h : 'overview', changed = id !== current, from = current;
   current = id;
   if (changed) {
     for (const v of VIEWS) $('#v-' + v).hidden = v !== id;
+    slideView(id, from);
     $$('[data-tab]').forEach(a => { if (a.dataset.tab === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   }
   if (!inited.has(id)) { inited.add(id); INIT[id] && INIT[id](); }
@@ -356,13 +357,16 @@ async function loadPast() {
   drawPrices();
 }
 function drawPrices() {
+  const before = pxSort.key && !calm() ? rectsOf($('#px-table').tBodies[0], 'data-row') : null;
   const t = $('#px-table'), focus = document.activeElement && document.activeElement.dataset.asset, cur = $('#as-pick').value;
   $('#px-upd').textContent = !quotesAt && !quotesBad ? 'Loading…' : quotesBad ? `Some prices could not update${quotesAt ? `; last full update ${hhmm(quotesAt)}` : ''}` : `Updated ${new Date(quotesAt).toLocaleTimeString()}`;
-  t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, items.filter(x => picks.includes(x[0]))]).filter(g => g[1].length && (!pxCat || g[0] === pxCat)).map(([g, items]) => `<tr class="px-g" data-row="g:${esc(g)}"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
+  t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, pxSorted(items.filter(x => picks.includes(x[0])))]).filter(g => g[1].length && (!pxCat || g[0] === pxCat)).map(([g, items]) => `<tr class="px-g" data-row="g:${esc(g)}"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
     const q = quotes[s], m = past[s] || [], move = c => q && c ? (q.p / c - 1) * 100 : null;
     return `<tr data-row="${esc(s)}"${s === cur ? ' class="on"' : ''}><td><button type="button" data-asset="${esc(s)}" aria-label="${esc(n)}: show chart and gauge">${esc(n)}</button></td>` +
       (q === null ? '<td colspan="4" class="num plabel">No free price for this asset</td></tr>' : `<td class="num"><b>${q ? fmt(q.p) : '–'}</b></td><td class="num">${pct(q && q.chg)}</td><td class="num">${pct(move(m[0]))}</td><td class="num px-30">${pct(move(m[1]))}</td></tr>`);
   }).join('')).join('') || (pxCat ? `<tr><td colspan="5" class="empty"><b>Nothing chosen in ${esc(pxCat)}</b>Add some under “Choose what to see”, or show all categories.</td></tr>` : '<tr><td colspan="5" class="empty"><b>Nothing selected</b>Pick what you want to see in the filter.</td></tr>');
+  if (before) flipFrom(t.tBodies[0], 'data-row', before);
+  if (pxReveal) revealRows(t.tBodies[0]);
   if (focus) { const b = $(`#px-table [data-asset="${focus}"]`); if (b) b.focus(); }
   const q = quotes[cur]; $('#as-price').innerHTML = q ? `<b>${fmt(q.p)}</b>${pct(q.chg)}<small>24 hours</small>` : '';
 }
@@ -372,8 +376,13 @@ function drawPxCats() {
   if (pxCat && !names.includes(pxCat)) pxCat = '';
   $('#px-cats').innerHTML = [['', 'All']].concat(names.map(n => [n, n])).map(([k, n]) => `<button type="button" data-cat="${esc(k)}" aria-pressed="${k === pxCat}">${esc(n)}</button>`).join('');
 }
-function setPicks(next, focus) {
+function setPicks(next, focus, restoring) {
   const body = $('#px-table').tBodies[0], gone = [...body.querySelectorAll('tr[data-row]')].filter(tr => picks.includes(tr.dataset.row) && !next.includes(tr.dataset.row));
+  const removed = picks.filter(s => !next.includes(s)), prev = picks.slice();
+  if (removed.length && !restoring) offerUndo(removed.length === 1 ? `Removed ${assetName(removed[0])} from Live prices` : `Removed ${removed.length} assets from Live prices`, () => {
+    pxReveal = { keys: new Set(prev.filter(s => !picks.includes(s))), t0: performance.now() };
+    setPicks(prev, null, true);
+  });
   picks = next; store.set('mp-prices', picks);
   drawPriceForm();
   if (focus && $(focus)) $(focus).focus();
@@ -592,7 +601,7 @@ const units = (x, crypto) => crypto ? (x >= 1 ? x.toFixed(2) : x.toPrecision(2))
 function scnCard(w, i, r) {
   const head = s => `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${s && SRC_NAME[s.src] ? `, via ${SRC_NAME[s.src]}` : ''}</span></div>
     ${s ? `<div class="scn-price"><b>${fmt(s.price)}</b><span>last price</span></div>` : ''}
-    <button class="icon-btn" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator" title="Remove"><svg class="ico"><use href="#i-x"/></svg></button></header>`;
+    <button class="icon-btn xb" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator"><svg class="ico"><use href="#i-x"/></svg><span class="xl" aria-hidden="true">Remove</span></button></header>`;
   if (!r) return `<article data-key="${esc(w.tv)}" class="card scn" aria-busy="true">${head()}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
   if (r.err) return `<article data-key="${esc(w.tv)}" class="card scn is-na">${head()}<p class="plabel">${r.err === 'nosource' ? 'There is no free data for this asset, so it has no scenarios.' : esc(/credit|limit|too many/i.test(r.err) ? 'Rate limit reached. Recalculate in a minute.' : r.err)}</p></article>`;
   const s = r.s, [bull, base, bear] = s.scenarios;
@@ -677,11 +686,13 @@ INIT.signals = () => {
     const todo = only ? list.filter(w => w.tv === only) : list;
     todo.forEach(w => res.delete(w.tv));
     draw();
-    if (!list.length) { status.textContent = ''; return; }
+    if (!only) $('#scn-recalc').setAttribute('aria-busy', 'true');
+    if (!list.length) { status.textContent = ''; $('#scn-recalc').setAttribute('aria-busy', 'false'); return; }
     status.textContent = `Calculating ${todo.length} asset${todo.length === 1 ? '' : 's'}…`;
     await Promise.all(todo.map(async w => { const r = await one(w); if (me !== run && !only) return; res.set(w.tv, r); draw(); }));
     if (me !== run && !only) return;
     status.textContent = `Updated ${hhmm(Date.now())}, for the next ${weeks === 1 ? 'week' : weeks + ' weeks'}`;
+    if (!only) $('#scn-recalc').setAttribute('aria-busy', 'false');
   };
   const add = (raw, name) => {
     let v = raw.trim().toUpperCase().replace(/\s+/g, '');
@@ -696,7 +707,19 @@ INIT.signals = () => {
     if (c2 !== cat) { cat = c2; store.set('mp-scn-cat', cat); }
     calc(v);
   };
-  const remove = tv => { list = list.filter(w => w.tv !== tv); save(); res.delete(tv); foldAway(out, 'data-key', [...out.querySelectorAll('[data-key]')].filter(el => el.dataset.key === tv), draw); };
+  const remove = tv => {
+    const at = list.findIndex(w => w.tv === tv), item = list[at], kept = res.get(tv);
+    list = list.filter(w => w.tv !== tv); save(); res.delete(tv); foldAway(out, 'data-key', [...out.querySelectorAll('[data-key]')].filter(el => el.dataset.key === tv), draw);
+    if (item) offerUndo(`Removed ${label(item)} from the simulator`, () => {
+      if (list.some(w => w.tv === tv)) return;
+      const before = rectsOf(out, 'data-key');
+      list.splice(Math.min(at, list.length), 0, item); save();
+      const c2 = scnCat(tv); if (c2 !== cat) { cat = c2; store.set('mp-scn-cat', cat); }
+      if (kept) { res.set(tv, kept); draw(); } else calc(tv);
+      flipFrom(out, 'data-key', before);
+      revealIn([out.querySelector(`[data-key="${CSS.escape(tv)}"]`)]);
+    });
+  };
   $('#scn-cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; store.set('mp-scn-cat', cat); draw(); });
   $('#scn-cats').addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
@@ -1157,6 +1180,161 @@ for (const nav of $$('.subnav')) {
 }
 
 watchEdges($('#tape')); watchEdges($('#tabs'));
+
+// ---------------------------------------------------------------- microinteractions
+// Every effect here is interruptible: CSS transitions retarget, WAAPI animations are cancelled or replaced,
+// counters restart from whatever is on screen. Nothing waits for an animation before showing data.
+const SPRING = 'cubic-bezier(.34,1.32,.64,1)', GLIDE = 'cubic-bezier(.2,.8,.2,1)';
+const rectsOf = (box, key) => new Map([...box.querySelectorAll(`[${key}]`)].map(el => [el.getAttribute(key), el.getBoundingClientRect()]));
+// FLIP: each keyed element starts where it was and glides to where it is now
+function flipFrom(box, key, at) {
+  if (calm()) return;
+  box.querySelectorAll(`[${key}]`).forEach(el => {
+    const a = at.get(el.getAttribute(key)); if (!a) return;
+    const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 320, easing: SPRING });
+  });
+}
+// rows brought back by Undo fade in; a redraw while that runs (live prices) picks the fade up where it was
+let pxReveal = null;
+function revealRows(body) {
+  const since = performance.now() - pxReveal.t0;
+  if (since > 280 || calm()) { pxReveal = null; return; }
+  body.querySelectorAll('tr[data-row]').forEach(tr => { if (!pxReveal.keys.has(tr.dataset.row)) return; tr.style.transformOrigin = '50% 0';
+    tr.animate([{ opacity: 0, transform: 'scaleY(.7) translateY(-4px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 280, delay: -since, easing: GLIDE }); });
+}
+const revealIn = els => { if (calm()) return; els.filter(Boolean).forEach(el => { el.style.transformOrigin = '50% 0'; el.animate([{ opacity: 0, transform: 'scaleY(.7) translateY(-4px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 280, easing: GLIDE }); }); };
+
+// 9. pages slide in from the side you are heading to (forward = from the right)
+let viewAnim = null;
+function slideView(id, from) {
+  if (!from || calm()) return;
+  const dir = VIEWS.indexOf(id) > VIEWS.indexOf(from) ? 1 : -1, el = $('#v-' + id);
+  if (viewAnim) viewAnim.cancel();
+  el.getAnimations().forEach(a => { if (a.animationName === 'view-in') a.cancel(); }); // this slide replaces the plain fade-in
+  viewAnim = el.animate([{ transform: `translateX(${dir * 18}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: GLIDE });
+}
+
+// 10. sort Live prices by any column, within each group; a third click returns to your own order
+const pxSort = { key: '', dir: 0 };
+function pxSorted(items) {
+  if (!pxSort.key) return items;
+  const val = ([s, n]) => { const q = quotes[s], m = past[s] || [];
+    return pxSort.key === 'name' ? n : !q ? null : pxSort.key === 'p' ? q.p : pxSort.key === 'd1' ? q.chg : (c => c ? (q.p / c - 1) * 100 : null)(m[pxSort.key === 'd7' ? 0 : 1]); };
+  return items.map(x => [x, val(x)]).sort(([, a], [, b]) => a == null ? 1 : b == null ? -1 : (typeof a === 'string' ? a.localeCompare(b) : a - b) * pxSort.dir).map(x => x[0]);
+}
+$('#px-table thead').addEventListener('click', e => {
+  const b = e.target.closest('[data-sort]'); if (!b) return;
+  const k = b.dataset.sort, first = k === 'name' ? 1 : -1;
+  if (pxSort.key !== k) Object.assign(pxSort, { key: k, dir: first }); else if (pxSort.dir === first) pxSort.dir = -first; else Object.assign(pxSort, { key: '', dir: 0 });
+  $$('#px-table thead th').forEach(th => { const kk = $('[data-sort]', th).dataset.sort; if (kk === pxSort.key) th.setAttribute('aria-sort', pxSort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
+  if (pxSort.key) drawPrices();
+  else { const before = rectsOf($('#px-table').tBodies[0], 'data-row'); drawPrices(); flipFrom($('#px-table').tBodies[0], 'data-row', before); }
+});
+
+// 2. sliding indicator for single-choice groups
+function slider(box, sel, bar) {
+  if (!box || box.classList.contains('sl')) return;
+  box.classList.add('sl');
+  let placed = false;
+  const place = () => {
+    const a = box.querySelector(sel);
+    if (!a || !box.offsetWidth || !a.offsetWidth) { box.style.setProperty('--io', '0'); placed = false; box.classList.remove('sl-live'); return; }
+    let x = 0, y = 0, e = a; while (e && e !== box) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    let w = a.offsetWidth, hh = a.offsetHeight;
+    if (bar) { x += w * .28; w *= .44; y -= 4; hh = 3; }
+    const s = box.style; s.setProperty('--ix', x + 'px'); s.setProperty('--iy', y + 'px'); s.setProperty('--iw', w + 'px'); s.setProperty('--ih', hh + 'px'); s.setProperty('--io', '1');
+    if (!placed) { placed = true; requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('sl-live'))); }
+  };
+  new MutationObserver(place).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-selected', 'aria-current', 'hidden'] });
+  new ResizeObserver(place).observe(box);
+  box.addEventListener('change', place);
+  place();
+}
+slider($('#tabs'), '[aria-current=page]'); slider($('.bottom'), '[aria-current=page]', true);
+$$('.subnav-in').forEach(b => slider(b, '[aria-current]'));
+$$('.ri-seg').forEach(b => slider(b, '[aria-pressed=true]'));
+slider($('#scn-cats'), '[aria-selected=true]'); slider($('#scn-weeks'), '[aria-pressed=true]');
+slider($('#px-cats'), '[aria-pressed=true]'); slider($('#bl-cats'), '[aria-selected=true],[aria-pressed=true]');
+$$('.seg').forEach(b => slider(b, 'input:checked+span'));
+
+// 3. numbers count from the old value to the new one. The text keeps its own format (currency, separators,
+// decimals, sign) and the last frame writes the exact new text, so the value shown at rest is never rounded.
+const NUM = /([+\-−]?)(\d[\d,]*)(?:\.(\d+))?/;
+const parseNum = t => { const m = NUM.exec(t); if (!m) return null; const v = +(m[2].replace(/,/g, '') + (m[3] ? '.' + m[3] : '')) * (m[1] && m[1] !== '+' ? -1 : 1);
+  return { v, i: m.index, len: m[0].length, dec: m[3] ? m[3].length : 0, grp: m[2].includes(','), plus: m[1] === '+' }; };
+const counts = new Map(), mine = new WeakMap();
+function countEl(el, key) {
+  if (el.children.length) return;
+  const text = el.textContent; if (mine.get(el) === text) return;
+  const n = parseNum(text), prev = counts.get(key);
+  if (!n) { counts.delete(key); return; }
+  const from = prev ? prev.cur : n.v;
+  if (prev) cancelAnimationFrame(prev.raf);
+  const st = { v: n.v, cur: n.v, raf: 0 }; counts.set(key, st);
+  if (!prev || from === n.v || calm() || document.hidden) return;
+  const fmtN = v => text.slice(0, n.i) + (n.plus && v >= 0 ? '+' : v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: n.dec, maximumFractionDigits: n.dec, useGrouping: n.grp }) + text.slice(n.i + n.len);
+  const t0 = performance.now(), D = 340, ease = p => 1 - Math.pow(1 - p, 3);
+  const step = now => {
+    if (!el.isConnected || counts.get(key) !== st) return;
+    const p = Math.min(1, (now - t0) / D), v = from + (n.v - from) * ease(p), out = p < 1 ? fmtN(v) : text;
+    st.cur = p < 1 ? v : n.v; mine.set(el, out); el.textContent = out;
+    if (p < 1) st.raf = requestAnimationFrame(step);
+  };
+  st.cur = from; mine.set(el, fmtN(from)); el.textContent = fmtN(from); st.raf = requestAnimationFrame(step);
+}
+function counter(root, sel) {
+  if (!root) return;
+  const scan = () => root.querySelectorAll(sel).forEach(el => {
+    const a = el.closest('[data-row],[data-sym],[data-key],[href],[id]') || root, list = [...a.querySelectorAll(sel)];
+    countEl(el, (a.id || a.getAttribute('data-row') || a.getAttribute('data-sym') || a.getAttribute('data-key') || a.getAttribute('href')) + '|' + list.indexOf(el));
+  });
+  new MutationObserver(scan).observe(root, { subtree: true, childList: true, characterData: true });
+  scan();
+}
+counter($('#px-table').tBodies[0], 'td.num b, .chg'); counter($('#snap'), '.snap-p, .chg'); counter($('#as-price'), 'b, .chg');
+counter($('.meters'), '[data-buy] b, [data-sell] b, .win b'); counter($('#lb-calc-out'), '.lb-val b, .lb-val span'); counter($('#lb-metals'), 'td b, .chg');
+
+// 5. magnetic main buttons and 6. spotlight cards, desktop pointers only
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  let px = 0, py = 0, raf = 0, spot = null;
+  const tick = () => {
+    raf = 0;
+    if (!calm()) for (const b of $$('.btn.primary,.btn.brand')) {
+      if (b.disabled || !b.offsetParent) continue;
+      const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, near = px > r.left - 36 && px < r.right + 36 && py > r.top - 30 && py < r.bottom + 30;
+      const clamp = v => Math.max(-4, Math.min(4, v));
+      b.style.setProperty('--mx', near ? clamp((px - cx) * .12) + 'px' : '0px'); b.style.setProperty('--my', near ? clamp((py - cy) * .2) + 'px' : '0px');
+    }
+  };
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+    px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(tick);
+    const s = e.target.closest && e.target.closest('.snap-t,.bl-item');
+    if (spot && spot !== s) { spot.style.removeProperty('--sx'); spot.style.removeProperty('--sy'); }
+    spot = s;
+    if (s) { const r = s.getBoundingClientRect(); s.style.setProperty('--sx', e.clientX - r.left + 'px'); s.style.setProperty('--sy', e.clientY - r.top + 'px'); }
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { px = py = -1e4; if (!raf) raf = requestAnimationFrame(tick); if (spot) { spot.style.removeProperty('--sx'); spot.style.removeProperty('--sy'); spot = null; } });
+}
+
+// 13. Undo: one bar at a time; a new removal replaces it; it stays while hovered or focused
+const undoBar = document.createElement('div');
+undoBar.className = 'undo'; undoBar.hidden = true; undoBar.setAttribute('role', 'status');
+undoBar.innerHTML = '<span></span><button type="button" class="undo-btn">Undo</button>';
+document.body.append(undoBar);
+let undoFn = null, undoT = 0;
+const undoLater = ms => { clearTimeout(undoT); undoT = setTimeout(hideUndo, ms); };
+function offerUndo(text, fn) { undoFn = fn; $('span', undoBar).textContent = text; undoBar.classList.remove('out'); undoBar.hidden = false; undoLater(6000); }
+function hideUndo() {
+  clearTimeout(undoT); undoFn = null;
+  if (undoBar.hidden) return;
+  if (calm()) { undoBar.hidden = true; return; }
+  undoBar.classList.add('out'); setTimeout(() => { if (undoBar.classList.contains('out')) { undoBar.hidden = true; undoBar.classList.remove('out'); } }, 170);
+}
+$('.undo-btn', undoBar).addEventListener('click', () => { const f = undoFn; hideUndo(); if (f) f(); });
+undoBar.addEventListener('pointerenter', () => clearTimeout(undoT)); undoBar.addEventListener('pointerleave', () => undoFn && undoLater(3000));
+undoBar.addEventListener('focusin', () => clearTimeout(undoT)); undoBar.addEventListener('focusout', () => undoFn && undoLater(3000));
 
 // ---------------------------------------------------------------- start
 // the header symbol assembles on load, and its dots hop with every 15-second price refresh

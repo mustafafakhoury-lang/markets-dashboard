@@ -107,7 +107,7 @@
     <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme">
       <svg class="ico ico-dark"><use href="#i-moon"/></svg><svg class="ico ico-light"><use href="#i-sun"/></svg>
     </button>
-    <a class="icon-btn" href="#setup" data-tab="setup" aria-label="Settings"><svg class="ico"><use href="#i-settings"/></svg></a>
+    <a class="icon-btn xb" href="#setup" data-tab="setup" aria-label="Settings"><svg class="ico"><use href="#i-settings"/></svg><span class="xl" aria-hidden="true">Settings</span></a>
   </div>
 </header>
 <div class="tape-bar"><div class="tape" id="tape" aria-label="Ticker tape"></div></div>
@@ -222,7 +222,7 @@
           <button class="px-all" type="button" id="px-reset">Reset to default</button>
         </details>
         <table class="px-table" id="px-table" aria-label="Live prices">
-          <thead><tr><th scope="col">Asset</th><th scope="col" class="num">Price</th><th scope="col" class="num">24 hours</th><th scope="col" class="num">7 days</th><th scope="col" class="num px-30">30 days</th></tr></thead>
+          <thead><tr><th scope="col"><button type="button" class="th-sort" data-sort="name">Asset</button></th><th scope="col" class="num"><button type="button" class="th-sort" data-sort="p">Price</button></th><th scope="col" class="num"><button type="button" class="th-sort" data-sort="d1">24 hours</button></th><th scope="col" class="num"><button type="button" class="th-sort" data-sort="d7">7 days</button></th><th scope="col" class="num px-30"><button type="button" class="th-sort" data-sort="d30">30 days</button></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>

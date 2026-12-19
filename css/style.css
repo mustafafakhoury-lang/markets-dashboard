@@ -21,6 +21,12 @@ COLOUR BUILD: tokens and the rent ramp are OKLCH (the brand hexes converted exac
         On dark, depth comes from lighter surfaces (bg < surface < elev < raised), not shadows.
 DETAIL: nested corners = outer radius - padding; icon stroke follows the weight of the text beside it; carousels fade only
         the edge that has more to scroll; product photos on white use mix-blend-mode:multiply; tall areas use dvh (vh fallback).
+MICRO: buttons press to 97% and spring back; the selected tab, period or filter slides between choices (.sl);
+        numbers count from the old value to the new one, same format and decimals; panels open from where they are;
+        main buttons lean a few px toward the cursor; price cells and product cards get a faint spotlight under the cursor;
+        compact buttons reveal their label on hover or focus; pages slide in from the side you are heading to;
+        sorted rows and restored items glide into place (FLIP); removals offer Undo. All of it can be interrupted and
+        none of it delays data. 120-350 ms, --spring / --glide easing.
 MOTION: no scroll animation; short colour/opacity transitions; the header symbol assembles on page load (body, square, dots)
         and the dots hop each time prices refresh (every 15 s, only while the tab is visible); the theme spreads from the control used, like ink (View Transitions);
         deleted items fold away and the list closes the gap (FLIP); the outgoing toggle icon blurs out.
@@ -90,6 +96,8 @@ MOTION: no scroll animation; short colour/opacity transitions; the header symbol
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s12:48px;
   --r-sm:8px;--r:12px;--r-lg:16px;
   --ease:cubic-bezier(.2,.6,.2,1);
+  --spring:cubic-bezier(.34,1.32,.64,1);   /* slight overshoot, settles fast */
+  --glide:cubic-bezier(.2,.8,.2,1);
   --t:180ms;
   --head-h:60px;
   --font:Geist,Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -289,7 +297,7 @@ select,input,textarea,button{font:inherit;font-size:15px;color:inherit}
 .btn.primary:hover{background:var(--mint-hover);border-color:var(--mint-edge);color:var(--on-mint)}
 .btn.brand{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .btn.brand:hover{background:var(--brand-hover);border-color:var(--brand-hover);color:var(--on-brand)}
-.btn:active{translate:0 1px}
+
 .btn.danger{color:var(--down);background:transparent;border-color:color-mix(in oklch,var(--down) 45%,transparent)}
 .btn.danger:hover{background:color-mix(in oklch,var(--down) 10%,transparent);border-color:var(--down);color:var(--down)}
 .btn.ghost{background:transparent}
@@ -307,7 +315,7 @@ textarea{width:100%;font:13px/1.5 var(--mono);resize:vertical}
 .input-ico{position:relative;flex:1}
 .input-ico .ico{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--muted);pointer-events:none}
 .input-ico input{width:100%;padding-left:38px}
-.btn:disabled{opacity:.55;cursor:progress;translate:none}
+.btn:disabled{opacity:.55;cursor:progress}
 
 /* ------------------------------------------------------------------ pressure meters */
 .meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4)}
@@ -1006,3 +1014,79 @@ kbd{font:500 11px/1 var(--font);padding:4px 6px;border-radius:5px;border:1px sol
 
 /* Lebanon: the Arabic name beside the English one */
 .h-ar{margin-inline-start:.3em;font-size:.6em;font-weight:500;color:oklch(100% 0 0 / .8);vertical-align:.1em}
+
+/* ------------------------------------------------------------------ microinteractions (see MICRO above) */
+/* 1. press: shrink to 97%, spring back. 5. magnetic offset rides on translate, so the two never fight */
+:is(.btn,.icon-btn,.search-btn,.chips button,.ri-seg button,.scn-cats button,.scn-weeks button,.scn-pick,.tabs a,.bottom a,.subnav a,.th-sort,.px-all,.snap-t,.undo-btn){
+  transition:background-color var(--t) var(--ease),color var(--t) var(--ease),border-color var(--t) var(--ease),box-shadow var(--t) var(--ease),scale 220ms var(--spring),translate 260ms var(--spring)}
+:is(.btn,.icon-btn,.search-btn,.chips button,.ri-seg button,.scn-cats button,.scn-weeks button,.scn-pick,.tabs a,.bottom a,.subnav a,.th-sort,.px-all,.undo-btn):active:not(:disabled){scale:.97;transition-duration:var(--t),var(--t),var(--t),var(--t),90ms,260ms}
+.snap-t:active{scale:.985;transition-duration:var(--t),var(--t),var(--t),var(--t),90ms,260ms}
+.seg span{transition:color var(--t) var(--ease),scale 220ms var(--spring)}
+.seg label:active span{scale:.97;transition-duration:var(--t),90ms}
+.btn.primary,.btn.brand{translate:var(--mx,0) var(--my,0)}
+
+/* 2. sliding indicator: one shape per group, moved with CSS variables set from the active item; the item itself goes clear */
+.sl{position:relative;isolation:isolate}
+.sl::before{content:"";position:absolute;left:0;top:0;z-index:-1;width:var(--iw,0);height:var(--ih,0);translate:var(--ix,0) var(--iy,0);
+  border-radius:var(--ir,8px);background:var(--brand);opacity:var(--io,0);pointer-events:none}
+.sl.sl-live::before{transition:translate 300ms var(--spring),width 300ms var(--spring),height 300ms var(--spring),opacity 150ms var(--ease),background-color var(--t) var(--ease)}
+#tabs.sl{--ir:var(--r-sm)}
+#tabs.sl a[aria-current=page],#tabs.sl a[aria-current=page]:hover{background:transparent}
+.ri-seg.sl{--ir:calc(var(--r) - 3px)}
+.ri-seg.sl button[aria-pressed=true]{background:transparent}
+#scn-cats.sl{--ir:calc(var(--r) - 5px)}
+#scn-cats.sl button[aria-selected=true]{background:transparent}
+#scn-weeks.sl{--ir:calc(var(--r) - 3px)}
+#scn-weeks.sl button[aria-pressed=true]{background:transparent}
+.seg.sl{--ir:calc(var(--r) - 4px)}
+.seg.sl input:checked+span{background:transparent}
+.chips.sl{--ir:var(--r-sm)}
+.chips.sl button{background:transparent}
+.chips.sl button:is([aria-pressed=true],[aria-selected=true]){background:transparent;border-color:transparent}
+.subnav-in.sl{--ir:var(--r-sm)}
+.subnav-in.sl::before{background:var(--surface-2);box-shadow:inset 0 -2px 0 var(--accent)}
+.subnav-in.sl a[aria-current]{background:transparent;box-shadow:none}
+.bottom.sl::before{border-radius:0 0 3px 3px}
+.bottom.sl a[aria-current=page]::before{content:none}
+
+/* 4. panels open from where they are: the content grows to its own height (no layout jump) */
+@supports (interpolate-size:allow-keywords){
+  details{interpolate-size:allow-keywords}
+  details::details-content{block-size:0;overflow-y:clip;overflow-clip-margin:4px;
+    transition:block-size 300ms var(--glide),content-visibility 300ms allow-discrete}
+  details[open]::details-content{block-size:auto}
+}
+
+/* 6. spotlight under the cursor, accent at low opacity */
+:is(.snap-t,.bl-item),:is(.snap-t,.bl-item):hover{background-image:radial-gradient(220px circle at var(--sx,-999px) var(--sy,-999px) in oklch,color-mix(in oklch,var(--accent) 11%,transparent),transparent 70%)}
+
+/* 7. refresh turns into a spinner while it works */
+.btn[aria-busy=true] .ico{animation:q-spin .8s linear infinite}
+@keyframes q-spin{to{rotate:360deg}}
+
+/* 8. compact buttons reveal their label (hover with a mouse, or keyboard focus); touch keeps the icon and its accessible name */
+.icon-btn.xb{width:auto;min-width:40px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center}
+.xb .xl{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;font-size:13px;font-weight:500;
+  transition:max-width 260ms var(--spring),opacity 160ms var(--ease),margin 260ms var(--spring)}
+@media (hover:hover){.xb:hover .xl{max-width:96px;opacity:1;margin-left:6px}}
+.xb:focus-visible .xl{max-width:96px;opacity:1;margin-left:6px}
+
+/* 10. sortable table headers */
+.th-sort{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:2px 0;margin:0;font:inherit;color:inherit;cursor:pointer;border-radius:4px}
+.th-sort:hover,th[aria-sort] .th-sort{color:var(--text)}
+.th-sort::after{content:"";width:8px;font-size:9px;opacity:0;transition:opacity var(--t) var(--ease)}
+.th-sort:hover::after{content:"↕";opacity:.6}
+th[aria-sort=ascending] .th-sort::after{content:"▲";opacity:1}
+th[aria-sort=descending] .th-sort::after{content:"▼";opacity:1}
+
+/* 13. undo */
+.undo{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 0;z-index:60;display:flex;align-items:center;gap:var(--s4);
+  max-width:calc(100vw - 24px);padding:6px 6px 6px 16px;border-radius:var(--r);background:var(--elev);border:1px solid var(--border);
+  box-shadow:var(--shadow-lg);font-size:14px;color:var(--text);animation:undo-in 260ms var(--spring)}
+.undo.out{animation:undo-out 160ms var(--ease) forwards;pointer-events:none}
+.undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undo-btn{flex:none;min-height:36px;padding:0 14px;border:0;border-radius:calc(var(--r) - 6px);background:var(--accent-bg);color:var(--accent-text);font:600 14px var(--font);cursor:pointer}
+.undo-btn:hover{background:color-mix(in oklch,var(--brand) 32%,transparent);color:var(--text)}
+@keyframes undo-in{from{opacity:0;translate:-50% 14px}}
+@keyframes undo-out{to{opacity:0;translate:-50% 10px}}
+@media (max-width:820px){.undo{bottom:calc(76px + env(safe-area-inset-bottom))}}
