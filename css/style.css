@@ -24,52 +24,52 @@ MOTION: short colour/opacity transitions; the theme spreads from the control use
 /* ------------------------------------------------------------------ tokens */
 :root{
   color-scheme:dark;
-  /* Palette built in OKLCH: one navy hue (255) for every neutral, the brand teal (182) for the accent, and semantic
+  /* Palette built in OKLCH, "deep and cool": one near-black navy hue (262) for every neutral, a bright brand teal (180) for the accent, and semantic
      colours at matched lightness so none shouts louder than another. Lightness steps are even, so depth reads
-     correctly: on dark, higher means lighter (bg 16% < input < surface 20% < surface-2 < hover < elev < raised 29%),
+     correctly: on dark, higher means lighter (bg 12.5% < input < surface 17% < surface-2 < hover < elev < raised 26%),
      and shadows only whisper. Borders and dividers are alpha, so they work on any surface. Every text colour
      is at least 4.5:1 (WCAG AA) on every surface it sits on. */
-  --bg:oklch(16% .022 255);
-  --nav:oklch(16% .022 255);
-  --input:oklch(17.5% .024 255);
-  --surface:oklch(20% .026 255);
-  --surface-2:oklch(22.5% .028 255);
-  --hover:oklch(24.5% .03 255);
-  --elev:oklch(26.5% .032 255);
-  --raised:oklch(29% .034 255);
-  --border:oklch(85% .02 255 / .14);
-  --divider:oklch(85% .02 255 / .07);
+  --bg:oklch(12.5% .028 262);
+  --nav:oklch(12.5% .028 262);
+  --input:oklch(14.5% .03 262);
+  --surface:oklch(17% .032 262);
+  --surface-2:oklch(19.5% .034 262);
+  --hover:oklch(21.5% .036 262);
+  --elev:oklch(23.5% .038 262);
+  --raised:oklch(26% .04 262);
+  --border:oklch(80% .04 262 / .13);
+  --divider:oklch(80% .04 262 / .065);
   /* brand */
-  --accent:oklch(79% .135 182);
-  --accent-btn:oklch(79% .135 182);
-  --accent-hover:oklch(86% .115 182);
-  --accent-bg:oklch(79% .135 182 / .12);
-  --accent-text:oklch(79% .135 182);
-  --accent-2:oklch(80% .095 255);
-  --on-accent:oklch(24% .045 182);
-  --pin:oklch(52% .09 182);
+  --accent:oklch(83% .148 180);
+  --accent-btn:oklch(83% .148 180);
+  --accent-hover:oklch(89% .12 180);
+  --accent-bg:oklch(83% .148 180 / .13);
+  --accent-text:oklch(83% .148 180);
+  --accent-2:oklch(78% .11 258);
+  --on-accent:oklch(20% .034 185);
+  --pin:oklch(55% .096 182);
   /* the logo keeps its own colours (assets/branding) */
   --logo-ink:oklch(97.0% 0.003 106.4);
   --logo-acc:oklch(78.5% 0.133 181.9);
   /* text */
-  --text:oklch(96.5% .006 255);
-  --text-2:oklch(80% .022 255);
-  --muted:oklch(70% .026 255);
+  --text:oklch(97% .008 262);
+  --text-2:oklch(80% .03 262);
+  --muted:oklch(70% .035 262);
   /* market + semantic: matched lightness and chroma */
-  --up:oklch(76% .17 150);
-  --down:oklch(71% .16 22);
-  --neutral:oklch(70% .026 255);
-  --warn:oklch(84% .15 85);
-  --info:oklch(81% .1 225);
-  --na:oklch(70% .026 255);
-  --on-strong:oklch(16% .022 255);
+  --up:oklch(79% .19 150);
+  --down:oklch(70% .18 20);
+  --neutral:oklch(70% .035 262);
+  --warn:oklch(86% .15 85);
+  --info:oklch(80% .12 230);
+  --na:oklch(70% .035 262);
+  --on-strong:oklch(12.5% .028 262);
   /* fixed ink for badges and photo overlays (same in both themes) */
-  --ink:oklch(16% .022 255);
-  --scrim:oklch(10% .02 255 / .72);
+  --ink:oklch(12.5% .028 262);
+  --scrim:oklch(6% .02 262 / .74);
   --shadow:none;
-  --shadow-lg:0 8px 24px oklch(5% .01 255 / .24),inset 0 1px 0 oklch(100% 0 0 / .05);
-  --focus:oklch(79% .135 182);
-  --grid-line:oklch(70% .026 255 / .14);
+  --shadow-lg:0 8px 24px oklch(3% .01 262 / .28),inset 0 1px 0 oklch(100% 0 0 / .055);
+  --focus:oklch(83% .148 180);
+  --grid-line:oklch(70% .035 262 / .14);
   /* scale */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s12:48px;
   --r-sm:7px;--r:10px;--r-lg:12px;
@@ -81,44 +81,44 @@ MOTION: short colour/opacity transitions; the theme spreads from the control use
 }
 :root[data-theme=light]{
   color-scheme:light;
-  /* warm paper surfaces (hue 95, close to the logo's off-white), navy ink text (hue 255), brand teal accent */
-  --bg:oklch(97.3% .004 95);
-  --nav:oklch(98.7% .003 95);
+  /* cool surfaces (hue 255), navy ink text (hue 262), brand teal accent; chroma capped just inside sRGB */
+  --bg:oklch(97.6% .007 255);
+  --nav:oklch(98.8% .005 255);
   --input:oklch(100% 0 0);
   --surface:oklch(100% 0 0);
-  --surface-2:oklch(95.6% .005 95);
-  --hover:oklch(94% .006 95);
+  --surface-2:oklch(95.6% .009 255);
+  --hover:oklch(93.8% .011 255);
   --elev:oklch(100% 0 0);
   --raised:oklch(100% 0 0);
-  --border:oklch(22% .03 255 / .13);
-  --divider:oklch(22% .03 255 / .07);
-  --accent:oklch(52% .088 182);
-  --accent-btn:oklch(52% .088 182);
-  --accent-hover:oklch(45% .077 182);
-  --accent-bg:oklch(52% .088 182 / .09);
-  --accent-text:oklch(49% .083 182);
-  --accent-2:oklch(48% .19 264);
+  --border:oklch(20% .035 262 / .13);
+  --divider:oklch(20% .035 262 / .07);
+  --accent:oklch(52% .09 185);
+  --accent-btn:oklch(52% .09 185);
+  --accent-hover:oklch(45% .078 185);
+  --accent-bg:oklch(52% .09 185 / .09);
+  --accent-text:oklch(48.5% .084 185);
+  --accent-2:oklch(48% .2 262);
   --on-accent:oklch(100% 0 0);
-  --pin:oklch(52% .088 182);
+  --pin:oklch(52% .09 185);
   --logo-ink:oklch(22.5% 0.030 247.3);
   --logo-acc:oklch(53.6% 0.094 183.3);
-  --text:oklch(22% .03 255);
-  --text-2:oklch(42% .028 255);
-  --muted:oklch(50% .026 255);
+  --text:oklch(20% .035 262);
+  --text-2:oklch(41% .035 262);
+  --muted:oklch(49% .035 262);
   /* darker greens and reds keep direction readable on white */
-  --up:oklch(51% .14 150);
-  --down:oklch(50% .18 27);
-  --neutral:oklch(45% .03 255);
+  --up:oklch(51% .138 150);
+  --down:oklch(50% .19 25);
+  --neutral:oklch(44% .035 262);
   --warn:oklch(53% .12 62);
-  --info:oklch(49% .105 240);
-  --na:oklch(55% .03 255);
+  --info:oklch(49% .11 240);
+  --na:oklch(55% .035 262);
   /* text on solid up/down/neutral fills: dark ink on the bright dark-theme fills, white on the deeper light-theme ones */
   --on-strong:oklch(100% 0 0);
-  --scrim:oklch(22% .03 255 / .4);
-  --shadow:0 1px 2px oklch(22% .03 255 / .05);
-  --shadow-lg:0 12px 32px oklch(22% .03 255 / .13);
-  --focus:oklch(52% .088 182);
-  --grid-line:oklch(45% .03 255 / .14);
+  --scrim:oklch(20% .035 262 / .4);
+  --shadow:0 1px 2px oklch(20% .035 262 / .05);
+  --shadow-lg:0 12px 32px oklch(20% .035 262 / .13);
+  --focus:oklch(52% .09 185);
+  --grid-line:oklch(44% .035 262 / .14);
 }
 
 /* ------------------------------------------------------------------ base */
@@ -630,10 +630,10 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 /* rental price index: one marker per area */
 .rent-pin-wrap{background:none;border:0}
 .rent-pill{display:inline-flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);padding:3px 9px;border-radius:8px;white-space:nowrap;
-  font:600 12.5px/1.25 var(--font);font-variant-numeric:tabular-nums;color:oklch(22% .03 255);background:oklch(100% 0 0 / .94);border:1px solid oklch(22% .03 255 / .14);box-shadow:0 1px 3px oklch(16% .022 255 / .18)}
-.rent-pill span{font-size:10.5px;font-weight:500;color:oklch(42% .028 255)}
-:root[data-theme=dark] .rent-pill{color:oklch(96.5% .006 255);background:oklch(20% .026 255 / .92);border-color:oklch(96.5% .006 255 / .16)}
-:root[data-theme=dark] .rent-pill span{color:oklch(80% .022 255)}
+  font:600 12.5px/1.25 var(--font);font-variant-numeric:tabular-nums;color:oklch(20% .035 262);background:oklch(100% 0 0 / .94);border:1px solid oklch(20% .035 262 / .14);box-shadow:0 1px 3px oklch(12.5% .028 262 / .18)}
+.rent-pill span{font-size:10.5px;font-weight:500;color:oklch(41% .035 262)}
+:root[data-theme=dark] .rent-pill{color:oklch(97% .008 262);background:oklch(17% .032 262 / .92);border-color:oklch(97% .008 262 / .16)}
+:root[data-theme=dark] .rent-pill span{color:oklch(80% .03 262)}
 .leaflet-tooltip.rent-tt{padding:8px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--elev);color:var(--text);box-shadow:var(--shadow-lg);font:13px/1.35 var(--font);white-space:nowrap}
 .leaflet-tooltip-top.rent-tt::before{border-top-color:var(--elev)}
 .rent-tip b{display:block;font-size:13.5px}
@@ -649,7 +649,7 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 .ri-scale i:first-of-type{border-radius:3px 0 0 3px}
 .ri-scale i:last-of-type{border-radius:0 3px 3px 0}
 .ri-scale small{font-size:12px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;margin:0 6px}
-.ri-sw-none{width:14px;height:12px;border-radius:3px;border:1.5px dashed oklch(70% .026 255);background:oklch(70% .026 255 / .15)}
+.ri-sw-none{width:14px;height:12px;border-radius:3px;border:1.5px dashed oklch(70% .035 262);background:oklch(70% .035 262 / .15)}
 #lb-r-size{width:110px}
 .ri-seg{display:flex;gap:4px;padding:3px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border)}
 .ri-seg button{min-height:36px;padding:0 12px;border:0;border-radius:calc(var(--r) - 3px);background:none;color:var(--text-2);font:500 13.5px var(--font);cursor:pointer}
@@ -861,7 +861,7 @@ details.why p{font-size:13.5px;color:var(--text-2);padding:var(--s1) 0 var(--s1)
 .ex-spark .spark circle{fill:var(--text)}
 .ex-photo{justify-content:flex-end;border-color:transparent;background:var(--ink)}
 .ex-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .6s var(--ease),opacity .5s var(--ease)}
-.ex-photo::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,oklch(12% .02 255 / 0) 30%,oklch(12% .02 255 / .85));background:linear-gradient(180deg in oklch,oklch(12% .02 255 / 0) 30%,oklch(12% .02 255 / .85))}
+.ex-photo::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,oklch(9% .025 262 / 0) 30%,oklch(9% .025 262 / .85));background:linear-gradient(180deg in oklch,oklch(9% .025 262 / 0) 30%,oklch(9% .025 262 / .85))}
 .ex-photo .ex-k{color:oklch(100% 0 0 / .78)}
 .ex-photo .ex-t{color:oklch(100.0% 0 0)}
 .ex-photo:hover{border-color:transparent}
@@ -921,7 +921,7 @@ kbd{font:500 11px/1 var(--font);padding:4px 6px;border-radius:5px;border:1px sol
 /* ------------------------------------------------------------------ Lebanon: photo header, metal photographs, real estate */
 .lb-hero{position:relative;display:flex;align-items:flex-end;min-height:clamp(210px,26vw,330px);margin-bottom:var(--s3);border-radius:var(--r-lg);overflow:hidden;isolation:isolate;background:oklch(26.4% 0.018 77.8)}
 .lb-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.lb-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,oklch(12% .02 255 / .84),oklch(12% .02 255 / .4) 58%,oklch(12% .02 255 / .08));background:linear-gradient(90deg in oklch,oklch(12% .02 255 / .84),oklch(12% .02 255 / .4) 58%,oklch(12% .02 255 / .08))}
+.lb-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,oklch(9% .025 262 / .84),oklch(9% .025 262 / .4) 58%,oklch(9% .025 262 / .08));background:linear-gradient(90deg in oklch,oklch(9% .025 262 / .84),oklch(9% .025 262 / .4) 58%,oklch(9% .025 262 / .08))}
 .lb-hero-txt{padding:clamp(20px,3vw,40px);max-width:640px;color:oklch(100.0% 0 0)}
 .lb-hero-txt .eyebrow{color:oklch(100% 0 0 / .78)}
 .lb-hero h1{font-size:clamp(28px,3.4vw,44px);font-weight:600;letter-spacing:-.04em;line-height:1.06;color:oklch(100.0% 0 0)}
@@ -929,11 +929,11 @@ kbd{font:500 11px/1 var(--font);padding:4px 6px;border-radius:5px;border:1px sol
 .metal-band{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);margin-bottom:var(--s4)}
 .metal-band figure{position:relative;height:128px;margin:0;border-radius:var(--r);overflow:hidden;background:oklch(18.0% 0.015 81.4)}
 .metal-band img{width:100%;height:100%;object-fit:cover}
-.metal-band figcaption{position:absolute;left:12px;bottom:10px;padding:3px 10px;border-radius:999px;background:oklch(12% .02 255 / .72);color:oklch(100.0% 0 0);font-size:12.5px;font-weight:600}
+.metal-band figcaption{position:absolute;left:12px;bottom:10px;padding:3px 10px;border-radius:999px;background:oklch(9% .025 262 / .72);color:oklch(100.0% 0 0);font-size:12.5px;font-weight:600}
 .ri-intro{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:var(--s6);align-items:center;margin-bottom:var(--s4)}
 .ri-intro figure{position:relative;height:210px;margin:0;border-radius:var(--r);overflow:hidden;background:oklch(27.4% 0.023 256.4)}
 .ri-intro img{width:100%;height:100%;object-fit:cover}
-.ri-intro figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;font-size:11.5px;color:oklch(100.0% 0 0);background:linear-gradient(transparent,oklch(12% .02 255 / .62));background:linear-gradient(in oklch,transparent,oklch(12% .02 255 / .62))}
+.ri-intro figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;font-size:11.5px;color:oklch(100.0% 0 0);background:linear-gradient(transparent,oklch(9% .025 262 / .62));background:linear-gradient(in oklch,transparent,oklch(9% .025 262 / .62))}
 .ri-lede{margin-bottom:var(--s2);font-size:clamp(19px,1.8vw,24px);font-weight:600;letter-spacing:-.025em;line-height:1.2}
 .ri-intro p:not(.ri-lede){max-width:56ch;color:var(--text-2)}
 @media (max-width:760px){.ri-intro{grid-template-columns:minmax(0,1fr);gap:var(--s3)}.ri-intro figure{height:150px}}

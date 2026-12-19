@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '27';
+const APP_VERSION = '28';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -119,7 +119,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------- theme (Dark default, Light, System)
-const THEME_COLOR = { dark: '#070E17', light: '#FBFBF8' }; // hex of --bg (dark) and --nav (light): browser toolbars want hex
+const THEME_COLOR = { dark: '#030611', light: '#F9FBFE' }; // hex of --bg (dark) and --nav (light): browser toolbars want hex
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const themePref = () => { const p = store.get('mp-theme', 'dark'); return ['dark', 'light', 'system'].includes(p) ? p : 'dark'; };
 function applyTheme(pref) {
@@ -940,7 +940,7 @@ function riMap(s) {
   if (!lb.map || !L || !ri.data) return;
   const z = lb.map.getZoom(), level = riLevel(z), areas = riAreas(level, s), box = lb.map.getBounds().pad(0.25), taken = [];
   const dark = document.documentElement.dataset.theme === 'dark', ramp = RI_RAMP[dark ? 'dark' : 'light'];
-  const edge = dark ? 'oklch(16% .022 255)' : 'oklch(100% 0 0)', hover = dark ? 'oklch(96.5% .006 255)' : 'oklch(22% .03 255)', none = 'oklch(70% .026 255)';
+  const edge = dark ? 'oklch(12.5% .028 262)' : 'oklch(100% 0 0)', hover = dark ? 'oklch(97% .008 262)' : 'oklch(20% .035 262)', none = 'oklch(70% .035 262)';
   lb.layer.clearLayers(); ri.marks.clear();
   // five equal-sized groups (quintiles) of the median, so every shade is used whatever the spread
   const priced = areas.filter(a => a.value != null), vals = priced.map(a => a.value).sort((x, y) => x - y);
