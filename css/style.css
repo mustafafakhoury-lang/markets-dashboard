@@ -21,7 +21,8 @@ COLOUR BUILD: tokens and the rent ramp are OKLCH (the brand hexes converted exac
         On dark, depth comes from lighter surfaces (bg < surface < elev < raised), not shadows.
 DETAIL: nested corners = outer radius - padding; icon stroke follows the weight of the text beside it; carousels fade only
         the edge that has more to scroll; product photos on white use mix-blend-mode:multiply; tall areas use dvh (vh fallback).
-MOTION: no entrance or scroll animation; short colour/opacity transitions; the theme spreads from the control used, like ink (View Transitions);
+MOTION: no scroll animation; short colour/opacity transitions; the header symbol assembles on page load (body, square, dots)
+        and the dots hop each time prices refresh (every 15 s, only while the tab is visible); the theme spreads from the control used, like ink (View Transitions);
         deleted items fold away and the list closes the gap (FLIP); the outgoing toggle icon blurs out.
         All of it is off with prefers-reduced-motion.
 */
@@ -187,6 +188,21 @@ main:focus{outline:none}
 .q-mark{height:32px;width:auto;flex:none;display:block;overflow:visible}
 .q-mark .q-body{fill:var(--logo-ink)}
 .q-mark .q-sq,.q-mark .q-d1,.q-mark .q-d2{fill:var(--logo-acc)}
+/* symbol motion: shapes move, never change; off with reduced motion (global rule) */
+.q-mark>*{transform-box:fill-box;transform-origin:50% 100%}
+.q-mark .q-sq{transform-origin:50% 50%}
+.q-mark.q-load .q-body{animation:q-rise 460ms var(--ease) both}
+.q-mark.q-load .q-sq{animation:q-in 420ms 200ms cubic-bezier(.3,1.5,.5,1) both}
+.q-mark.q-load .q-d1{animation:q-drop 440ms 320ms cubic-bezier(.3,1.5,.5,1) both}
+.q-mark.q-load .q-d2{animation:q-drop 440ms 400ms cubic-bezier(.3,1.5,.5,1) both}
+.q-mark.q-tick .q-d1{animation:q-hop 560ms var(--ease)}
+.q-mark.q-tick .q-d2{animation:q-hop 560ms 90ms var(--ease)}
+.q-mark.q-tick .q-sq{animation:q-pop 520ms 170ms var(--ease)}
+@keyframes q-rise{from{opacity:0;translate:0 12px}}
+@keyframes q-in{from{opacity:0;scale:.3}}
+@keyframes q-drop{from{opacity:0;translate:0 -34px}}
+@keyframes q-hop{0%,100%{translate:0 0}45%{translate:0 -18px}}
+@keyframes q-pop{0%,100%{scale:1}35%{scale:.72}70%{scale:1.08}}
 .brand .wordmark{margin-left:2px}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;margin-left:var(--s4)}
 .tabs::-webkit-scrollbar{display:none}

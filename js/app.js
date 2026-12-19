@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '30';
+const APP_VERSION = '31';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -1159,9 +1159,13 @@ for (const nav of $$('.subnav')) {
 watchEdges($('#tape')); watchEdges($('#tabs'));
 
 // ---------------------------------------------------------------- start
+// the header symbol assembles on load, and its dots hop with every 15-second price refresh
+const qMark = $('.brand .q-mark');
+const logoAnim = kind => { if (!qMark) return; qMark.classList.remove('q-load', 'q-tick'); void qMark.getBoundingClientRect(); qMark.classList.add(kind); };
 route();
+logoAnim('q-load');
 loadQuotes();
-setInterval(() => { if (!document.hidden) loadQuotes(); }, 15e3);
+setInterval(() => { if (!document.hidden) { loadQuotes(); logoAnim('q-tick'); } }, 15e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadQuotes(); });
 status();
 setInterval(status, 60e3);
