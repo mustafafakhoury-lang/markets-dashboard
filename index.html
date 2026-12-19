@@ -31,6 +31,9 @@
   var r = document.documentElement;
   r.dataset.theme = d ? 'dark' : 'light';
   r.dataset.themePref = p;
+  // the page being opened, so only its artwork starts loading (the router keeps this up to date)
+  var v = location.hash.slice(1).split('/')[0];
+  r.dataset.view = ['overview', 'markets', 'signals', 'lebanon', 'setup'].indexOf(v) < 0 ? 'overview' : v;
   var m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = d ? '#01010D' : '#FFFFFF';
 })();
@@ -149,7 +152,7 @@
 
 <!-- GLOBAL MARKETS -->
 <section class="view" id="v-markets" aria-labelledby="h-mkt" hidden>
-  <div class="page-head">
+  <div class="page-head art">
     <h1 id="h-mkt">What's moving the world</h1>
     <p class="sub">Who is buying and selling, live prices for the assets you choose, and a chart with a buy or sell gauge for any of them.</p>
   </div>
@@ -267,7 +270,7 @@
 
 <!-- SIGNALS -->
 <section class="view" id="v-signals" aria-labelledby="h-signals" hidden>
-  <div class="page-head">
+  <div class="page-head art">
     <h1 id="h-signals">Where could it go next?</h1>
     <p class="sub">Bull, base and bear cases for metals, stocks and crypto over the next one to four weeks: the odds, a target range, what would trigger each case, the key levels and a stop.</p>
   </div>
@@ -311,7 +314,6 @@
 <!-- LEBANON -->
 <section class="view" id="v-lebanon" aria-labelledby="h-lb" hidden>
   <div class="lb-hero">
-    <img class="ph" src="assets/images/lebanon/beirut-downtown-street-1280.webp" srcset="assets/images/lebanon/beirut-downtown-street-640.webp 640w, assets/images/lebanon/beirut-downtown-street-1280.webp 1280w, assets/images/lebanon/beirut-downtown-street-1920.webp 1920w" sizes="(max-width: 1360px) 100vw, 1300px" width="1920" height="1278" alt="A street in downtown Beirut with traffic, sandstone buildings and a minaret" loading="lazy" decoding="async" style="object-position:50% 58%">
     <div class="lb-hero-txt">
       <h1 id="h-lb">Lebanon <span class="h-ar" lang="ar" dir="rtl">لبنان</span></h1>
       <p>The dollar rate, gold and silver, jewellery, official fuel prices and rents by area, in dollars and lira.</p>
@@ -325,7 +327,7 @@
     <div class="card lb-rate" id="lb-rate" aria-live="polite"><span class="skel" style="width:16em"></span></div>
   </section>
   <section class="section" id="s-lb-metals" aria-labelledby="h-lb-metals">
-    <div class="section-head"><h2 id="h-lb-metals">Gold and silver</h2><span class="meta" id="lb-metals-upd"></span></div>
+    <div class="section-head art"><h2 id="h-lb-metals">Gold and silver</h2><span class="meta" id="lb-metals-upd"></span></div>
     <div class="table-panel" id="lb-metals"></div>
     <h3 class="sub-h">Typical prices in a Lebanese shop</h3>
     <div class="stats" id="lb-glance"></div>

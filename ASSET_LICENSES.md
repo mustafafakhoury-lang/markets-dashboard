@@ -14,7 +14,7 @@ Each photo was cropped and resized to WebP at the widths listed. The originals a
 | `precious-metals/gold-bars-close-up-{640,1280}.webp` | Gold bars, close-up | Jingming Pan | [Unsplash iYsrkq5qq0Q](https://unsplash.com/photos/iYsrkq5qq0Q) | [Unsplash License](https://unsplash.com/license) |
 | `precious-metals/gold-bars-and-coins-{640,1280,1920}.webp` | Gold bars and bullion coins | Zlataky.cz | [Unsplash S6cWf7TIk9U](https://unsplash.com/photos/S6cWf7TIk9U) | [Unsplash License](https://unsplash.com/license) |
 | `precious-metals/silver-bars-and-rounds-{640,1280}.webp` | Silver bars and rounds | Scottsdale Mint | [Unsplash Y40F09ajloY](https://unsplash.com/photos/Y40F09ajloY) | [Unsplash License](https://unsplash.com/license) |
-| `lebanon/beirut-downtown-street-{640,1280,1920}.webp` | Street in downtown Beirut | Yl Lew | [Pexels 36340594](https://www.pexels.com/photo/36340594/) | [Pexels License](https://www.pexels.com/license/) |
+| `lebanon/beirut-downtown-street-{640,1280,1920}.webp` | Street in downtown Beirut (no longer shown since v33; kept) | Yl Lew | [Pexels 36340594](https://www.pexels.com/photo/36340594/) | [Pexels License](https://www.pexels.com/license/) |
 | `lebanon/beirut-skyline-flag-{640,1280,1920}.webp` | Beirut towers under a Lebanese flag (cropped) | Ali Marouni | [Pexels 29677953](https://www.pexels.com/photo/29677953/) | [Pexels License](https://www.pexels.com/license/) |
 | `property/residential-tower-night-{480,960}.webp` | Residential tower at night, black and white (cropped). Location not stated by the source | Christian Harb | [Unsplash BE3tH7hXHvE](https://unsplash.com/photos/BE3tH7hXHvE) | [Unsplash License](https://unsplash.com/license) |
 
@@ -34,6 +34,18 @@ From Wikimedia Commons, converted to WebP and otherwise unchanged. The same cred
 | `silver-bar.webp` | [Silver_Bar_01.jpg](https://commons.wikimedia.org/wiki/File:Silver_Bar_01.jpg) | Armin Kübelbeck | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The WebP copy is shared under the same licence |
 | `gold-ingots.webp` | [Gold_Ingots_on_white_background.jpg](https://commons.wikimedia.org/wiki/File:Gold_Ingots_on_white_background.jpg) | Szaaman | Public domain |
 | `gold-half-sovereign.webp` | [1914_Sydney_Half_Sovereign_-_George_V.jpg](https://commons.wikimedia.org/wiki/File:1914_Sydney_Half_Sovereign_-_George_V.jpg) | Karora | Public domain |
+
+## Section artwork (in `assets/images/backgrounds/`)
+
+The owner supplied these on 2026-12-19 as the "Qimto Background Pack": original AI-generated artwork made for Qimto, in the brand colours, owned by the owner and used here with the owner's permission. They are decorative illustrations, not documentary photographs of real places or market data. Each comes as WebP at 1672 × 941 and a `-mobile` version at 960 × 540 (the same artwork, smaller); the original PNGs stay with the owner.
+
+| File | Shows | Used on | Licence |
+| --- | --- | --- | --- |
+| `overview{,-mobile}.webp` | Abstract indigo and mint light waves | Overview introduction | Owner's own artwork, all rights reserved |
+| `global-markets{,-mobile}.webp` | Office towers at night in violet fog (illustration) | Global Markets heading | Owner's own artwork, all rights reserved |
+| `signals-insights{,-mobile}.webp` | Globe with connected points | Signals & Insights heading | Owner's own artwork, all rights reserved |
+| `lebanon{,-mobile}.webp` | Seafront city at night (illustration) | Lebanon hero | Owner's own artwork, all rights reserved |
+| `gold-silver{,-mobile}.webp` | Gold and silver bars beside violet glass | Gold and silver heading | Owner's own artwork, all rights reserved |
 
 ## Brand graphics (made for this project)
 

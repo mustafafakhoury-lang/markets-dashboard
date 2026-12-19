@@ -14,6 +14,9 @@ LABELS: sentence case, no eyebrows above headings, no decorative separators. Dat
         filled = measured (Live, Reported, Historical), outlined = worked out or on a timetable (Estimated, Scheduled).
 TYPE: Geist for headings and text (Inter/system fallback), heavier and tighter for display sizes; tabular numbers for all financial values;
         Arabic in an Arabic system face. The logo and Arabic tagline are outlined SVG and only change colour.
+ARTWORK: one decorative background per section intro (assets/images/backgrounds, -mobile at 767px and below), dark theme only,
+        except the Lebanon hero, which is a dark banner in both themes. Cover, focal point on the right, an onyx overlay
+        from the left (where the text is) and a fade into the page at the bottom. Never behind tables, charts, the map or figures.
 LAYOUT: compact header with five sections (bottom bar on phones) and a sticky section bar inside long pages; a short
         hero on an indigo wash, then data. Photographs introduce sections; they never sit behind data. 4px scale, content up to 1360px.
 COLOUR BUILD: tokens and the rent ramp are OKLCH (the brand hexes converted exactly; violet-black neutrals at hue 274-298); borders are alpha;
@@ -891,9 +894,11 @@ kbd{font:500 11px/1 var(--font);padding:4px 6px;border-radius:5px;border:1px sol
 @media (max-width:640px){.qk{margin-top:8px}.qk-foot{display:none}}
 
 /* ------------------------------------------------------------------ Lebanon: photo header, metal photographs, real estate */
-.lb-hero{position:relative;display:flex;align-items:flex-end;min-height:clamp(210px,26vw,330px);margin-bottom:var(--s3);border-radius:var(--r-lg);overflow:hidden;isolation:isolate;background:oklch(26.4% 0.018 77.8)}
-.lb-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.lb-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,oklch(9% .025 262 / .84),oklch(9% .025 262 / .4) 58%,oklch(9% .025 262 / .08));background:linear-gradient(90deg in oklch,oklch(9% .025 262 / .84),oklch(9% .025 262 / .4) 58%,oklch(9% .025 262 / .08))}
+.lb-hero{position:relative;display:flex;align-items:flex-end;min-height:clamp(210px,26vw,330px);margin-bottom:var(--s3);border-radius:var(--r-lg);overflow:hidden;isolation:isolate;
+  background:oklch(8.7% .04 274) url(../assets/images/backgrounds/lebanon.webp) right center/cover no-repeat}
+@media (max-width:767px){.lb-hero{background-image:url(../assets/images/backgrounds/lebanon-mobile.webp)}}
+.lb-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg in oklch,oklch(8.7% .04 274 / .85),oklch(8.7% .04 274 / 0) 45%),linear-gradient(90deg in oklch,oklch(8.7% .04 274 / .9),oklch(8.7% .04 274 / .55) 50%,oklch(8.7% .04 274 / .06))}
+@media (max-width:767px){.lb-hero::after{background:linear-gradient(0deg in oklch,oklch(8.7% .04 274 / .9),oklch(8.7% .04 274 / .35) 70%),linear-gradient(90deg in oklch,oklch(8.7% .04 274 / .82),oklch(8.7% .04 274 / .45))}}
 .lb-hero-txt{padding:clamp(20px,3vw,40px);max-width:640px;color:oklch(100.0% 0 0)}
 .lb-hero-txt .eyebrow{color:oklch(100% 0 0 / .78)}
 .lb-hero h1{font-size:clamp(28px,3.4vw,44px);font-weight:600;letter-spacing:-.04em;line-height:1.06;color:oklch(100.0% 0 0)}
@@ -1090,3 +1095,34 @@ th[aria-sort=descending] .th-sort::after{content:"▼";opacity:1}
 @keyframes undo-in{from{opacity:0;translate:-50% 14px}}
 @keyframes undo-out{to{opacity:0;translate:-50% 10px}}
 @media (max-width:820px){.undo{bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+/* ------------------------------------------------------------------ section artwork (see ARTWORK above) */
+:root[data-view=overview] #v-overview .intro{--art:url(../assets/images/backgrounds/overview.webp)}
+#v-markets .page-head.art{--art:url(../assets/images/backgrounds/global-markets.webp)}
+#v-signals .page-head.art{--art:url(../assets/images/backgrounds/signals-insights.webp)}
+#s-lb-metals .section-head.art{--art:url(../assets/images/backgrounds/gold-silver.webp)}
+@media (max-width:767px){
+  :root[data-view=overview] #v-overview .intro{--art:url(../assets/images/backgrounds/overview-mobile.webp)}
+  #v-markets .page-head.art{--art:url(../assets/images/backgrounds/global-markets-mobile.webp)}
+  #v-signals .page-head.art{--art:url(../assets/images/backgrounds/signals-insights-mobile.webp)}
+  #s-lb-metals .section-head.art{--art:url(../assets/images/backgrounds/gold-silver-mobile.webp)}
+}
+/* onyx from the left keeps text on a near-solid ground; the bottom fades into the page */
+:root[data-theme=dark] :is(#v-overview .intro,.page-head.art,.section-head.art){
+  --veil:linear-gradient(90deg in oklch,oklch(8.7% .04 274 / .95),oklch(8.7% .04 274 / .86) 45%,oklch(8.7% .04 274 / .3) 76%,oklch(8.7% .04 274 / .08));
+  --fade:linear-gradient(0deg in oklch,oklch(8.7% .04 274) 0%,oklch(8.7% .04 274 / 0) 42%);
+  background:var(--fade),var(--veil),var(--art) right center/cover no-repeat,var(--bg);border:1px solid var(--border)}
+:root[data-theme=dark] :is(.page-head.art,.section-head.art){border-radius:var(--r-lg);overflow:hidden}
+:root[data-theme=dark] .page-head.art{display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(200px,17vw,250px);padding:clamp(24px,3.4vw,44px) clamp(20px,3.5vw,48px)}
+:root[data-theme=dark] .section-head.art{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:var(--s1);min-height:clamp(128px,12vw,168px);padding:var(--s5) clamp(20px,3vw,32px)}
+:root[data-theme=dark] .section-head.art .meta{color:var(--text-2)}
+/* text stays over the dark left part of the artwork */
+@media (min-width:768px){:root[data-theme=dark] :is(.page-head.art,.section-head.art)>*{max-width:min(60ch,60%)}}
+/* the overview's right column sits over the artwork: a softer veil all the way across */
+:root[data-theme=dark] #v-overview .intro{--veil:linear-gradient(90deg in oklch,oklch(8.7% .04 274 / .94),oklch(8.7% .04 274 / .8) 50%,oklch(8.7% .04 274 / .66))}
+/* phones: the text spans the width, so the veil is stronger and even */
+@media (max-width:767px){
+  :root[data-theme=dark] :is(#v-overview .intro,.page-head.art,.section-head.art){
+    --veil:linear-gradient(90deg in oklch,oklch(8.7% .04 274 / .9),oklch(8.7% .04 274 / .62));
+    --fade:linear-gradient(0deg in oklch,oklch(8.7% .04 274) 0%,oklch(8.7% .04 274 / .5) 60%,oklch(8.7% .04 274 / .2))}
+}
