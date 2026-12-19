@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '28';
+const APP_VERSION = '29';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -262,7 +262,7 @@ async function loadMeters() {
   // stocks and metals: futures markets that track them
   const hlSet = async ids => (await Promise.all(ids.map(s => Data.candles(s, '1h', 24).catch(() => null)))).filter(Boolean);
   const HL_WIN = [['1 hour', 1], ['4 hours', 4], ['24 hours', 24, true]];
-  const HL_NOTE = 'futures markets that trade around the clock and track the real prices; the volume is traded there, not on the exchange.';
+  const HL_NOTE = 'futures markets that trade around the clock and track the underlying prices; the volume is traded there, not on the exchange.';
   {
     const hl = await hlSet(['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD']);
     meterState.stocks = hl.length
@@ -515,12 +515,9 @@ function drawSnap() {
     <span class="snap-c"><span class="kind sched">Scheduled</span></span><span class="snap-src">${rd ? `${esc(rd.source)}, ${longDay(rd.as_of)}` : ''}</span></a>`);
   $('#snap').innerHTML = tiles.join('');
   if (focus) { const b = $(`#snap [data-sym="${focus}"]`); if (b) b.focus(); }
-  $('#snap-upd').textContent = quotesAt ? `Live · updated ${new Date(quotesAt).toLocaleTimeString()}` : quotesBad ? 'Prices could not update. Retrying…' : 'Loading prices…';
+  $('#snap-upd').textContent = quotesAt ? `Live, updated ${new Date(quotesAt).toLocaleTimeString()}` : quotesBad ? 'Prices could not update. Retrying…' : 'Loading prices…';
   const m = usMarket();
   $('#snap-status').innerHTML = (m ? `<span class="mstat${m.open ? ' on' : ''}">US stock exchanges ${m.open ? 'open' : 'closed'}</span>` : '') + '<span class="mstat on">Crypto trades 24/7</span>';
-  const sp = snapBars['FOREXCOM:SPXUSD'], gd = snapBars['OANDA:XAUUSD'];
-  $('#ex-spark').innerHTML = spark(sp || gd, 'wide');
-  $('#ex-spark-cap').textContent = sp ? 'S&P 500, last 30 days' : gd ? 'Gold, last 30 days' : 'Stocks, metals, crypto and currencies';
 }
 function initSnap() {
   drawSnap(); loadSnapBars();
@@ -543,8 +540,8 @@ function drawLocal() {
   $('#ov-fuel').innerHTML = f ? f.items.map(x => row(`${esc(x.name)}<small>${esc(x.unit)}</small>`, `${x.lbp.toLocaleString('en-US')} LBP`, r ? usd2(x.lbp / r) : '')).join('') : row('Fuel', lb.at ? 'Unavailable' : wait);
   $('#ov-fuel-note').textContent = f ? `Official ministry prices, ${longDay(f.items[0].date)}` : '';
   if (!ri.data) { $('#ov-rent').innerHTML = row('Rent', ri.failed ? 'Unavailable' : wait); return; }
-  const top = riAreas('p', { size: 120, type: '', bed: '', max: Infinity, method: 'avg', show: 'month' }).filter(a => a.avg != null).sort((a, b) => b.n - a.n).slice(0, 6);
-  $('#ov-rent').innerHTML = top.sort((a, b) => b.month - a.month).map(a => row(esc(a.name), `${usd0(a.month)}<em>/month</em>`, `${a.n} homes`)).join('');
+  const top = riAreas('p', { size: 120, type: '', bed: '', max: Infinity, method: 'median', show: 'month' }).filter(a => a.median != null).sort((a, b) => b.n - a.n).slice(0, 6);
+  $('#ov-rent').innerHTML = top.sort((a, b) => b.month - a.month).map(a => row(esc(a.name), `${usd0(a.month)}<em>/month</em>`, `${a.n} listings`)).join('');
 }
 
 // The meters, price list and chart live on Global Markets; the Overview's headline and snapshot use the same data.
@@ -593,7 +590,7 @@ const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, {
 const units = (x, crypto) => crypto ? (x >= 1 ? x.toFixed(2) : x.toPrecision(2)) : x >= 10 ? Math.floor(x).toLocaleString('en-US') : x.toFixed(2);
 
 function scnCard(w, i, r) {
-  const head = s => `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${s ? ` · ${SRC_NAME[s.src] || ''}` : ''}</span></div>
+  const head = s => `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${s && SRC_NAME[s.src] ? `, via ${SRC_NAME[s.src]}` : ''}</span></div>
     ${s ? `<div class="scn-price"><b>${fmt(s.price)}</b><span>last price</span></div>` : ''}
     <button class="icon-btn" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator" title="Remove"><svg class="ico"><use href="#i-x"/></svg></button></header>`;
   if (!r) return `<article data-key="${esc(w.tv)}" class="card scn" aria-busy="true">${head()}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
@@ -621,7 +618,7 @@ function scnCard(w, i, r) {
     ['Catalysts', s.events.length ? `${s.events.length} scheduled` : 'none scheduled', 'News Monitor rule: scheduled events only, no predictions (Trader skill)'],
     ['Tilt', tiltTxt, 'pressure meter and trend bias, at most 10 points'],
   ];
-  const evs = s.events.length ? s.events.map(e => `${shortDay(e.d)}: ${esc(e.label)}${e.approx ? ' (approximate)' : ''}`).join(' · ') : 'none in this window';
+  const evs = s.events.length ? s.events.map(e => `${shortDay(e.d)}: ${esc(e.label)}${e.approx ? ' (approximate)' : ''}`).join('; ') : 'none in this window';
   const earn = s.kind === 'stock' ? (r.earn ? ` Earnings: next ${r.earn.estimated ? 'estimated around' : 'on'} ${shortDay(r.earn.next)} (${esc(r.earn.src)}${r.earn.last ? `, last ${shortDay(r.earn.last)}` : ''}).` : ' Earnings date: not found.') : '';
   return `<article data-key="${esc(w.tv)}" class="card scn">${head(s)}
     <div class="scn-odds" role="img" aria-label="Bull ${bull.p}%, Base ${base.p}%, Bear ${bear.p}%">
@@ -684,7 +681,7 @@ INIT.signals = () => {
     status.textContent = `Calculating ${todo.length} asset${todo.length === 1 ? '' : 's'}…`;
     await Promise.all(todo.map(async w => { const r = await one(w); if (me !== run && !only) return; res.set(w.tv, r); draw(); }));
     if (me !== run && !only) return;
-    status.textContent = `Last updated ${hhmm(Date.now())} · next ${weeks === 1 ? 'week' : weeks + ' weeks'}`;
+    status.textContent = `Updated ${hhmm(Date.now())}, for the next ${weeks === 1 ? 'week' : weeks + ' weeks'}`;
   };
   const add = (raw, name) => {
     let v = raw.trim().toUpperCase().replace(/\s+/g, '');
@@ -765,9 +762,9 @@ async function lbJson(name) {
 function lbRateBanner() {
   const r = lb.data && lb.data.rate;
   $('#lb-rate').innerHTML = r
-    ? `<span class="tile-ico"><svg class="ico"><use href="#i-globe"/></svg></span><div><small>Dollar rate in Lebanon, used on this page</small><b>1 USD = ${r.usd_lbp.toLocaleString('en-US')} LBP</b>${r.buy ? `<small>Middle of the market price: buy ${r.buy.toLocaleString('en-US')}, sell ${r.sell.toLocaleString('en-US')}</small>` : ''}</div>
-       <span class="meta">Source: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}</a> · as of ${longDay(r.as_of)}${lb.data.errors && lb.data.errors.rate ? ' · the last check failed' : ''}</span>`
-    : '<span class="tile-ico"><svg class="ico"><use href="#i-alert"/></svg></span><div><b>Exchange rate unavailable</b><small>Lira amounts are hidden until the rate loads.</small></div>';
+    ? `<div><small>Dollar rate in Lebanon, used on this page</small><b>1 USD = ${r.usd_lbp.toLocaleString('en-US')} LBP</b>${r.buy ? `<small>Middle of the market price: buy ${r.buy.toLocaleString('en-US')}, sell ${r.sell.toLocaleString('en-US')}</small>` : ''}</div>
+       <span class="meta">Source: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}</a>, as of ${longDay(r.as_of)}${lb.data.errors && lb.data.errors.rate ? '. The last check failed' : ''}</span>`
+    : '<div><b>Exchange rate unavailable</b><small>Lira amounts are hidden until the rate loads.</small></div>';
 }
 
 async function lbMetals() {
@@ -775,13 +772,12 @@ async function lbMetals() {
   const get = async tv => { try { const { bars, map } = await Data.daily(tv); const b = bars[bars.length - 1], p = bars[bars.length - 2]; return { price: b.c, chg: p ? (b.c / p.c - 1) * 100 : null, src: map.src }; } catch (e) { return { err: e.code || e.message }; } };
   const [g, s] = await Promise.all([get('OANDA:XAUUSD'), get('OANDA:XAGUSD')]);
   lb.gold = g; lb.silver = s; lb.at = Date.now();
-  const card = (name, m) => m.err ? `<article class="card lb-card is-na"><h3>${name}</h3><p class="plabel">No price available right now (${esc(m.err === 'nosource' ? 'no data source' : m.err)}).</p></article>`
-    : `<article class="card lb-card"><header class="lb-card-head"><h3>${name}</h3><span class="chg ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : 'flat'}">${m.chg == null ? '' : (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '% today'}</span></header>
-       <div class="lb-two"><div class="lb-val"><small>Per ounce</small>${both(m.price)}</div><div class="lb-val"><small>Per gram (pure)</small>${both(m.price / OZ)}</div></div>
-       <p class="meta">International spot price via ${SRC_NAME[m.src] || m.src}</p></article>`;
-  box.innerHTML = card('Gold', g) + card('Silver', s);
+  const row = (name, m) => m.err ? `<tr><th scope="row">${name}</th><td colspan="3" class="plabel">No price available right now (${esc(m.err === 'nosource' ? 'no data source' : m.err)}).</td></tr>`
+    : `<tr><th scope="row">${name}</th><td class="num lb-val">${both(m.price)}</td><td class="num lb-val mt-g">${both(m.price / OZ)}</td><td class="num">${m.chg == null ? '–' : `<span class="chg ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : 'flat'}">${(m.chg > 0 ? '+' : '') + m.chg.toFixed(2)}%</span>`}</td></tr>`;
+  box.innerHTML = `<table class="data-table"><thead><tr><th scope="col">Pure metal</th><th scope="col" class="num">Per ounce</th><th scope="col" class="num mt-g">Per gram</th><th scope="col" class="num">Today</th></tr></thead><tbody>${row('Gold', g) + row('Silver', s)}</tbody></table>`;
+  const via = [...new Set([g, s].filter(m => !m.err).map(m => SRC_NAME[m.src] || m.src))].join(' and ');
   $('#lb-metals-upd').textContent = `Updated ${hhmm(lb.at)}`;
-  $('#lb-metals-note').textContent = 'International prices for pure metal. Shops add a mark-up; see Coins and bars below.';
+  $('#lb-metals-note').textContent = `International spot prices for pure metal${via ? `, via ${via}` : ''}. Shop prices are estimates: the live metal price plus the usual mark-up of Lebanese sellers, shown per product under Coins and bars.`;
   lbPrices(); drawLocal();
 }
 // Shared by the Overview and the Lebanon tab, loaded once.
@@ -824,7 +820,7 @@ function lbGlance() {
   const find = (n, w) => BULLION.find(b => b[1] === n && b[2].startsWith(w)), g = lb.gold && !lb.gold.err ? lb.gold.price : null, s = jewelSet();
   const tile = (k, v, t) => `<div class="lb-avg"><small>${k}</small><b>${v ? usd2(v) : '–'}</b><span>${v && lbRate() ? lbpFmt(v * lbRate()) : ''}</span><em>${t}</em></div>`;
   const jewel = k => tile(`${k}K jewellery, per gram`, g && jewelPrice(g, KARATS.find(x => x[0] === k)[1]).sell, `Estimate with ${s.markup}% + ${usd2(s.making)}/g typical charges`);
-  $('#lb-glance').innerHTML = tile('Gold ounce', g, 'Live metal price') + tile('10 g gold bar', blPrice(find('Swiss gold bar', '10 g')), 'Estimated shop price') + tile('Gold lira', blPrice(find('Gold lira (George V)', '8 g')), 'Estimated shop price') +
+  $('#lb-glance').innerHTML = tile('10 g gold bar', blPrice(find('Swiss gold bar', '10 g')), 'Estimated shop price') + tile('Gold lira', blPrice(find('Gold lira (George V)', '8 g')), 'Estimated shop price') +
     tile('1 kg silver bar', blPrice(find('Metalor silver bar', '1 kg')), 'Estimated shop price') + jewel(18) + jewel(21);
 }
 function lbPrices() { lbGlance(); lbBullion(); lbCalc(); }
@@ -846,12 +842,12 @@ function lbCalc() {
 function lbFuel() {
   const f = lb.data && lb.data.fuel, box = $('#lb-fuel'), r = lbRate();
   if (!f) { box.innerHTML = '<div class="card empty"><b>Fuel prices unavailable</b>The data file could not be loaded. Check your connection and reload.</div>'; $('#lb-fuel-note').textContent = ''; return; }
-  box.innerHTML = f.items.map(x => {
+  box.innerHTML = `<table class="data-table"><thead><tr><th scope="col">Product</th><th scope="col" class="num">Price</th><th scope="col" class="num fuel-usd">In dollars</th><th scope="col" class="num">Change</th><th scope="col" class="num fuel-set">Set on</th></tr></thead><tbody>${f.items.map(x => {
     const d = x.prev ? x.lbp - x.prev : null;
-    return `<article class="card lb-card"><header class="lb-card-head"><h3>${esc(x.name)}</h3>${d != null ? `<span class="chg ${d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}" title="Previous ${x.prev.toLocaleString('en-US')} LBP${x.prevDate ? ' on ' + esc(longDay(x.prevDate)) : ''}">${d > 0 ? '+' : ''}${d.toLocaleString('en-US')} LBP (${d > 0 ? '+' : ''}${(d / x.prev * 100).toFixed(1)}%)</span>` : ''}</header>
-      <div class="lb-val lb-big"><small>Per ${esc(x.unit)}</small><b>${x.lbp.toLocaleString('en-US')} LBP</b><span>${r ? usd2(x.lbp / r) : 'USD: rate unavailable'}</span></div>
-      <p class="meta">${x.date ? esc(longDay(x.date)) : ''}${x.decision ? ` · decision ${esc(x.decision)}` : ''}</p></article>`;
-  }).join('');
+    return `<tr><th scope="row">${esc(x.name)}<small>per ${esc(x.unit)}</small></th><td class="num"><b>${x.lbp.toLocaleString('en-US')} LBP</b><small class="m-only">${r ? usd2(x.lbp / r) : ''}</small></td><td class="num fuel-usd">${r ? usd2(x.lbp / r) : '–'}</td>
+      <td class="num">${d != null ? `<span class="chg ${d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}" title="Previous ${x.prev.toLocaleString('en-US')} LBP${x.prevDate ? ' on ' + esc(longDay(x.prevDate)) : ''}">${d > 0 ? '+' : ''}${(d / x.prev * 100).toFixed(1)}%</span><small class="fuel-lbp">${d > 0 ? '+' : ''}${d.toLocaleString('en-US')} LBP</small>` : '–'}</td>
+      <td class="num fuel-set">${x.date ? esc(longDay(x.date)) : ''}${x.decision ? `<small>Decision ${esc(x.decision)}</small>` : ''}</td></tr>`;
+  }).join('')}</tbody></table>`;
   const err = lb.data.errors && lb.data.errors.fuel;
   $('#lb-fuel-note').innerHTML = `Official prices from the <a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.source)}</a>, in lira; dollars at the rate above. Checked automatically every hour; last check ${when(lb.data.checked)}.` +
     (err ? ` <span class="err">The last check could not reach the ministry (${esc(err)}); showing the latest schedule it had.</span>` : '');
@@ -926,7 +922,7 @@ function riTiles(s) {
   const rows = ri.data.rows.filter(r => (s.type === '' || r[6] === +s.type) && (s.bed === '' || (s.bed === '4' ? r[5] >= 4 : r[5] === +s.bed)));
   const lb0 = ri.lib.profile(rows.map(r => ({ rent: r[3], sqm: r[4] }))), priced = riAreas('p', Object.assign({}, s, { max: Infinity })).filter(a => a.avg != null);
   const top = priced.slice().sort((a, b) => b.n - a.n)[0], d = ri.data;
-  const tile = (k, v, t = '') => `<div class="lb-avg"><small>${k}</small><b>${v}</b>${t ? `<span>${t}</span>` : ''}</div>`;
+  const tile = (k, v, t = '') => `<div class="stat"><small>${k}</small><b>${v}</b>${t ? `<span>${t}</span>` : ''}</div>`;
   $('#lb-ri-tiles').innerHTML = tile('Areas with a price', priced.length, `of ${ri.places.length.toLocaleString('en-US')} places in Lebanon`) + tile('Governorates with data', `${riAreas('g', Object.assign({}, s, { max: Infinity })).filter(a => a.avg != null).length} of ${new Set(ri.places.map(p => p.governorate)).size}`) +
     tile('Rental observations', rows.length.toLocaleString('en-US'), 'duplicates removed') + tile('Average, all observations', lb0.avg ? `${usd2(lb0.avg)}/m²` : '–') + tile('Median, all observations', lb0.median ? `${usd2(lb0.median)}/m²` : '–') +
     tile('Data sources', '1', esc(d.source)) + tile('Last refresh', when(d.last_success), d.source_reported ? `source dated ${longDay(d.source_reported)}` : '') + tile('Next refresh', when(d.next_refresh), 'about every 48 hours');
@@ -981,7 +977,7 @@ function riMap(s) {
   $('#lb-map-msg').hidden = n > 0;
   $('#lb-map-msg').innerHTML = s.size ? '<b>No area has enough ads</b>Try a wider filter, or zoom out for districts.' : '<b>Enter a size</b>Use a size between 20 and 800 m².';
   $('#lb-map-count').hidden = false;
-  $('#lb-map-count').textContent = `${n} ${level === 'p' ? 'area' : level === 'd' ? 'district' : 'governorate'}${n === 1 ? '' : 's'} · typical rent ${what}`;
+  $('#lb-map-count').textContent = `${n} ${level === 'p' ? 'area' : level === 'd' ? 'district' : 'governorate'}${n === 1 ? '' : 's'}, typical rent ${what}`;
   $('#lb-map-key').hidden = false;
   $('#lb-map-key').innerHTML = (n ? `<span class="ri-scale"><small>${riShow(vals[0], s)}</small>${ramp.map(c => `<i style="background:${c}"></i>`).join('')}<small>${riShow(vals[n - 1], s)}</small></span><span>Shade: median asking rent ${what}, lower to higher</span>` : '') +
     `<span><i class="ri-sw-none"></i>Not enough ads</span><span>${level === 'p' ? 'Hover or tap an area for its typical range. A dot marks an area with no outline in OpenStreetMap.' : 'Zoom in for towns and neighbourhoods.'}</span>`;
@@ -1118,7 +1114,7 @@ function qkFind(text) {
   const chart = s => () => { startMarkets(); $('#as-pick').value = s; drawAsset(); go('#markets/chart'); };
   const assets = own.map(([s, n]) => ({ n, k: 'Chart', hay: `${n} ${s}`.toLowerCase(), run: chart(s) }))
     .concat(CATALOG.filter(c => !noData.has(c[0]) && !own.some(x => x[0] === c[0])).map(c => ({ n: c[1], k: 'Add to Live prices', hay: `${c[1]} ${c[0]} ${c[3] || ''}`.toLowerCase(), run: () => { startMarkets(); setPicks(picks.concat(c[0])); chart(c[0])(); } })));
-  const areas = ri.data ? riAreas('p', riState()).filter(a => a.avg != null).map(a => ({ n: a.name, k: `Rent · ${a.district || 'Lebanon'}`, hay: `${a.name} ${a.district} rent`.toLowerCase(), run: () => { go('#lebanon/rent'); setTimeout(() => riGo(a.key), 50); } })) : [];
+  const areas = ri.data ? riAreas('p', riState()).filter(a => a.avg != null).map(a => ({ n: a.name, k: `Rent, ${a.district || 'Lebanon'}`, hay: `${a.name} ${a.district} rent`.toLowerCase(), run: () => { go('#lebanon/rent'); setTimeout(() => riGo(a.key), 50); } })) : [];
   if (!q) return pages.slice(0, 9);
   const score = x => x.hay.startsWith(q) ? 0 : x.hay.includes(' ' + q) ? 1 : x.hay.includes(q) ? 2 : 9;
   return pages.concat(assets, areas).map(x => [score(x), x]).filter(([v]) => v < 9).sort((a, b) => a[0] - b[0]).slice(0, 9).map(x => x[1]);
@@ -1161,10 +1157,6 @@ for (const nav of $$('.subnav')) {
 }
 
 watchEdges($('#tape')); watchEdges($('#tabs'));
-
-// ---------------------------------------------------------------- photographs fade in once loaded (no motion when reduced)
-document.documentElement.classList.add('js');
-for (const i of $$('img.ph')) { if (i.complete) i.classList.add('in'); else { i.addEventListener('load', () => i.classList.add('in'), { once: true }); i.addEventListener('error', () => i.classList.add('in'), { once: true }); } }
 
 // ---------------------------------------------------------------- start
 route();
