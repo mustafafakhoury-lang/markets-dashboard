@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-23T10:50:34.860Z",
+ "checked": "2026-12-23T18:11:27.686Z",
  "rate": {
-  "usd_lbp": 89500,
-  "buy": 89600,
-  "sell": 89400,
+  "usd_lbp": 89600,
+  "buy": 89700,
+  "sell": 89500,
   "as_of": "2026-12-23",
   "source": "lbprate.com",
   "url": "https://lbprate.com"
