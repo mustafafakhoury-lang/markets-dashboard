@@ -55,9 +55,11 @@ body.my{min-height:100vh;min-height:100dvh}
 #bell{position:relative}
 #bell .dot{position:absolute;top:7px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--down);color:var(--on-strong);font-size:.625rem;font-weight:600;line-height:16px;text-align:center}
 :root[data-theme=dark] #bell .dot{color:var(--ink)}
-#mask .ico-hide{display:none}
-#mask[aria-pressed=true] .ico-show{display:none}
-#mask[aria-pressed=true] .ico-hide{display:block}
+/* the outgoing eye blurs out as the other comes in */
+#mask{display:inline-grid;place-items:center}
+#mask .ico{grid-area:1/1;transition:opacity .22s var(--ease),filter .22s var(--ease),scale .22s var(--ease)}
+#mask .ico-hide,#mask[aria-pressed=true] .ico-show{opacity:0;filter:blur(4px);scale:.6}
+#mask[aria-pressed=true] .ico-hide{opacity:1;filter:none;scale:1}
 .avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);font-weight:600;font-size:.875rem;text-decoration:none;flex:none}
 .avatar .ico{width:18px;height:18px;color:var(--text-2)}
 .my-top .m-only{display:none}
@@ -278,7 +280,7 @@ input[type=range]:focus{box-shadow:none}
 
 /* ------------------------------------------------------------------ sheets (dialog: centred on desktop, from the bottom on phones) */
 .sheet,.notes{padding:0;border:1px solid var(--border);background:var(--elev);color:var(--text);box-shadow:var(--shadow-lg)}
-.sheet::backdrop,.notes::backdrop{background:var(--scrim)}
+.sheet::backdrop,.notes::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .sheet{width:min(560px,calc(100vw - 24px));max-height:min(86vh,860px);max-height:min(86dvh,860px);border-radius:var(--r-lg);margin:auto}
 .sheet[open]{animation:view-in 160ms var(--ease)}
 .sheet-box{display:flex;flex-direction:column;max-height:inherit}
@@ -380,7 +382,7 @@ input[type=range]:focus{box-shadow:none}
   .sh-h{position:relative;padding-top:var(--s5)}
   .notes{inset:auto 0 0 0;width:100%;max-width:none;max-height:80vh;max-height:80dvh;border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
   .notes[open]{animation:sheet-up 240ms var(--glide)}
-  .undo{bottom:calc(80px + env(safe-area-inset-bottom))}
+  .toasts{bottom:calc(80px + env(safe-area-inset-bottom))}
   .pg-head h2{font-size:1.25rem}
   .sum b{font-size:1.125rem}
   .sum>div{padding:var(--s3) var(--s4)}
@@ -415,3 +417,37 @@ input[type=range]:focus{box-shadow:none}
   input[type=range]{height:44px}
 }
 @media (prefers-reduced-motion:reduce){.my-shell{transition:none}}
+
+/* ---- v38 motion and flow (js/motion.js) */
+/* drag lift: the widget rises under the pointer and the others part around it */
+.w-grip{display:none;place-items:center;width:32px;height:32px;margin-right:2px;border-radius:calc(var(--r) - 8px);color:var(--muted);cursor:grab;touch-action:none}
+.w-grip .ico{width:16px;height:16px}
+.customizing .w-grip{display:inline-grid}
+@media (hover:hover){.customizing .w-grip:hover{background:var(--surface-2);color:var(--text)}}
+.w.lifted{position:relative;z-index:5;scale:1.02;box-shadow:var(--shadow-lg),0 18px 40px oklch(2% .02 280 / .22);cursor:grabbing;transition:scale 160ms var(--glide),box-shadow 160ms var(--glide)}
+.w.lifted .w-grip{cursor:grabbing}
+/* swipe actions on phones: the row slides left and Delete stretches in behind it */
+@media (pointer:coarse){
+  .data-table.stack tbody tr[data-swipe]{position:relative;touch-action:pan-y;translate:var(--sx,0px) 0;transition:translate 220ms var(--glide)}
+  .data-table.stack tbody tr.swiping{transition:none}
+  .table-panel:has(tr[data-swipe]){overflow-x:clip}
+}
+.swipe-act{position:absolute;top:0;bottom:0;left:100%;width:calc(-1 * var(--sx,0px));display:flex;align-items:center;justify-content:flex-end;padding:0 16px;overflow:hidden;
+  background:color-mix(in oklch,var(--down) 18%,var(--surface));color:var(--down);font-size:0.8125rem;font-weight:500;white-space:nowrap;transition:background-color 160ms var(--ease)}
+.swipe-act.far{background:var(--down);color:var(--on-brand)}
+/* the plan's steps, joined by a line that fills as you go */
+.steps{display:flex;list-style:none;margin:0 0 var(--s4);padding:0;counter-reset:st}
+.steps li{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:0.75rem;color:var(--muted);counter-increment:st;text-align:center}
+.steps li::before{content:counter(st);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:0.75rem;position:relative;z-index:1;
+  transition:background-color 200ms var(--ease),color 200ms var(--ease),border-color 200ms var(--ease)}
+.steps li+li::after{content:"";position:absolute;top:12px;right:calc(50% + 14px);left:calc(-50% + 14px);height:2px;border-radius:1px;background:var(--border);
+  background-image:linear-gradient(var(--brand),var(--brand));background-repeat:no-repeat;background-size:0 100%;transition:background-size 320ms var(--glide)}
+.steps li.on{color:var(--text)}
+.steps li.on::before{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.steps li+li.on::after{background-size:100% 100%}
+#plan-save:disabled{cursor:not-allowed}
+/* sheet content keeps its own height; the sheet body scrolls instead of squeezing a table */
+.sh-b>*{flex-shrink:0}
+/* small widgets: the grip and the arrows say it, the label would wrap */
+.w[data-size=s] .w-tools>.meta{display:none}
+@media (prefers-reduced-motion:reduce){.w.lifted{scale:1}.steps li::after{transition:none}}

@@ -64,7 +64,7 @@ An area-based price index, not a property listing site: one price per town or ne
 
 ## My Qimto (v36, demo; its own tab since v37)
 
-A personal money and investments section at `my/`, linked from the header ("My Qimto") and footer. It is a **demo**: the person, accounts and records are fictional, and there is no sign-in yet. Prices are live, from the same sources as the rest of the site.
+A personal money and investments section at `my/`, with its own tab next to Lebanon and a link in the footer. It is a **demo**: the person, accounts and records are fictional, and there is no sign-in yet. Prices are live, from the same sources as the rest of the site.
 
 - **Pages**: dashboard, accounts, transactions, budgets, savings goals, portfolio, watchlist, growth simulator, financial insights, reports (CSV and JSON export) and settings. Desktop has a sidebar that folds to icons. Phones have a bottom bar (Home, Transactions, Add, Portfolio, More) and forms that open as bottom sheets.
 - **Dashboard**: income, net worth, expenses and available to spend for the current pay period, compared with the same point in the last one. Then a portfolio chart (eight periods; portfolio, net worth, savings or income against spending), asset allocation, spending by category, savings goals, a what-if simulator, and optional widgets. You can add, remove, reorder, resize or reset the widgets; the layout is saved as `mp-my-layout:demo`.
@@ -74,6 +74,19 @@ A personal money and investments section at `my/`, linked from the header ("My Q
 - **Links from the markets pages** open My Qimto's forms already filled in: "Add to portfolio", "Record a sale", "Watch" and "Set alert" on the chart and the scenario cards; "Add to My Qimto" on every coin and bar; "Record this piece" in the jewellery calculator.
 - **Privacy**: records stay in the page's memory and are gone on reload. Only display choices are saved: `mp-my-prefs` (sidebar, hidden balances, currency, chart period, simulator inputs, the name used in the greeting) and the layout. Amounts can be hidden with the eye button.
 - **Phase 2, not connected**: `supabase/schema.sql` defines the tables, with row-level security so each person reads only their own rows, and deleting an account deletes its records. `supabase/isolation-test.sql` checks that. Signing in, sync, two-step verification and backup need a Supabase project. Only its public anon key would go in the page.
+
+### Interaction details (v38)
+
+Shared helpers in `js/motion.js`, used by both the markets pages and My Qimto. Each is short, explains a change, never delays data, and is skipped with reduced motion.
+
+- **Notices stack**: removals and saves pile up with the newest in front; hovering or focusing the pile spreads it out, and each keeps its own Undo and timer. A save shows a tick that draws itself.
+- **Rolling figures**: My Qimto's four headline figures and the Overview's "What is it worth today?" roll digit by digit to a new value (the plain text returns afterwards; screen readers get the value).
+- **Theme wipe** in My Qimto too: the new theme spreads from the control used. The hide-balances eye blurs out as the other comes in.
+- **Delete collapse**: deleted transactions, watchlist rows, alerts and widgets fold away and the rest glide into place; widget moves glide (FLIP).
+- **Drag to reorder** widgets in Customize: grab the grip, the widget lifts and the others part around it. The arrow buttons still do the same by keyboard.
+- **Swipe to delete** on phones: slide a transaction, watchlist or alert row left and Delete stretches in behind it; far enough deletes it, with Undo. The row's own button stays.
+- **Remembered inputs**: My Qimto's add form starts from the account, category and form used last for that kind of record (never amounts), and + opens the last kind. The Overview calculator and the jewellery calculator keep what was entered (`mp-worth`, `mp-lb-calc`).
+- **Fewer choices up front**: the widget picker shows four, with "Show all". **Connected steps**: the plan sheet shows Try amounts, Compare, Save, joined by a line, and Save waits until something changed. Dialogs dim and soften what is behind them.
 
 ## Brand, design system and themes
 

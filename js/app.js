@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const APP_VERSION = '37';
+const APP_VERSION = '38';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -664,29 +664,33 @@ function initTour() {
 }
 
 // ---------------------------------------------------------------- Overview: what is it worth today (metal value, same prices as the Lebanon page)
-const wo = { metal: 'gold', pur: 0.875 };
+const wo = Object.assign({ metal: 'gold', pur: 0.875, g: 10 }, store.get('mp-worth', {}));
+const woValid = () => { if (!PURITY[wo.metal] || !PURITY[wo.metal].some(([p]) => p === wo.pur)) Object.assign(wo, { metal: 'gold', pur: 0.875 }); };
+const woSave = () => store.set('mp-worth', { metal: wo.metal, pur: wo.pur, g: +$('#wo-g').value || 10 });
 function drawWorth() {
   const out = $('#wo-out'); if (!out) return;
   const m = lb[wo.metal], g = +$('#wo-g').value, r = lbRate(), name = wo.metal === 'gold' ? 'Gold' : 'Silver';
-  const label = PURITY[wo.metal].find(([p]) => p === wo.pur)[1];
+  woValid(); const label = PURITY[wo.metal].find(([p]) => p === wo.pur)[1];
   $('#wo-g').setAttribute('aria-invalid', String(!(g > 0)));
   if (!m) { out.innerHTML = '<span class="skel" style="width:12em"></span>'; return; }
   if (m.err) { out.innerHTML = `<p class="worth-na">${name} price unavailable right now. Qimto does not guess it.</p>`; return; }
   if (!(g > 0)) { out.innerHTML = '<p class="worth-na">Enter a weight above zero.</p>'; return; }
-  const v = m.price / OZ * wo.pur * g;
+  const v = m.price / OZ * wo.pur * g, wb = $('.worth-v b', out), was = wb && (wb.getAttribute('aria-label') || wb.textContent);
   out.innerHTML = `<p class="worth-v"><b>${usd2(v)}</b><span>${r ? lbpFmt(v * r) : 'LBP: rate unavailable'}</span></p>
     <p class="fine">${g.toLocaleString('en-US', { maximumFractionDigits: 2 })} grams of ${name.toLowerCase()} ${esc(label)}, metal value at ${usd2(m.price)} an ounce. A jeweller adds a making charge and a mark-up.</p>
     <p class="worth-links"><a class="link" href="#lebanon/jewellery">Add the jeweller's charge<svg class="ico"><use href="#i-chevron"/></svg></a><a class="link" href="${myHref({ type: 'buy', metal: wo.metal, form: 'jewellery', grams: g, karat: wo.metal === 'gold' ? ({ 0.75: 18, 0.875: 21, 0.999: 24 })[wo.pur] : Math.round(wo.pur * 1000) })}">Record it in My Qimto<svg class="ico"><use href="#i-chevron"/></svg></a></p>`;
+  Motion.roll($('.worth-v b', out), was);
 }
 function drawWorthPur() {
   $('#wo-pur').innerHTML = PURITY[wo.metal].map(([p, n]) => `<button type="button" data-v="${p}" aria-pressed="${p === wo.pur}">${esc(n.replace(' (pure)', '').replace(' (sterling)', ''))}</button>`).join('');
   $$('#wo-metal button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === wo.metal)));
 }
 function initWorth() {
+  if (wo.g > 0) $('#wo-g').value = wo.g;
   drawWorthPur(); drawWorth();
-  $('#wo-metal').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === wo.metal) return; wo.metal = b.dataset.v; wo.pur = PURITY[wo.metal][wo.metal === 'gold' ? 1 : 0][0]; drawWorthPur(); drawWorth(); });
-  $('#wo-pur').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; wo.pur = +b.dataset.v; drawWorthPur(); drawWorth(); });
-  $('#wo-g').addEventListener('input', drawWorth);
+  $('#wo-metal').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === wo.metal) return; wo.metal = b.dataset.v; wo.pur = PURITY[wo.metal][wo.metal === 'gold' ? 1 : 0][0]; drawWorthPur(); drawWorth(); woSave(); });
+  $('#wo-pur').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; wo.pur = +b.dataset.v; drawWorthPur(); drawWorth(); woSave(); });
+  $('#wo-g').addEventListener('input', () => { drawWorth(); woSave(); });
   $('#wo-form').addEventListener('submit', e => e.preventDefault());
 }
 
@@ -1172,9 +1176,12 @@ INIT.lebanon = async () => {
   });
   watchEdges($('#bl-list'));
   $('.bl-nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'), l = $('#bl-list'); if (b) l.scrollBy({ left: b.dataset.go * l.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  const lc = store.get('mp-lb-calc', null); // what was entered last time: metal, purity, weight and the commission
+  if (lc && PURITY[lc.m]) $('#lb-m').value = lc.m;
   lbPurity();
+  if (lc) { if (PURITY[$('#lb-m').value].some(([p]) => String(p) === String(lc.k))) $('#lb-k').value = lc.k; if (lc.g > 0) $('#lb-g').value = lc.g; if (lc.c >= 0 && lc.c !== '') $('#lb-c').value = lc.c; if (['g', 'p', 't'].includes(lc.cu)) $('#lb-cu').value = lc.cu; lbCalc(); }
   $('#lb-m').addEventListener('change', lbPurity);
-  $('#lb-calc').addEventListener('input', lbCalc);
+  $('#lb-calc').addEventListener('input', () => { lbCalc(); store.set('mp-lb-calc', { m: $('#lb-m').value, k: $('#lb-k').value, g: $('#lb-g').value, c: $('#lb-c').value, cu: $('#lb-cu').value }); });
   $('#lb-calc').addEventListener('submit', e => e.preventDefault());
   await Promise.all([loadLb(), initRentMap()]);
 };
@@ -1220,17 +1227,17 @@ INIT.setup = () => {
   };
   ['#j-making', '#j-markup', '#j-buyback'].forEach(s => $(s).addEventListener('input', checkJewel));
   checkJewel();
-  const jewelSaved = t => { $('#jewel-ok').className = 'ok'; $('#jewel-ok').textContent = t; setTimeout(() => { $('#jewel-ok').textContent = ''; }, 2500); if (inited.has('lebanon')) lbPrices(); };
+  const jewelSaved = t => { Motion.toast(t, { ok: true }); if (inited.has('lebanon')) lbPrices(); };
   $('#jewel-form').addEventListener('submit', e => {
     e.preventDefault();
     const v = checkJewel();
     if (!v) { $('#jewel-ok').className = 'err'; $('#jewel-ok').textContent = 'Not saved: fix the highlighted field.'; return; }
-    store.set('mp-jewel', v); jewelSaved('Saved.');
+    store.set('mp-jewel', v); jewelSaved('Jewellery charges saved');
   });
   $('#jewel-reset').addEventListener('click', () => {
     store.set('mp-jewel', JEWEL_DEF);
     $('#j-making').value = JEWEL_DEF.making; $('#j-markup').value = JEWEL_DEF.markup; $('#j-buyback').value = JEWEL_DEF.buyback;
-    checkJewel(); jewelSaved('Back to the defaults.');
+    checkJewel(); jewelSaved('Jewellery charges back to the defaults');
   });
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#app-info').innerHTML = [['Version', APP_VERSION], ['Running as', standalone ? 'Installed app' : 'Browser tab'],
@@ -1419,23 +1426,8 @@ function counter(root, sel) {
 counter($('#px-table').tBodies[0], 'td.num b, .chg'); counter($('#snap'), '.snap-p, .chg'); counter($('#as-price'), 'b, .chg');
 counter($('.meters'), '[data-buy] b, [data-sell] b, .win b'); counter($('#lb-calc-out'), '.lb-val b, .lb-val span'); counter($('#lb-metals'), 'td b, .chg');
 
-// 13. Undo: one bar at a time; a new removal replaces it; it stays while hovered or focused
-const undoBar = document.createElement('div');
-undoBar.className = 'undo'; undoBar.hidden = true; undoBar.setAttribute('role', 'status');
-undoBar.innerHTML = '<span></span><button type="button" class="undo-btn">Undo</button>';
-document.body.append(undoBar);
-let undoFn = null, undoT = 0;
-const undoLater = ms => { clearTimeout(undoT); undoT = setTimeout(hideUndo, ms); };
-function offerUndo(text, fn) { undoFn = fn; $('span', undoBar).textContent = text; undoBar.classList.remove('out'); undoBar.hidden = false; undoLater(6000); }
-function hideUndo() {
-  clearTimeout(undoT); undoFn = null;
-  if (undoBar.hidden) return;
-  if (calm()) { undoBar.hidden = true; return; }
-  undoBar.classList.add('out'); setTimeout(() => { if (undoBar.classList.contains('out')) { undoBar.hidden = true; undoBar.classList.remove('out'); } }, 170);
-}
-$('.undo-btn', undoBar).addEventListener('click', () => { const f = undoFn; hideUndo(); if (f) f(); });
-undoBar.addEventListener('pointerenter', () => clearTimeout(undoT)); undoBar.addEventListener('pointerleave', () => undoFn && undoLater(3000));
-undoBar.addEventListener('focusin', () => clearTimeout(undoT)); undoBar.addEventListener('focusout', () => undoFn && undoLater(3000));
+// 13. Undo: notices stack with the newest in front (js/motion.js); each keeps its own Undo and timer
+const offerUndo = (text, fn) => Motion.toast(text, { undo: fn });
 
 // ---------------------------------------------------------------- start
 // the header symbol assembles on load, and its dots hop with every 15-second price refresh

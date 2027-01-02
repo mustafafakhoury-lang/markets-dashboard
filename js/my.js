@@ -373,11 +373,44 @@
   const DEF_LAYOUT = [['growth', 'l'], ['alloc', 's'], ['spend', 's'], ['goals', 's'], ['sim', 's'], ['tips', 'm'], ['recent', 'm'], ['bills', 'm'], ['budget', 'm']];
   let layout = (store.get('mp-my-layout:demo', null) || DEF_LAYOUT).filter(x => Array.isArray(x) && WIDGETS[x[0]]);
   const saveLayout = () => store.set('mp-my-layout:demo', layout);
+  let pickAll = false; // the widget picker shows four suggestions until asked for all
+
+  // drag a widget by its grip: it lifts, follows the pointer, and the others part around it (FLIP)
+  function dragWire() {
+    const grid = $('#page');
+    if (grid._drag) return; grid._drag = true;
+    grid.addEventListener('pointerdown', e => {
+      const h = e.target.closest('.customizing .w-grip'); if (!h || e.button > 0) return;
+      const w = h.closest('.w'), wg = w.parentElement; e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch { /* a pointer that cannot be captured still drags while over the grip */ }
+      const p0 = { x: e.clientX, y: e.clientY }, s0 = w.getBoundingClientRect(); let tx = 0, ty = 0, last = 0;
+      w.classList.add('lifted');
+      const place = ev => { const r = w.getBoundingClientRect(), sx = r.left - tx, sy = r.top - ty; tx = ev.clientX - p0.x + s0.left - sx; ty = ev.clientY - p0.y + s0.top - sy; w.style.translate = `${tx}px ${ty}px`; };
+      const move = ev => {
+        place(ev);
+        if (ev.clientY < 90) scrollBy(0, -14); else if (ev.clientY > innerHeight - 90) scrollBy(0, 14);
+        if (performance.now() - last < 90) return;
+        const over = document.elementsFromPoint(ev.clientX, ev.clientY).map(x => x.closest && x.closest('.w[data-w]')).find(x => x && x !== w && x.parentElement === wg);
+        if (!over) return;
+        const r = over.getBoundingClientRect(), after = ev.clientY > r.top + r.height * .5 || (ev.clientX > r.left + r.width * .5 && ev.clientY > r.top + r.height * .25);
+        const ref = after ? over.nextElementSibling : over;
+        if (ref === w || (after ? over.nextElementSibling === w : w.nextElementSibling === over)) return;
+        last = performance.now();
+        const at = Motion.rects(wg, 'data-w'); wg.insertBefore(w, ref); Motion.flip(wg, 'data-w', at, w); place(ev);
+      };
+      const up = () => {
+        h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+        const done = () => { w.classList.remove('lifted'); w.style.translate = ''; const order = [...wg.querySelectorAll(':scope > .w[data-w]')].map(x => x.dataset.w); layout = order.map(k => layout.find(l => l[0] === k)).filter(Boolean); saveLayout(); render(); };
+        if (Motion.calm()) { done(); return; }
+        w.animate([{ translate: `${tx}px ${ty}px` }, { translate: '0px 0px' }], { duration: 220, easing: Motion.GLIDE }).finished.then(done, done); w.style.translate = '';
+      };
+      h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+  }
   const SIZES = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Full width']];
   function widgetHtml([id, size], i) {
     const w = WIDGETS[id];
     return `<section class="w" data-w="${id}" data-size="${size}" aria-labelledby="wh-${id}">
-      <div class="w-tools"><span class="meta">Move or resize</span>
+      <div class="w-tools"><span class="w-grip" aria-hidden="true" title="Drag to move">${ico('i-dots')}</span><span class="meta">Move or resize</span>
         <button type="button" data-act="w-up" data-id="${id}" aria-label="Move ${esc(w.t)} earlier"${i ? '' : ' disabled'}>${ico('i-up')}</button>
         <button type="button" data-act="w-down" data-id="${id}" aria-label="Move ${esc(w.t)} later"${i < layout.length - 1 ? '' : ' disabled'}>${ico('i-down')}</button>
         <select data-in="w-size" data-id="${id}" aria-label="Size of ${esc(w.t)}">${SIZES.map(([k, n]) => `<option value="${k}"${k === size ? ' selected' : ''}>${n}</option>`).join('')}</select>
@@ -438,23 +471,23 @@
     const maxS = Math.max(1, ...c.spendHist.map(x => x.v)), topCats = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]).slice(0, 2);
     const vs = 'vs the same point last pay period';
     const row1 = `<section class="row1" aria-label="This pay period">
-      <button class="st" type="button" data-act="go" data-href="#transactions?type=income&from=${per.start}"><span class="st-h">${ico('i-wallet')}Income${ico('i-chevron').replace('class="ico"', 'class="ico go"')}</span><span class="st-v">${money(f.income)}</span>
+      <button class="st" type="button" data-act="go" data-href="#transactions?type=income&from=${per.start}"><span class="st-h">${ico('i-wallet')}Income${ico('i-chevron').replace('class="ico"', 'class="ico go"')}</span><span class="st-v" data-roll="inc">${money(f.income)}</span>
         <span class="st-c">${incChg == null ? 'Nothing to compare yet' : `<span class="chg ${chgCls(incChg)}">${pct(incChg)}</span> ${vs}`}</span>
         <span class="st-x">${Object.entries(f.byIncome).map(([k, v]) => `<div><span>${esc(M.INCOME_CATS[k] || k)}</span><b>${money(v)}</b></div>`).join('') || '<div><span>No income yet this period</span></div>'}</span></button>
-      <button class="st nw" type="button" data-act="go" data-href="#accounts"><span class="st-h">${ico('i-pie')}Net worth${ico('i-chevron').replace('class="ico"', 'class="ico go"')}</span><span class="st-v">${money(pos.netWorth)}</span>
+      <button class="st nw" type="button" data-act="go" data-href="#accounts"><span class="st-h">${ico('i-pie')}Net worth${ico('i-chevron').replace('class="ico"', 'class="ico go"')}</span><span class="st-v" data-roll="nw">${money(pos.netWorth)}</span>
         <span class="st-c">${nwChg == null ? '' : `<span class="chg ${chgCls(nwChg)}">${pct(nwChg)}</span> in 30 days`}</span>${prefs.mask ? '' : spark(c.hist.slice(-90).map(x => x.nw))}
         <span class="st-x"><div><span>Assets</span><b>${money(pos.assets)}</b></div><div><span>Liabilities</span><b>${money(-pos.liabilities)}</b></div></span></button>
-      <button class="st" type="button" data-act="go" data-href="#transactions?type=expense&from=${per.start}"><span class="st-h">${ico('i-card')}Expenses${ico('i-chevron').replace('class="ico"', 'class="ico go"')}</span><span class="st-v">${money(f.expense)}</span>
+      <button class="st" type="button" data-act="go" data-href="#transactions?type=expense&from=${per.start}"><span class="st-h">${ico('i-card')}Expenses${ico('i-chevron').replace('class="ico"', 'class="ico go"')}</span><span class="st-v" data-roll="exp">${money(f.expense)}</span>
         <span class="st-c">${expChg == null ? 'Nothing to compare yet' : `<b class="${expChg > 0 ? 'neg' : 'pos'}">${pct(expChg)}</b> ${vs}`}</span>
         <span class="st-x">${topCats.map(([k, v]) => `<div><span>${esc(M.CATS[k])}</span><b>${money(v)}</b></div>`).join('')}</span>
         <span class="mini-bars" aria-hidden="true">${c.spendHist.map((x, i) => `<i class="${i === c.spendHist.length - 1 ? 'now' : ''}" style="height:${Math.max(4, x.v / maxS * 100)}%"></i>`).join('')}</span></button>
-      <div class="st av"><span class="st-h">${ico('i-calendar')}Available to spend</span><span class="st-v ${av.left < 0 ? 'neg' : ''}">${money(av.left)}</span>
+      <div class="st av"><span class="st-h">${ico('i-calendar')}Available to spend</span><span class="st-v ${av.left < 0 ? 'neg' : ''}" data-roll="av">${money(av.left)}</span>
         <span class="st-c">${per.daysLeft} days to payday, ${dShort(per.next)}</span>
         <span class="st-x"><div><span>Each day</span><b>${money(av.perDay)}</b></div><div><span>Set aside</span><b>${money(av.committed)}</b></div></span>
         <button class="btn plan-btn" type="button" data-act="plan">View plan</button></div></section>`;
     const qa = `<div class="qa" role="group" aria-label="Quick actions"><button type="button" data-act="add" data-type="expense">${ico('i-card')}Expense</button><button type="button" data-act="add" data-type="income">${ico('i-wallet')}Income</button><button type="button" data-act="add" data-type="transfer">${ico('i-swap')}Transfer</button><button type="button" data-act="add" data-type="invest">${ico('i-stocks')}Invest</button></div>`;
     const hidden = Object.keys(WIDGETS).filter(k => !layout.some(x => x[0] === k));
-    const grid = `<div class="wgrid${customizing ? ' customizing' : ''}" id="wgrid">${layout.map(widgetHtml).join('')}${customizing ? `<div class="w-add"><span class="meta">${hidden.length ? 'Add a widget' : 'Every widget is on your dashboard'}</span>${hidden.map(k => `<button class="btn" type="button" data-act="w-add" data-id="${k}">${ico('i-plus')}${esc(WIDGETS[k].t)}</button>`).join('')}</div>` : ''}</div>`;
+    const grid = `<div class="wgrid${customizing ? ' customizing' : ''}" id="wgrid">${layout.map(widgetHtml).join('')}${customizing ? `<div class="w-add"><span class="meta">${hidden.length ? 'Add a widget' : 'Every widget is on your dashboard'}</span>${hidden.slice(0, pickAll ? 99 : 4).map(k => `<button class="btn" type="button" data-act="w-add" data-id="${k}">${ico('i-plus')}${esc(WIDGETS[k].t)}</button>`).join('')}${!pickAll && hidden.length > 4 ? `<button class="btn ghost" type="button" data-act="w-all">Show all ${hidden.length}</button>` : ''}</div>` : ''}</div>`;
     const tools = `<div class="dash-tools">${customizing ? `<button class="btn ghost" type="button" data-act="w-reset">Reset layout</button><button class="btn brand" type="button" data-act="custom">Done</button>` : `<button class="btn ghost" type="button" data-act="custom">${ico('i-layout')}Customize dashboard</button>`}</div>`;
     return { html: `<h2 class="sr">Dashboard</h2>${row1}${qa}${grid}${tools}`, after: () => layout.forEach(([id]) => WIDGETS[id].after && WIDGETS[id].after()) };
   };
@@ -483,7 +516,7 @@
     const list = txFilter(q), inc = sum(list.filter(t => t.type === 'income').map(t => t.amount)), exp = sum(list.filter(t => t.type === 'expense').map(t => t.amount));
     return `<p class="meta" style="margin-bottom:12px">${list.length} record${list.length === 1 ? '' : 's'} · income ${money(inc)} · spending ${money(exp)}</p>
       ${list.length ? `<div class="table-panel"><table class="data-table stack"><thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Account</th><th class="num" scope="col">Amount</th><th class="act"><span class="sr">Actions</span></th></tr></thead><tbody>
-      ${list.slice(0, txLimit).map(t => `<tr><td data-l="Date">${dLong(t.date)}</td><th scope="row">${esc(t.payee || catName(t))}${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.orig && t.orig.cur !== 'USD' ? `<small>${esc(nf(t.orig.cur, 0).format(t.orig.amount))} entered</small>` : ''}</th><td data-l="Category">${esc(catName(t))}</td><td data-l="Account">${esc(t.type === 'transfer' ? `${accName(t.account)} to ${accName(t.to)}` : accName(t.account))}</td><td class="num">${txAmount(t)}</td><td class="act"><button class="btn ghost" type="button" data-act="del-tx" data-id="${t.id}" aria-label="Delete ${esc(t.payee || 'record')} of ${dLong(t.date)}">${ico('i-trash')}</button></td></tr>`).join('')}
+      ${list.slice(0, txLimit).map(t => `<tr data-k="${t.id}" data-swipe><td data-l="Date">${dLong(t.date)}</td><th scope="row">${esc(t.payee || catName(t))}${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.orig && t.orig.cur !== 'USD' ? `<small>${esc(nf(t.orig.cur, 0).format(t.orig.amount))} entered</small>` : ''}</th><td data-l="Category">${esc(catName(t))}</td><td data-l="Account">${esc(t.type === 'transfer' ? `${accName(t.account)} to ${accName(t.to)}` : accName(t.account))}</td><td class="num">${txAmount(t)}</td><td class="act"><button class="btn ghost" type="button" data-act="del-tx" data-id="${t.id}" aria-label="Delete ${esc(t.payee || 'record')} of ${dLong(t.date)}">${ico('i-trash')}</button></td></tr>`).join('')}
       </tbody></table></div>${list.length > txLimit ? `<div class="more-row"><button class="btn" type="button" data-act="tx-more">Show ${Math.min(60, list.length - txLimit)} more</button></div>` : ''}` : '<p class="empty"><b>No records match</b>Change the filters to see more</p>'}`;
   }
   PAGES.transactions = r => {
@@ -548,9 +581,9 @@
     return { html: `<div class="pg-head"><div><h2>Watchlist</h2><p>Live prices for what you follow. Alerts are checked each time prices refresh while My Qimto is open.</p></div></div>
       <div class="filters"><select id="w-pick" aria-label="Instrument to watch">${avail.map(k => `<option value="${k}">${esc(M.MARKET[k][0])}</option>`).join('')}</select><button class="btn" type="button" data-act="watch-add">${ico('i-plus')}Add to watchlist</button></div>
       <div class="table-panel"><table class="data-table stack"><thead><tr><th scope="col">Instrument</th><th class="num" scope="col">Price</th><th class="num" scope="col">24 hours</th><th class="num" scope="col">You hold</th><th class="act"><span class="sr">Actions</span></th></tr></thead><tbody>
-      ${S.watch.map(tv => { const p = P[tv], h = held[tv]; return `<tr><th scope="row">${esc(M.MARKET[tv][0])}<small>${esc(CLS[M.MARKET[tv][1]])}</small></th><td class="num" data-l="Price"><b>${p ? usd(p.live) : 'Price unavailable'}</b></td><td class="num" data-l="24 hours">${p && p.chg != null ? `<span class="chg ${chgCls(p.chg)}">${pct(p.chg, 2)}</span>` : '–'}</td><td class="num" data-l="You hold">${h && h.qty ? qtyFmt(h.qty, M.MARKET[tv][2]) : '–'}</td><td class="act"><button class="btn ghost" type="button" data-act="add" data-type="invest" data-asset="${tv}">Buy</button><button class="btn ghost" type="button" data-act="alert" data-asset="${tv}">Alert</button><button class="btn ghost" type="button" data-act="watch-rm" data-asset="${tv}" aria-label="Remove ${esc(M.MARKET[tv][0])}">${ico('i-x')}</button></td></tr>`; }).join('') || '<tr><td colspan="5"><p class="empty">Nothing on your watchlist</p></td></tr>'}
+      ${S.watch.map(tv => { const p = P[tv], h = held[tv]; return `<tr data-k="${esc(tv)}" data-swipe><th scope="row">${esc(M.MARKET[tv][0])}<small>${esc(CLS[M.MARKET[tv][1]])}</small></th><td class="num" data-l="Price"><b>${p ? usd(p.live) : 'Price unavailable'}</b></td><td class="num" data-l="24 hours">${p && p.chg != null ? `<span class="chg ${chgCls(p.chg)}">${pct(p.chg, 2)}</span>` : '–'}</td><td class="num" data-l="You hold">${h && h.qty ? qtyFmt(h.qty, M.MARKET[tv][2]) : '–'}</td><td class="act"><button class="btn ghost" type="button" data-act="add" data-type="invest" data-asset="${tv}">Buy</button><button class="btn ghost" type="button" data-act="alert" data-asset="${tv}">Alert</button><button class="btn ghost" type="button" data-act="watch-rm" data-asset="${tv}" aria-label="Remove ${esc(M.MARKET[tv][0])}">${ico('i-x')}</button></td></tr>`; }).join('') || '<tr><td colspan="5"><p class="empty">Nothing on your watchlist</p></td></tr>'}
       </tbody></table></div>
-      <h3 style="margin:32px 0 12px">Price alerts</h3>${S.alerts.length ? `<div class="table-panel"><table class="data-table stack"><thead><tr><th scope="col">Instrument</th><th scope="col">When</th><th class="num" scope="col">Price now</th><th scope="col">Status</th><th class="act"><span class="sr">Actions</span></th></tr></thead><tbody>${S.alerts.map(a => { const p = P[a.tv] && P[a.tv].live, hit = alertHit(a); return `<tr><th scope="row">${esc((M.MARKET[a.tv] || [a.tv])[0])}</th><td data-l="When">${a.dir === 'above' ? 'Rises above' : 'Falls below'} ${usd(a.price)}</td><td class="num" data-l="Price now">${p ? usd(p) : '–'}</td><td data-l="Status">${hit ? '<span class="kind warn">Reached</span>' : p ? `${pct(Math.abs(a.price / p - 1) * 100, 1, false)} away` : 'Waiting for a price'}</td><td class="act"><button class="btn ghost" type="button" data-act="alert-rm" data-id="${a.id}" aria-label="Remove this alert">${ico('i-x')}</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">No alerts</p>'}` };
+      <h3 style="margin:32px 0 12px">Price alerts</h3>${S.alerts.length ? `<div class="table-panel"><table class="data-table stack"><thead><tr><th scope="col">Instrument</th><th scope="col">When</th><th class="num" scope="col">Price now</th><th scope="col">Status</th><th class="act"><span class="sr">Actions</span></th></tr></thead><tbody>${S.alerts.map(a => { const p = P[a.tv] && P[a.tv].live, hit = alertHit(a); return `<tr data-k="${a.id}" data-swipe><th scope="row">${esc((M.MARKET[a.tv] || [a.tv])[0])}</th><td data-l="When">${a.dir === 'above' ? 'Rises above' : 'Falls below'} ${usd(a.price)}</td><td class="num" data-l="Price now">${p ? usd(p) : '–'}</td><td data-l="Status">${hit ? '<span class="kind warn">Reached</span>' : p ? `${pct(Math.abs(a.price / p - 1) * 100, 1, false)} away` : 'Waiting for a price'}</td><td class="act"><button class="btn ghost" type="button" data-act="alert-rm" data-id="${a.id}" aria-label="Remove this alert">${ico('i-x')}</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">No alerts</p>'}` };
   };
   const alertHit = a => { const p = P[a.tv] && P[a.tv].live; return !!p && (a.dir === 'above' ? p >= a.price : p <= a.price); };
 
@@ -638,8 +671,18 @@
   // Add a record: expense, income, transfer, investment (buy or sell), goal
   let F = null;
   const ADD_TABS = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer'], ['invest', 'Investment'], ['goal', 'Goal']];
+  // what was used last for each kind of record (account, category, form): only choices, never amounts
+  const LAST_KEYS = ['account', 'category', 'to', 'kind', 'metal', 'form', 'karat', 'cur'];
+  function remember() {
+    if (!F || F.type === 'goal') return;
+    const k = F.type === 'invest' ? 'invest-' + F.side : F.type;
+    prefs.last = Object.assign({}, prefs.last, { [k]: Object.fromEntries(LAST_KEYS.filter(x => F[x] != null && F[x] !== '').map(x => [x, F[x]])), type: F.type });
+    savePrefs();
+  }
   function openAdd(type, pre) {
-    F = Object.assign({ type: type || 'expense', side: 'buy', kind: 'market', cur: curNow() === 'EUR' ? 'EUR' : 'USD', date: TODAY, asset: 'OANDA:XAUUSD', metal: 'gold', form: 'coin', grams: 8, karat: 21, items: 1 }, pre || {});
+    const t = type || 'expense', side = (pre && pre.side) || 'buy', last = (prefs.last || {})[t === 'invest' ? 'invest-' + side : t] || {};
+    const known = Object.fromEntries(Object.entries(last).filter(([k, v]) => k === 'account' || k === 'to' ? S.accounts.some(a => a.id === v) : k === 'cur' ? !!FX[v] || v === 'USD' : true));
+    F = Object.assign({ type: t, side: 'buy', kind: 'market', cur: curNow() === 'EUR' ? 'EUR' : 'USD', date: TODAY, asset: 'OANDA:XAUUSD', metal: 'gold', form: 'coin', grams: 8, karat: 21, items: 1 }, known, pre || {});
     if (F.asset && String(F.asset).startsWith('phys:') && F.side === 'buy') { const a = S.assets[F.asset]; if (a) Object.assign(F, { kind: 'physical', metal: a.metal, form: a.form, grams: a.grams, karat: karatOf(a.purity, a.metal), name: a.name, existing: F.asset }); }
     if (F.metal && pre && pre.kind === 'physical') F.kind = 'physical';
     renderAdd();
@@ -775,7 +818,7 @@
       if (!(target > 0)) return fail('Enter a target above zero.');
       if (start > free + .005) return fail(`Only ${money(free, { show: true })} of your savings is not given to a goal.`);
       const g = { id: 'g' + Date.now().toString(36), name: F.name.trim(), target, saved: Math.max(0, start), monthly, account: 'sav', icon: 'target', date: F.gdate ? F.gdate + '-01' : null };
-      S.goals.push(g); bump(); closeSheet(); render(); toast(`Added the goal ${g.name}`, () => { S.goals = S.goals.filter(x => x !== g); bump(); render(); });
+      S.goals.push(g); bump(); closeSheet(); render(); toast(`Added the goal ${g.name}`, () => { S.goals = S.goals.filter(x => x !== g); bump(); render(); }, true);
       return true;
     } else {
       const pr = parseAmt(F.price);
@@ -804,7 +847,8 @@
     }
     if (r.error) return fail(r.error);
     bump(); closeSheet(); render();
-    const tx = r.tx; toast(msg, () => { M.removeTx(S, tx.id); bump(); render(); });
+    remember();
+    const tx = r.tx; toast(msg, () => { M.removeTx(S, tx.id); bump(); render(); }, true);
     void c; return true;
   }
 
@@ -815,18 +859,20 @@
     const proj = p => M.project({ start: inv0, monthly: p.invest, years: sp.years, rate: sp.rate, inflation: sp.inflation }).pop().value;
     const fld = (k, n, max) => `<label class="fld"><span>${n}</span><div class="sim-amt"><input type="range" min="0" max="${max}" step="25" value="${next[k]}" data-p="${k}" aria-label="${n}"><input type="number" inputmode="numeric" min="0" step="25" value="${next[k]}" data-p="${k}" aria-label="${n} in dollars"></div></label>`;
     const cmp = () => {
+      const changed = ['payday', 'save', 'invest', 'reserve'].some(k => next[k] !== base[k]), st = $$('#plan-steps li');
+      st[1].classList.toggle('on', changed); st[1].toggleAttribute('aria-current', changed); const sv = $('#plan-save'); if (sv) sv.disabled = !changed;
       const a = M.available(S, TODAY, base), b = M.available(S, TODAY, next), row = (n, x, y, f = money) => `<span>${n}</span><span class="r">${f(x)}</span><span class="r ${Math.abs(x - y) > .005 ? 'chgd' : ''}">${f(y)}</span>`;
       $('#plan-cmp').innerHTML = `<span class="h">Each month</span><span class="h r">Now</span><span class="h r">With changes</span>${row('Saving', base.save, next.save)}${row('Investing', base.invest, next.invest)}${row('Cash reserve', base.reserve, next.reserve)}${row('Left to spend until payday', a.left, b.left)}${row('Each day', a.perDay, b.perDay)}${row(`Portfolio in ${sp.years} years, hypothetical`, proj(base), proj(next))}`;
     };
-    openSheet('Your plan until payday', `<p class="meta">Money set aside each pay period before the rest is free to spend. Try amounts here: nothing changes until you save.</p>
+    openSheet('Your plan until payday', `<ol class="steps" id="plan-steps" aria-label="Steps"><li class="on">Try amounts</li><li>Compare</li><li>Save</li></ol><p class="meta">Money set aside each pay period before the rest is free to spend. Try amounts here: nothing changes until you save.</p>
       <label class="fld"><span>Pay day</span><select data-p="payday">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${next.payday === i + 1 ? ' selected' : ''}>Day ${i + 1}</option>`).join('')}</select></label>
       ${fld('save', 'Saving each month', 3000)}${fld('invest', 'Investing each month', 3000)}${fld('reserve', 'Cash reserve each month', 1000)}
       <div class="cmp" id="plan-cmp"></div><p class="fine">The portfolio figure assumes ${sp.rate}% a year, as in the growth simulator. It is not a forecast.</p>`,
       `<button class="btn ghost" type="button" data-act="close">Cancel</button><button class="btn primary" type="button" id="plan-save">Save plan</button>`, () => {
-        cmp();
+        cmp(); $('#plan-save').title = 'Change an amount to save';
         $('#sh-b').addEventListener('input', e => { const k = e.target.dataset.p; if (!k) return; const v = Math.max(0, +e.target.value || 0); next[k] = k === 'payday' ? Math.min(31, Math.max(1, v)) : v; $$(`[data-p=${k}]`).forEach(i => { if (i !== e.target) i.value = next[k]; }); cmp(); });
         $('#sh-b').addEventListener('change', e => { const k = e.target.dataset.p; if (k === 'payday') { next.payday = +e.target.value; cmp(); } });
-        $('#plan-save').addEventListener('click', () => { S.plan = next; bump(); closeSheet(); render(); toast('Plan saved', () => { S.plan = base; bump(); render(); }); });
+        $('#plan-save').addEventListener('click', () => { S.plan = next; bump(); closeSheet(); render(); toast('Plan saved', () => { S.plan = base; bump(); render(); }, true); });
       });
   }
 
@@ -847,7 +893,7 @@
           if (add > 0 && from === g.account && add > sum(Object.values(M.unallocated(S))) + .005) { err.textContent = `Only ${money(sum(Object.values(M.unallocated(S))), { show: true })} of your savings is not given to a goal.`; return; }
           let tx = null; if (add > 0) { const r = M.fundGoal(S, g.id, add, from, TODAY); if (r.error) { err.textContent = r.error; return; } tx = r.tx; }
           g.monthly = monthly; g.target = target; bump(); closeSheet(); render();
-          toast(`Saved ${g.name}`, () => { if (tx) M.removeTx(S, tx.id); Object.assign(g, before); bump(); render(); });
+          toast(`Saved ${g.name}`, () => { if (tx) M.removeTx(S, tx.id); Object.assign(g, before); bump(); render(); }, true);
         });
       });
   }
@@ -889,15 +935,8 @@
   }
 
   // ---- toasts with Undo (the public site's pattern) --------------------------------------------------------------------
-  function toast(msg, undo) {
-    $$('.undo').forEach(x => x.remove());
-    const el = document.createElement('div'); el.className = 'undo'; el.setAttribute('role', 'status');
-    el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button class="undo-btn" type="button">Undo</button>' : ''}`;
-    document.body.appendChild(el);
-    const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 180); };
-    if (undo) el.querySelector('button').addEventListener('click', () => { undo(); bye(); });
-    setTimeout(bye, 6000);
-  }
+  // notices stack with the newest in front (js/motion.js); a save shows a tick that draws itself
+  const toast = (msg, undo, ok) => Motion.toast(msg, { undo, ok });
 
   // ---- render and route -----------------------------------------------------------------------------------------
   const TITLES = { dashboard: 'Dashboard', accounts: 'Accounts', transactions: 'Transactions', budgets: 'Budgets', goals: 'Savings goals', portfolio: 'Portfolio', watchlist: 'Watchlist', simulator: 'Growth simulator', insights: 'Financial insights', reports: 'Reports', settings: 'Settings' };
@@ -920,8 +959,9 @@
   function render() {
     if (!S) return;
     tipHide();
-    const out = (PAGES[route.page] || PAGES.dashboard)(route);
+    const out = (PAGES[route.page] || PAGES.dashboard)(route), was = new Map($$('#page [data-roll]').map(x => [x.dataset.roll, x.getAttribute('aria-label') || x.textContent]));
     $('#page').innerHTML = out.html;
+    $$('#page [data-roll]').forEach(x => Motion.roll(x, was.get(x.dataset.roll)));
     prune();
     if (out.after) out.after();
     header();
@@ -938,7 +978,7 @@
     if (r.page === 'add') { history.replaceState(null, '', '#dashboard'); route = { page: 'dashboard', q: {} }; render(); deepAdd(r.q); return; }
     const changed = r.page !== route.page;
     route = PAGES[r.page] ? r : { page: 'dashboard', q: {} };
-    if (changed) { txLimit = 60; customizing = false; }
+    if (changed) { txLimit = 60; customizing = false; pickAll = false; }
     render(); if (changed) scrollTo(0, 0);
   }
   // Links from the markets pages: my/#add?type=buy|sell|watch|alert&asset=TV, or a physical item with metal, form, grams, karat, name
@@ -952,11 +992,12 @@
   }
 
   // ---- events (one listener per kind, for the whole page) ---------------------------------------------------------------
-  function setTheme(pref) {
+  function setTheme(pref, from) {
     const r = document.documentElement, dark = pref === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : pref === 'dark';
-    r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.themePref = pref; store.set('mp-theme', pref);
-    const m = $('meta[name=theme-color]'); if (m) m.content = dark ? '#01010D' : '#FFFFFF';
-    render();
+    const apply = () => { r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.themePref = pref; const m = $('meta[name=theme-color]'); if (m) m.content = dark ? '#01010D' : '#FFFFFF'; render(); };
+    store.set('mp-theme', pref);
+    if ((r.dataset.theme === 'dark') === dark) { apply(); return; }
+    Motion.wipe(from, apply);
   }
   function exportData(f) {
     const stamp = TODAY, name = `my-qimto-${S.demo ? 'demo-' : ''}${stamp}.${f}`;
@@ -969,6 +1010,7 @@
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
+  function delTx(id) { const tx = M.removeTx(S, id); if (!tx) return; bump(); render(); toast(`Deleted ${tx.payee || 'the record'}`, () => { S.txs.push(tx); bump(); render(); }); }
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-act],[data-f-tab]'); if (!t) return;
     if (t.dataset.fTab) { F.type = t.dataset.fTab; renderAdd(); return; }
@@ -983,21 +1025,22 @@
     if (a === 'alert') { openAlert(t.dataset.asset); return; }
     if (a === 'f-save') { saveAdd(); return; }
     if (a === 'range') { prefs.range = t.dataset.r; savePrefs(); if (sheet().open) { openExpand(); render(); } else render(); return; }
-    if (a === 'custom' || a === 'custom-go') { customizing = a === 'custom-go' ? true : !customizing; if (a === 'custom-go') location.hash = '#dashboard'; render(); return; }
-    if (a === 'w-up' || a === 'w-down') { const i = layout.findIndex(x => x[0] === id), j = i + (a === 'w-up' ? -1 : 1); if (j < 0 || j >= layout.length) return; [layout[i], layout[j]] = [layout[j], layout[i]]; saveLayout(); render(); const b = $(`[data-act="${a}"][data-id="${id}"]`); if (b && !b.disabled) b.focus(); return; }
-    if (a === 'w-rm') { const i = layout.findIndex(x => x[0] === id), x = layout[i]; layout.splice(i, 1); saveLayout(); render(); toast(`Removed ${WIDGETS[id].t}`, () => { layout.splice(i, 0, x); saveLayout(); render(); }); return; }
-    if (a === 'w-add') { layout.push([id, WIDGETS[id].size]); saveLayout(); render(); return; }
+    if (a === 'custom' || a === 'custom-go') { customizing = a === 'custom-go' ? true : !customizing; pickAll = false; if (a === 'custom-go') location.hash = '#dashboard'; render(); return; }
+    if (a === 'w-up' || a === 'w-down') { const i = layout.findIndex(x => x[0] === id), j = i + (a === 'w-up' ? -1 : 1); if (j < 0 || j >= layout.length) return; [layout[i], layout[j]] = [layout[j], layout[i]]; saveLayout(); const at = Motion.rects($('#page'), 'data-w'); render(); Motion.flip($('#page'), 'data-w', at); const b = $(`[data-act="${a}"][data-id="${id}"]`); if (b && !b.disabled) b.focus(); return; }
+    if (a === 'w-rm') { const i = layout.findIndex(x => x[0] === id), x = layout[i]; Motion.fold(t.closest('[data-w]'), $('#page'), 'data-w', () => { layout.splice(i, 1); saveLayout(); render(); }); toast(`Removed ${WIDGETS[id].t}`, () => { layout.splice(i, 0, x); saveLayout(); render(); }); return; }
+    if (a === 'w-add') { const at = Motion.rects($('#page'), 'data-w'); layout.push([id, WIDGETS[id].size]); saveLayout(); render(); Motion.flip($('#page'), 'data-w', at); return; }
+    if (a === 'w-all') { pickAll = true; render(); const b = $('.w-add .btn:nth-of-type(5)'); if (b) b.focus(); return; }
     if (a === 'w-reset') { const old = layout; layout = DEF_LAYOUT.map(x => x.slice()); store.del('mp-my-layout:demo'); render(); toast('Dashboard layout reset', () => { layout = old; saveLayout(); render(); }); return; }
-    if (a === 'del-tx') { const tx = M.removeTx(S, id); if (!tx) return; bump(); render(); toast(`Deleted ${tx.payee || 'the record'}`, () => { S.txs.push(tx); bump(); render(); }); return; }
+    if (a === 'del-tx') { Motion.fold(t.closest('[data-k]'), $('#page'), 'data-k', () => delTx(id)); return; }
     if (a === 'tx-more') { txLimit += 60; $('#tx-out').innerHTML = txTable(route.q); return; }
     if (a === 'tx-clear-dates') { delete route.q.from; delete route.q.to; history.replaceState(null, '', '#transactions?' + new URLSearchParams(route.q)); render(); return; }
     if (a === 'watch-add') { const tv = $('#w-pick').value; if (!tv) return; S.watch.push(tv); loadHistory(tv).then(() => { bump(); render(); }, () => render()); render(); return; }
-    if (a === 'watch-rm') { const tv = t.dataset.asset, i = S.watch.indexOf(tv); S.watch.splice(i, 1); render(); toast(`Removed ${M.MARKET[tv][0]}`, () => { S.watch.splice(i, 0, tv); render(); }); return; }
-    if (a === 'alert-rm') { const i = S.alerts.findIndex(x => x.id === id), x = S.alerts[i]; S.alerts.splice(i, 1); render(); toast('Alert removed', () => { S.alerts.splice(i, 0, x); render(); }); return; }
+    if (a === 'watch-rm') { const tv = t.dataset.asset, i = S.watch.indexOf(tv); Motion.fold(t.closest('[data-k]'), $('#page'), 'data-k', () => { S.watch.splice(i, 1); render(); }); toast(`Removed ${M.MARKET[tv][0]}`, () => { S.watch.splice(i, 0, tv); render(); }); return; }
+    if (a === 'alert-rm') { const i = S.alerts.findIndex(x => x.id === id), x = S.alerts[i]; Motion.fold(t.closest('[data-k]'), $('#page'), 'data-k', () => { S.alerts.splice(i, 1); render(); }); toast('Alert removed', () => { S.alerts.splice(i, 0, x); render(); }); return; }
     if (a === 'sim-plan') { openPlan({ invest: simP().monthly }); return; }
     if (a === 'export') { exportData(t.dataset.f); return; }
     if (a === 'reset-demo') { S = M.demo(TODAY, P); bump(); render(); toast('The demo started again'); return; }
-    if (a === 'theme') { closeSheet(); setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); return; }
+    if (a === 'theme') { closeSheet(); setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', $('#more-open') || t); return; }
     if (a === 'sign-out') { closeSheet(); toast('This is the demo: there is no account to sign out of yet'); return; }
   });
   document.addEventListener('keydown', e => {
@@ -1042,10 +1085,12 @@
   $('#notes').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $('#bell').addEventListener('click', openNotes);
   $('#add-open').addEventListener('click', () => openAdd('expense'));
-  $('#fab').addEventListener('click', () => openAdd('expense'));
+  dragWire();
+  Motion.swipe($('#page'), 'tr[data-swipe]', 'Delete', row => { const b = row.querySelector('[data-act=del-tx],[data-act=watch-rm],[data-act=alert-rm]'); if (b) b.click(); });
+  $('#fab').addEventListener('click', () => { const t = (prefs.last || {}).type; openAdd(['expense', 'income', 'transfer', 'invest'].includes(t) ? t : 'expense'); });
   $('#more-open').addEventListener('click', openMore);
   $('#sign-out').addEventListener('click', () => toast('This is the demo: there is no account to sign out of yet'));
-  $('#theme-toggle').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  $('#theme-toggle').addEventListener('click', e => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', e.currentTarget));
   $('#mask').addEventListener('click', () => { prefs.mask = !prefs.mask; savePrefs(); render(); });
   const fold = $('#side-fold');
   const sideState = () => { const mini = prefs.side === 'mini'; if (mini) document.documentElement.dataset.side = 'mini'; else delete document.documentElement.dataset.side; fold.setAttribute('aria-expanded', !mini); fold.setAttribute('aria-label', mini ? 'Expand the sidebar' : 'Collapse the sidebar'); $$('.side-nav a, .side-foot a, .side-foot button').forEach(a => { if (mini || innerWidth <= 1024) a.title = a.textContent.trim(); else a.removeAttribute('title'); }); };
