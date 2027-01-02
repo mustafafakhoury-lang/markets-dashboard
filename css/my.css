@@ -472,3 +472,98 @@ input[type=range]:focus{box-shadow:none}
   body.my{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   .toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
 }
+
+/* ------------------------------------------------------------------ sign-in screen (v40)
+   A split page: sign-in on one side, what My Qimto does on the other (a short carousel with product previews built
+   in code, no figures). On phones the sign-in comes first and the features follow. Shown before the demo and after Sign out. */
+#gate{display:none}
+:root.gated #gate{display:grid}
+:root.gated :is(.my-shell,.my-bottom){display:none}
+.gate{min-height:100vh;min-height:100dvh;grid-template-columns:minmax(380px,.5fr) minmax(0,1fr)}
+.gate.leaving{opacity:0;scale:.99;transition:opacity 220ms var(--ease),scale 220ms var(--ease)}
+.gate-main{display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) clamp(20px,4vw,48px) max(24px,env(safe-area-inset-bottom))}
+.gate-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+.gate-back{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 8px;border-radius:var(--r-sm);color:var(--text-2);font-size:.875rem;font-weight:500;text-decoration:none;transition:background-color var(--t) var(--ease),color var(--t) var(--ease)}
+.gate-back .ico{width:18px;height:18px}
+@media (hover:hover){.gate-back:hover{background:var(--hover);color:var(--text)}}
+#gate-theme{display:inline-grid;place-items:center}
+#gate-theme .ico{grid-area:1/1}
+.gate-box{margin:auto;width:min(400px,100%);display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--s8) 0}
+.gate-logo{display:flex;align-items:center;gap:10px;margin:0}
+.gate-logo .q-mark{height:40px}
+.gate-logo .wordmark{font-size:1.875rem}
+.gate-box h1{margin-top:var(--s10,40px);font-size:clamp(2rem,3.4vw,2.75rem);font-weight:600;letter-spacing:-.025em;line-height:1.1;text-wrap:balance}
+.gate-box h1:focus{outline:none}
+.gate-sub{margin-top:var(--s5);color:var(--text-2);font-size:1rem;line-height:1.5;text-wrap:balance}
+.gate-go{margin-top:var(--s10,40px);width:100%;min-height:56px;font-size:1rem}
+.gate-go .ico{width:18px;height:18px}
+.gate-alt{margin-top:var(--s3);width:100%;min-height:52px;gap:10px}
+.gate-alt:disabled{opacity:1;cursor:not-allowed;color:var(--muted);background:transparent}
+.gate-alt .kind{margin-left:auto}
+.gate-new{margin-top:var(--s5);color:var(--text-2);font-size:.9375rem}
+.gate-fine{margin-top:var(--s8);max-width:44ch;color:var(--muted);font-size:.75rem;line-height:1.55}
+/* one entrance: the sign-in fades up, a step at a time */
+:root.gated .gate-box>*{animation:gate-in 420ms var(--glide) both}
+:root.gated .gate-box>:nth-child(1){animation-delay:0ms}
+:root.gated .gate-box>:nth-child(2){animation-delay:45ms}
+:root.gated .gate-box>:nth-child(3){animation-delay:90ms}
+:root.gated .gate-box>:nth-child(4){animation-delay:135ms}
+:root.gated .gate-box>:nth-child(5){animation-delay:180ms}
+:root.gated .gate-box>:nth-child(6){animation-delay:225ms}
+:root.gated .gate-box>:nth-child(7){animation-delay:270ms}
+@keyframes gate-in{from{opacity:0;translate:0 8px}}
+
+/* the features, on the left as on Delta: artwork behind in dark (the Overview's), a quiet surface in light */
+.gate-art{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s6);padding:var(--s12,48px) var(--s10,40px);overflow:hidden;
+  order:-1;background:var(--surface-2);border-right:1px solid var(--glass-edge)}
+:root[data-theme=dark] .gate-art{background:linear-gradient(180deg in oklch,oklch(8.7% .04 274 / .3),oklch(8.7% .04 274 / .88) 72%),url(../assets/images/backgrounds/overview.webp) center/cover}
+.gate-eye{display:flex;align-items:center;gap:12px;width:min(400px,100%);margin:0;color:var(--text-2);font-size:.8125rem;font-weight:500;white-space:nowrap}
+.gate-eye::before,.gate-eye::after{content:"";flex:1;height:1px;background:linear-gradient(90deg in oklch,transparent,var(--glass-edge))}
+.gate-eye::after{transform:scaleX(-1)}
+.gate-eye .ico{width:16px;height:16px;color:var(--accent-text)}
+.gate-slides{display:grid;width:min(400px,100%);touch-action:pan-y}
+.gate-slide{grid-area:1/1;display:flex;flex-direction:column;align-items:center;gap:var(--s5);text-align:center;opacity:0;visibility:hidden;translate:16px 0;
+  transition:opacity 320ms var(--ease),translate 420ms var(--glide),visibility 0s 420ms}
+.gate-slide.on{opacity:1;visibility:visible;translate:0 0;transition:opacity 320ms var(--ease) 60ms,translate 420ms var(--glide),visibility 0s}
+.gate-slide.gone{translate:-16px 0}
+.gate-slide h2{font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+.gate-slide p{margin-top:calc(-1 * var(--s3));max-width:36ch;color:var(--text-2);font-size:.9375rem;line-height:1.5}
+.gate-dots{display:flex;gap:2px}
+.gate-dots button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.gate-dots button::before{content:"";width:7px;height:7px;border-radius:4px;background:var(--muted);opacity:.55;transition:width 260ms var(--glide),background-color 200ms var(--ease),opacity 200ms var(--ease)}
+.gate-dots button[aria-current=true]::before{width:22px;background:var(--accent);opacity:1}
+@media (pointer:coarse){.gate-dots button{width:36px;height:44px}}
+
+/* product previews, drawn in code: shapes only, no figures */
+.gp{width:100%;aspect-ratio:16/10;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:var(--r);border:1px solid var(--glass-edge);
+  background:var(--glass);-webkit-backdrop-filter:var(--glass-fx);backdrop-filter:var(--glass-fx);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow);text-align:left}
+.gp-bar{display:flex;align-items:center;gap:5px}
+.gp-bar i{width:7px;height:7px;border-radius:50%;background:var(--text);opacity:.18}
+.gp-bar b{margin-left:auto;width:34%;height:12px;border-radius:6px;background:var(--text);opacity:.08}
+.gp-in{flex:1;display:grid;gap:10px;min-height:0}
+.gp-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:10px;border-radius:calc(var(--r) - 6px);background:var(--surface);border:1px solid var(--glass-edge)}
+.gp-l{display:block;height:6px;border-radius:3px;background:var(--text);opacity:.16}
+.gp-l.big{height:12px;opacity:.42}
+.gp-track{display:block;height:6px;border-radius:3px;background:color-mix(in oklch,var(--text) 10%,transparent);overflow:hidden}
+.gp-track i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.gp svg{display:block;width:100%;height:100%;overflow:visible}
+.gp .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.gp .ln2{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.gp .ar{fill:var(--accent);opacity:.14}
+.gp-donut{width:64px;aspect-ratio:1;border-radius:50%;flex:none;align-self:center;
+  background:conic-gradient(var(--c-stocks) 0 30%,var(--surface) 0 31%,var(--c-etf) 0 62%,var(--surface) 0 63%,var(--c-gold) 0 76%,var(--surface) 0 77%,var(--c-crypto) 0 86%,var(--surface) 0 87%,var(--muted) 0 99.5%,var(--surface) 0);
+  -webkit-mask:radial-gradient(circle,transparent 52%,#000 53%);mask:radial-gradient(circle,transparent 52%,#000 53%)}
+.gp-dot{width:18px;height:18px;border-radius:50%;flex:none;background:var(--accent-bg);border:1px solid var(--glass-pill-edge)}
+.gp-row{display:flex;align-items:center;gap:8px}
+.gp-row>.gp-l{flex:1}
+
+/* phones and narrow windows: sign-in first, then the features as a card */
+@media (max-width:900px){
+  .gate{grid-template-columns:minmax(0,1fr);align-content:start}
+  .gate-box{padding:var(--s8) 0 var(--s6)}
+  .gate-box h1{margin-top:var(--s8);font-size:2rem}
+  .gate-go{margin-top:var(--s8)}
+  .gate-art{order:0;margin:0 16px max(16px,env(safe-area-inset-bottom));padding:var(--s8) var(--s5);border:1px solid var(--glass-edge);border-radius:var(--r-lg);gap:var(--s5)}
+  :root[data-theme=dark] .gate-art{background:linear-gradient(180deg in oklch,oklch(8.7% .04 274 / .35),oklch(8.7% .04 274 / .9) 70%),url(../assets/images/backgrounds/overview-mobile.webp) center/cover}
+}
+@media (prefers-reduced-motion:reduce){.gate-slide,.gate-slide.on{translate:none;transition:none}}

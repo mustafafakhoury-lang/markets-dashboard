@@ -949,7 +949,7 @@
     $('#hello').textContent = `${greet}${name ? ', ' + name : ''}`;
     $('#hello-sub').textContent = `My Qimto · ${mLong(TODAY)}`;
     $('#avatar-t').innerHTML = name ? esc(name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()) : ico('i-user');
-    document.title = `${TITLES[route.page]} · My Qimto`;
+    document.title = gated() ? 'Sign in · My Qimto' : `${TITLES[route.page]} · My Qimto`;
     $$('[data-page]').forEach(a => { if (a.dataset.page === route.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const n = notes().filter(x => x.tone !== 'info').length, dot = $('#bell-n');
     dot.hidden = !n; dot.textContent = n; $('#bell').setAttribute('aria-label', n ? `Notifications, ${n} need attention` : 'Notifications');
@@ -974,6 +974,7 @@
     const y = scrollY; render(); scrollTo(0, y);
   }
   function go() {
+    if (gated()) return; // the sign-in screen is up; entering the demo routes to the address as it is then
     const r = parseHash();
     if (r.page === 'add') { history.replaceState(null, '', '#dashboard'); route = { page: 'dashboard', q: {} }; render(); deepAdd(r.q); return; }
     const changed = r.page !== route.page;
@@ -1041,7 +1042,7 @@
     if (a === 'export') { exportData(t.dataset.f); return; }
     if (a === 'reset-demo') { S = M.demo(TODAY, P); bump(); render(); toast('The demo started again'); return; }
     if (a === 'theme') { closeSheet(); setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', $('#more-open') || t); return; }
-    if (a === 'sign-out') { closeSheet(); toast('This is the demo: there is no account to sign out of yet'); return; }
+    if (a === 'sign-out') { signOut(); return; }
   });
   document.addEventListener('keydown', e => {
     const t = e.target.closest && e.target.closest('[data-act="go"],[data-act="goal"]');
@@ -1090,7 +1091,9 @@
   Motion.swipe($('#page'), 'tr[data-swipe]', 'Delete', row => { const b = row.querySelector('[data-act=del-tx],[data-act=watch-rm],[data-act=alert-rm]'); if (b) b.click(); });
   $('#fab').addEventListener('click', () => { const t = (prefs.last || {}).type; openAdd(['expense', 'income', 'transfer', 'invest'].includes(t) ? t : 'expense'); });
   $('#more-open').addEventListener('click', openMore);
-  $('#sign-out').addEventListener('click', () => toast('This is the demo: there is no account to sign out of yet'));
+  $('#sign-out').addEventListener('click', signOut);
+  $('#gate-demo').addEventListener('click', enter);
+  $('#gate-theme').addEventListener('click', e => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', e.currentTarget));
   $('#theme-toggle').addEventListener('click', e => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', e.currentTarget));
   $('#mask').addEventListener('click', () => { prefs.mask = !prefs.mask; savePrefs(); render(); });
   const fold = $('#side-fold');
@@ -1104,6 +1107,69 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (window.qTextSize) window.qTextSize(); refreshPrices(); } });
   document.addEventListener('touchstart', () => {}, { passive: true }); // lets :active styles show on iPhone
   addEventListener('scroll', tipHide, { passive: true });
+
+  // ---- sign-in screen --------------------------------------------------------------------------------------------------
+  // A split page: sign-in beside what My Qimto does. Accounts arrive in phase 2 (supabase/), so only the demo opens
+  // and nothing here asks for a password. The flag lives in sessionStorage (this tab only) and holds no records.
+  const GATE_KEY = 'mp-my-in';
+  function gated() { return document.documentElement.classList.contains('gated'); }
+  const GATE = [
+    ['nw', 'Your net worth, in one figure', 'Accounts, cards and loans together: what you own minus what you owe, and how it moved in 30 days.'],
+    ['spend', 'See where the money goes', 'Spending by category each pay period, and what is left to spend until payday.'],
+    ['port', 'A portfolio at live prices', "Stocks, funds, crypto, and gold and silver by the gram, valued at the same prices as Qimto's markets."],
+    ['goals', 'Goals with a finish date', 'Each goal shows when you will reach it at what you set aside each month.'],
+    ['plan', 'Try a change before you make it', 'Invest more each month? Compare the plan side by side before you save it.'],
+  ];
+  function gatePreview(k) {
+    const L = w => `<span class="gp-l" style="width:${w}%"></span>`, T = w => `<span class="gp-track"><i style="width:${w}%"></i></span>`;
+    const line = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0 34 L10 30 L20 31 L30 24 L40 26 L50 18 L60 20 L70 12 L80 15 L90 8 L100 6 L100 40 L0 40Z"/><path class="ln2" d="M0 36 L25 32 L50 26 L75 20 L100 14"/><path class="ln" d="M0 34 L10 30 L20 31 L30 24 L40 26 L50 18 L60 20 L70 12 L80 15 L90 8 L100 6"/></svg>';
+    const body = {
+      nw: `<div class="gp-in" style="grid-template-columns:1.4fr 1fr"><div class="gp-card">${L(40)}<span class="gp-l big" style="width:70%"></span><div style="flex:1;min-height:24px">${line}</div></div><div class="gp-card" style="justify-content:center"><span class="gp-donut"></span>${L(80)}${L(55)}</div></div>`,
+      spend: `<div class="gp-in"><div class="gp-card" style="justify-content:space-around">${[82, 56, 34, 18].map(w => `<div class="gp-row">${L(28)}<span style="width:20%">${L(100)}</span></div>${T(w)}`).join('')}</div></div>`,
+      port: `<div class="gp-in" style="grid-template-rows:auto 1fr"><div class="gp-row">${L(30)}<span class="gp-l big" style="width:26%;flex:none"></span></div><div class="gp-card" style="padding:12px 10px">${line}</div></div>`,
+      goals: `<div class="gp-in"><div class="gp-card" style="justify-content:space-around">${[71, 24, 50].map(w => `<div class="gp-row"><span class="gp-dot"></span>${L(100)}</div>${T(w)}`).join('')}</div></div>`,
+      plan: `<div class="gp-in"><div class="gp-card" style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:9px 10px;align-content:space-around">${L(60)}${L(50)}${L(70)}${[0, 1, 2, 3].map(i => `${L(80)}${L(55)}<span class="gp-l" style="width:60%;background:var(--accent);opacity:${i === 1 || i === 3 ? .9 : .3}"></span>`).join('')}</div></div>`,
+    }[k];
+    return `<div class="gp" aria-hidden="true"><div class="gp-bar"><i></i><i></i><i></i><b></b></div>${body}</div>`;
+  }
+  let gAt = 0, gTimer = 0, gStop = false;
+  function gateGo(i, user) {
+    const n = GATE.length, was = gAt; gAt = (i + n) % n;
+    $$('#gate-slides .gate-slide').forEach((s, j) => { s.classList.toggle('on', j === gAt); s.classList.toggle('gone', j === was && j !== gAt); s.inert = j !== gAt; s.setAttribute('aria-hidden', String(j !== gAt)); });
+    $$('#gate-dots button').forEach((b, j) => b.setAttribute('aria-current', String(j === gAt)));
+    if (user) { gStop = true; clearInterval(gTimer); }
+  }
+  // turns by itself every 6 seconds; pauses while pointed at or focused, stops once you choose, never with reduced motion
+  function gateAuto() { clearInterval(gTimer); if (gStop || Motion.calm() || !gated()) return; gTimer = setInterval(() => { if (!document.hidden) gateGo(gAt + 1); }, 6000); }
+  function gateInit() {
+    $('#gate-slides').innerHTML = GATE.map(([k, t, p], i) => `<div class="gate-slide${i ? '' : ' on'}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${GATE.length}"${i ? ' aria-hidden="true" inert' : ''}>${gatePreview(k)}<h2>${esc(t)}</h2><p>${esc(p)}</p></div>`).join('');
+    $('#gate-dots').innerHTML = GATE.map(([, t], i) => `<button type="button" aria-label="Show: ${esc(t)}" aria-current="${!i}" data-i="${i}"></button>`).join('');
+    $('#gate-dots').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) gateGo(+b.dataset.i, true); });
+    const art = $('#gate-art');
+    art.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') clearInterval(gTimer); });
+    art.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') gateAuto(); });
+    art.addEventListener('focusin', () => clearInterval(gTimer));
+    art.addEventListener('focusout', e => { if (!art.contains(e.relatedTarget)) gateAuto(); });
+    let sx = null; // swipe between features
+    $('#gate-slides').addEventListener('pointerdown', e => { sx = e.clientX; });
+    $('#gate-slides').addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) gateGo(gAt + (dx < 0 ? 1 : -1), true); });
+    if (gated()) { document.title = 'Sign in · My Qimto'; gateAuto(); }
+  }
+  function enter() {
+    try { sessionStorage.setItem(GATE_KEY, '1'); } catch { /* the demo still opens */ }
+    clearInterval(gTimer);
+    const done = () => { document.documentElement.classList.remove('gated'); $('#gate').classList.remove('leaving'); scrollTo(0, 0); go(); $('#main').focus({ preventScroll: true }); };
+    if (Motion.calm()) done(); else { $('#gate').classList.add('leaving'); setTimeout(done, 220); }
+  }
+  function signOut() {
+    closeSheet(); if ($('#notes').open) $('#notes').close();
+    try { sessionStorage.removeItem(GATE_KEY); } catch { /* nothing to clear */ }
+    document.documentElement.classList.add('gated'); scrollTo(0, 0); document.title = 'Sign in · My Qimto';
+    gStop = false; gateGo(0); gateAuto(); $('#gate-title').focus();
+    toast('You left the demo. What you changed stays until you reload the page');
+  }
+
+  gateInit();
 
   // ---- start -------------------------------------------------------------------------------------------------------------
   (async function start() {
