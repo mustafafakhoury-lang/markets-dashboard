@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const APP_VERSION = '36';
+const APP_VERSION = '37';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -174,15 +174,22 @@ addEventListener('online', status);
 addEventListener('offline', status);
 
 // ---------------------------------------------------------------- router
-const VIEWS = ['overview', 'markets', 'signals', 'lebanon', 'setup'];
+const VIEWS = ['overview', 'signals', 'lebanon', 'setup'];
 const SUBS = {
-  markets: { pressure: 's-mk-pressure', prices: 's-mk-prices', chart: 's-mk-chart', labels: 's-mk-labels' },
+  overview: { tour: 's-ov-tour', worth: 's-ov-worth', pressure: 's-mk-pressure' },
+  signals: { scenarios: 's-scn', chart: 's-mk-chart', prices: 's-mk-prices', labels: 's-mk-labels' },
   lebanon: { top: 'v-lebanon', rate: 's-lb-rate', gold: 's-lb-metals', bars: 's-lb-bars', jewellery: 's-lb-calc', calc: 's-lb-calc', fuel: 's-lb-fuel', rent: 's-lb-rent' },
 };
 const inited = new Set();
 const INIT = {};
 let current = '';
+// Global Markets was folded into Overview (pressure) and Markets & Signals (the rest): old links still land
+function moved(hash) {
+  const [h, sub] = hash.slice(1).split('/');
+  return h !== 'markets' ? null : sub === 'pressure' ? '#overview/pressure' : '#signals' + (sub ? '/' + sub : '/chart');
+}
 function route() {
+  const to = moved(location.hash); if (to) history.replaceState(null, '', to);
   const [h, sub] = location.hash.slice(1).split('/'), id = VIEWS.includes(h) ? h : 'overview', changed = id !== current, from = current;
   current = id;
   if (changed) {
@@ -535,6 +542,7 @@ function drawSnap() {
   if (focus) { const b = $(`#snap [data-sym="${focus}"]`); if (b) b.focus(); }
   $('#snap-upd').textContent = quotesAt ? `Live, updated ${hhmm(quotesAt)}` : quotesBad ? 'Prices could not update. Retrying…' : 'Loading prices…';
   const m = usMarket();
+  tourFacts(); drawWorth();
   $('#snap-status').innerHTML = (m ? `<span class="mstat${m.open ? ' on' : ''}">US stock exchanges ${m.open ? 'open' : 'closed'}</span>` : '') + '<span class="mstat on">Crypto trades 24/7</span>';
 }
 function initSnap() {
@@ -542,7 +550,7 @@ function initSnap() {
   setInterval(() => { if (!$('#v-overview').hidden && !document.hidden) loadSnapBars(); }, 30 * 60e3);
   $('#snap').addEventListener('click', e => {
     const b = e.target.closest('[data-sym]'); if (!b) return;
-    $('#as-pick').value = b.dataset.sym; drawAsset(); go('#markets/chart');
+    $('#as-pick').value = b.dataset.sym; drawAsset(); go('#signals/chart');
   });
 }
 
@@ -562,9 +570,9 @@ function drawLocal() {
   $('#ov-rent').innerHTML = top.sort((a, b) => b.month - a.month).map(a => row(esc(a.name), `${usd0(a.month)}<em>/month</em>`, `${a.n} listings`)).join('');
 }
 
-// The meters, price list and chart live on Global Markets; the Overview's headline and snapshot use the same data.
+// The meters sit on the Overview; the price list and chart on Markets & Signals. Both pages share one data feed.
 let mkt = false;
-const mktOn = () => !$('#v-overview').hidden || !$('#v-markets').hidden;
+const mktOn = () => !$('#v-overview').hidden || !$('#v-signals').hidden;
 function startMarkets() {
   if (mkt) return;
   mkt = true;
@@ -578,12 +586,109 @@ function startMarkets() {
   });
 }
 INIT.overview = () => {
-  startMarkets(); initSnap();
+  startMarkets(); initSnap(); initTour(); initWorth();
   tv('tv-news-mini', 'timeline', { feedMode: 'all_symbols', displayMode: 'compact' });
   drawLocal(); loadLb();
   loadRents().catch(() => { ri.failed = true; }).then(drawLocal);
 };
-INIT.markets = startMarkets;
+
+// ---------------------------------------------------------------- Overview: what Qimto does, with today's figures
+// Every figure here is the same live or published value the full page shows; nothing is sample data.
+const TOUR = [
+  { k: 'lebanon', ico: 'i-cedar', name: 'Lebanon prices', line: 'Dollar rate, gold, fuel and rents', href: '#lebanon', go: 'Open Lebanon prices',
+    text: "Today's prices in Lebanon, in dollars and lira, each with its source and the time it was checked.",
+    can: ['See the dollar rate used in shops', 'Price gold and silver by the gram, and coins and bars at shop prices', 'Work out a jewellery price with its making charge', 'Compare asking rents by area on a map, and official fuel prices'] },
+  { k: 'signals', ico: 'i-signals', name: 'Markets and signals', line: 'Live prices, charts and scenarios', href: '#signals', go: 'Open markets and signals',
+    text: 'Live prices for stocks, metals, crypto, oil and currencies, a chart for each, and rule-based odds for where a price could be in up to four weeks.',
+    can: ['Choose which prices to follow', 'Read a buy or sell gauge from 17 trend indicators', 'See bull, base and bear cases with their odds, key levels and a stop', 'See whether buyers or sellers hold the most volume right now'] },
+  { k: 'my', ico: 'i-wallet', name: 'My Qimto', line: 'Your money and investments', href: 'my/', go: 'Try the My Qimto demo',
+    text: 'Accounts, spending, budgets, savings goals and a portfolio valued at the same live prices. The demo runs on fictional records; signing in comes later.',
+    can: ['See your net worth: what you own minus what you owe', 'Record gold and stocks you buy, with their value today', 'Set budgets and savings goals with a live finish date', 'Test what investing more each month would do before you change it'] },
+  { k: 'app', ico: 'i-phone', name: 'On your phone', line: 'Install it, use it offline', href: '#setup', go: 'Open settings',
+    text: 'Qimto works in any browser and installs like an app on iPhone and Android. It follows your device’s light or dark theme.',
+    can: ['Add it to your home screen', 'Open pages loaded earlier while offline', 'Search everything with Ctrl K or /', 'No accounts, no tracking, free public data'] },
+];
+let tourAt = 'lebanon';
+function tourFacts() {
+  const box = $('#tour-facts'); if (!box) return;
+  const row = (k, v, sub = '') => `<div><dt>${k}</dt><dd><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</dd></div>`;
+  const wait = '<span class="skel" style="width:5em"></span>', r = lbRate();
+  let title = 'Live now', rows = '', note = '';
+  if (tourAt === 'lebanon') {
+    const g = lb.gold, f = lb.data && lb.data.fuel && lb.data.fuel.items[0];
+    rows = row('1 US dollar', r ? lbpFmt(r) : lb.data === null && !lb.at ? wait : 'Unavailable')
+      + row('Gold 21K, gram', !g ? wait : g.err ? 'Unavailable' : usd2(g.price * 0.875 / OZ), g && !g.err && r ? lbpFmt(g.price * 0.875 / OZ * r) : '')
+      + (f ? row(`${esc(f.name)}<small>${esc(f.unit)}</small>`, `${f.lbp.toLocaleString('en-US')} LBP`, r ? usd2(f.lbp / r) : '') : '');
+    note = 'Gold is metal value only, without the jeweller\'s charge.';
+  } else if (tourAt === 'signals') {
+    rows = [['OANDA:XAUUSD', 'Gold, ounce'], ['FOREXCOM:SPXUSD', 'S&amp;P 500'], ['BINANCE:BTCUSDT', 'Bitcoin']]
+      .map(([s, n]) => { const q = quotes[s]; return row(n, q ? fmt(q.p) : quotes[s] === null ? 'Unavailable' : wait, q ? pct(q.chg) + ' in 24 hours' : ''); }).join('');
+    note = quotesAt ? `Updated ${hhmm(quotesAt)}` : '';
+  } else if (tourAt === 'my') {
+    title = 'How it counts';
+    rows = row('Spend $50 on food', 'Spending +$50', 'What is left to spend falls by $50')
+      + row('Buy an ounce of gold', 'Not spending', 'Cash becomes gold at its value today')
+      + row('Invest more each month', 'Shown first', 'You compare before you save');
+  } else {
+    title = 'On this device';
+    const inst = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    rows = row('Running as', inst ? 'Installed app' : 'Browser tab') + row('Theme', dark() ? 'Dark' : 'Light')
+      + row('Connection', navigator.onLine ? 'Online' : 'Offline') + row('Version', APP_VERSION);
+  }
+  box.innerHTML = `<h4>${title}</h4><dl class="ov-dl">${rows}</dl>${note ? `<p class="fine">${note}</p>` : ''}`;
+}
+function drawTour(moveFocus) {
+  const t = TOUR.find(x => x.k === tourAt);
+  $('#tour-list').innerHTML = TOUR.map(x => `<button type="button" role="tab" id="tour-${x.k}" data-k="${x.k}" aria-selected="${x.k === tourAt}" aria-controls="tour-panel" tabindex="${x.k === tourAt ? 0 : -1}"><svg class="ico"><use href="#${x.ico}"/></svg><span><b>${x.name}</b><small>${x.line}</small></span></button>`).join('');
+  const p = $('#tour-panel');
+  p.setAttribute('aria-labelledby', 'tour-' + t.k);
+  p.innerHTML = `<div class="tour-txt"><h3>${t.name}</h3><p>${t.text}</p><ul class="tour-can">${t.can.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+    <p class="tour-go"><a class="btn primary" href="${t.href}">${t.go}<svg class="ico"><use href="#i-chevron"/></svg></a></p></div><div class="tour-facts" id="tour-facts"></div>`;
+  tourFacts();
+  const list = $('#tour-list'), b = $('#tour-' + t.k); // on phones the list scrolls sideways: keep the chosen part in view
+  if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: b.offsetLeft - 12, behavior: calm() ? 'auto' : 'smooth' });
+  if (moveFocus) b.focus({ preventScroll: true });
+  if (!calm()) p.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function initTour() {
+  drawTour();
+  const list = $('#tour-list');
+  list.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && b.dataset.k !== tourAt) { tourAt = b.dataset.k; drawTour(true); } });
+  list.addEventListener('keydown', e => {
+    const i = TOUR.findIndex(x => x.k === tourAt), n = TOUR.length;
+    const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (j == null) return;
+    e.preventDefault(); tourAt = TOUR[(j + n) % n].k; drawTour(true);
+  });
+  addEventListener('online', tourFacts); addEventListener('offline', tourFacts);
+}
+
+// ---------------------------------------------------------------- Overview: what is it worth today (metal value, same prices as the Lebanon page)
+const wo = { metal: 'gold', pur: 0.875 };
+function drawWorth() {
+  const out = $('#wo-out'); if (!out) return;
+  const m = lb[wo.metal], g = +$('#wo-g').value, r = lbRate(), name = wo.metal === 'gold' ? 'Gold' : 'Silver';
+  const label = PURITY[wo.metal].find(([p]) => p === wo.pur)[1];
+  $('#wo-g').setAttribute('aria-invalid', String(!(g > 0)));
+  if (!m) { out.innerHTML = '<span class="skel" style="width:12em"></span>'; return; }
+  if (m.err) { out.innerHTML = `<p class="worth-na">${name} price unavailable right now. Qimto does not guess it.</p>`; return; }
+  if (!(g > 0)) { out.innerHTML = '<p class="worth-na">Enter a weight above zero.</p>'; return; }
+  const v = m.price / OZ * wo.pur * g;
+  out.innerHTML = `<p class="worth-v"><b>${usd2(v)}</b><span>${r ? lbpFmt(v * r) : 'LBP: rate unavailable'}</span></p>
+    <p class="fine">${g.toLocaleString('en-US', { maximumFractionDigits: 2 })} grams of ${name.toLowerCase()} ${esc(label)}, metal value at ${usd2(m.price)} an ounce. A jeweller adds a making charge and a mark-up.</p>
+    <p class="worth-links"><a class="link" href="#lebanon/jewellery">Add the jeweller's charge<svg class="ico"><use href="#i-chevron"/></svg></a><a class="link" href="${myHref({ type: 'buy', metal: wo.metal, form: 'jewellery', grams: g, karat: wo.metal === 'gold' ? ({ 0.75: 18, 0.875: 21, 0.999: 24 })[wo.pur] : Math.round(wo.pur * 1000) })}">Record it in My Qimto<svg class="ico"><use href="#i-chevron"/></svg></a></p>`;
+}
+function drawWorthPur() {
+  $('#wo-pur').innerHTML = PURITY[wo.metal].map(([p, n]) => `<button type="button" data-v="${p}" aria-pressed="${p === wo.pur}">${esc(n.replace(' (pure)', '').replace(' (sterling)', ''))}</button>`).join('');
+  $$('#wo-metal button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === wo.metal)));
+}
+function initWorth() {
+  drawWorthPur(); drawWorth();
+  $('#wo-metal').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === wo.metal) return; wo.metal = b.dataset.v; wo.pur = PURITY[wo.metal][wo.metal === 'gold' ? 1 : 0][0]; drawWorthPur(); drawWorth(); });
+  $('#wo-pur').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; wo.pur = +b.dataset.v; drawWorthPur(); drawWorth(); });
+  $('#wo-g').addEventListener('input', drawWorth);
+  $('#wo-form').addEventListener('submit', e => e.preventDefault());
+}
 
 // ---------------------------------------------------------------- Signals: scenario simulator
 // Bull / Base / Bear cases built with the rules of the Day Trader and Trader skill packs (see js/scenario.js).
@@ -656,6 +761,7 @@ function scnCard(w, i, r) {
 }
 
 INIT.signals = () => {
+  startMarkets();
   let list = store.get('mp-scenarios', null);
   if (!Array.isArray(list)) list = SCN_DEFAULT.map(([tv, name]) => ({ tv, name }));
   const save = () => store.set('mp-scenarios', list);
@@ -1135,10 +1241,13 @@ INIT.setup = () => {
 
 // ---------------------------------------------------------------- quick search (Ctrl K, ⌘K or /)
 const QK_PAGES = [
-  ['Overview', '#overview', 'Page', 'home snapshot start'], ['Global markets', '#markets', 'Page', 'world stocks indices'],
-  ['Buy and sell pressure', '#markets/pressure', 'Global markets', 'buyers sellers volume meter'], ['Live prices', '#markets/prices', 'Global markets', 'quotes list watchlist'],
-  ['Chart and buy or sell gauge', '#markets/chart', 'Global markets', 'graph history indicators rating'], ['Reading the labels', '#markets/labels', 'Global markets', 'live estimated historical help glossary'],
-  ['Signals & insights', '#signals', 'Page', 'scenario simulator bull bear forecast odds'],
+  ['Overview', '#overview', 'Page', 'home snapshot start'], ['What Qimto does', '#overview/tour', 'Overview', 'about tour help features'],
+  ['What is it worth today', '#overview/worth', 'Overview', 'gold silver value grams calculator'],
+  ['Buy and sell pressure', '#overview/pressure', 'Overview', 'buyers sellers volume meter'],
+  ['Markets & signals', '#signals', 'Page', 'global world stocks indices scenario simulator bull bear forecast odds'],
+  ['Live prices', '#signals/prices', 'Markets & signals', 'quotes list watchlist'],
+  ['Chart and buy or sell gauge', '#signals/chart', 'Markets & signals', 'graph history indicators rating'], ['Reading the labels', '#signals/labels', 'Markets & signals', 'live estimated historical help glossary'],
+  ['My Qimto', 'my/', 'Page', 'money budget portfolio accounts savings goals net worth'],
   ['Lebanon', '#lebanon', 'Page', 'local beirut'], ['Dollar rate in Lebanon', '#lebanon/rate', 'Lebanon', 'usd lbp lira exchange currency'],
   ['Gold and silver in Lebanon', '#lebanon/gold', 'Lebanon', 'ounce gram karat 18k 21k 24k'], ['Coins and bars', '#lebanon/bars', 'Lebanon', 'valcambi lira bullion'],
   ['Jewellery calculator', '#lebanon/jewellery', 'Lebanon', 'jewelry commission making charge'], ['Fuel prices', '#lebanon/fuel', 'Lebanon', 'gasoline benzine diesel gas cylinder petrol'],
@@ -1147,9 +1256,9 @@ const QK_PAGES = [
 let qkHits = [], qkAt = 0;
 function qkFind(text) {
   const q = text.trim().toLowerCase();
-  const pages = QK_PAGES.map(([n, h, k, w]) => ({ n, k, hay: `${n} ${k} ${w}`.toLowerCase(), run: () => go(h) }));
+  const pages = QK_PAGES.map(([n, h, k, w]) => ({ n, k, hay: `${n} ${k} ${w}`.toLowerCase(), run: () => h[0] === '#' ? go(h) : location.assign(h) }));
   const own = PRICE_ALL.concat(picks.filter(s => !PRICE_ALL.some(x => x[0] === s)).map(s => [s, assetName(s)]));
-  const chart = s => () => { startMarkets(); $('#as-pick').value = s; drawAsset(); go('#markets/chart'); };
+  const chart = s => () => { startMarkets(); $('#as-pick').value = s; drawAsset(); go('#signals/chart'); };
   const assets = own.map(([s, n]) => ({ n, k: 'Chart', hay: `${n} ${s}`.toLowerCase(), run: chart(s) }))
     .concat(CATALOG.filter(c => !noData.has(c[0]) && !own.some(x => x[0] === c[0])).map(c => ({ n: c[1], k: 'Add to Live prices', hay: `${c[1]} ${c[0]} ${c[3] || ''}`.toLowerCase(), run: () => { startMarkets(); setPicks(picks.concat(c[0])); chart(c[0])(); } })));
   const areas = ri.data ? riAreas('p', riState()).filter(a => a.avg != null).map(a => ({ n: a.name, k: `Rent, ${a.district || 'Lebanon'}`, hay: `${a.name} ${a.district} rent`.toLowerCase(), run: () => { go('#lebanon/rent'); setTimeout(() => riGo(a.key), 50); } })) : [];

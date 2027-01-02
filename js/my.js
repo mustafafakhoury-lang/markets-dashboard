@@ -870,7 +870,7 @@
   function openMore() {
     const l = (h, i, n) => `<a href="${h}"${route.page === h.slice(1) ? ' aria-current="page"' : ''}>${ico(i)}${n}</a>`;
     openSheet('More', `<nav class="more-nav" aria-label="More sections">${l('#accounts', 'i-wallet', 'Accounts')}${l('#budgets', 'i-budget', 'Budgets')}${l('#goals', 'i-target', 'Savings goals')}${l('#watchlist', 'i-star', 'Watchlist')}${l('#simulator', 'i-growth', 'Growth simulator')}${l('#insights', 'i-lamp', 'Financial insights')}${l('#reports', 'i-report', 'Reports')}${l('#settings', 'i-settings', 'Settings')}<hr>
-      <button type="button" data-act="theme">${ico(document.documentElement.dataset.theme === 'dark' ? 'i-sun' : 'i-moon')}${document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><a href="../#overview">${ico('i-back')}Back to markets</a><button type="button" data-act="sign-out">${ico('i-logout')}Sign out</button></nav>`);
+      <button type="button" data-act="theme">${ico(document.documentElement.dataset.theme === 'dark' ? 'i-sun' : 'i-moon')}${document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><a href="../#overview">${ico('i-back')}Back to Qimto</a><button type="button" data-act="sign-out">${ico('i-logout')}Sign out</button></nav>`);
   }
 
   // Notifications: bills due, budgets over, alerts reached, goals behind. Worked out from the records each time.
