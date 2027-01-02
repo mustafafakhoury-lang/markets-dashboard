@@ -136,5 +136,22 @@
     root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
   }
 
-  g.Motion = { calm, GLIDE, rects, flip, fold, roll, toast, closeAll, TICK, wipe, swipe };
+  // ---- Sliding indicator: one shape per group (CSS .sl::before) glides to the selected item
+  function slide(box, sel) {
+    if (!box || box.classList.contains('sl')) return;
+    box.classList.add('sl');
+    let placed = false;
+    const place = () => {
+      const a = box.querySelector(sel);
+      if (!a || !box.offsetWidth || !a.offsetWidth) { box.style.setProperty('--io', '0'); placed = false; box.classList.remove('sl-live'); return; }
+      let x = 0, y = 0, e = a; while (e && e !== box) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+      const s = box.style; s.setProperty('--ix', x + 'px'); s.setProperty('--iy', y + 'px'); s.setProperty('--iw', a.offsetWidth + 'px'); s.setProperty('--ih', a.offsetHeight + 'px'); s.setProperty('--io', '1');
+      if (!placed) { placed = true; requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('sl-live'))); }
+    };
+    new MutationObserver(place).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'aria-pressed', 'aria-selected', 'hidden'] });
+    new ResizeObserver(place).observe(box);
+    place();
+  }
+
+  g.Motion = { calm, GLIDE, rects, flip, fold, roll, toast, closeAll, TICK, wipe, swipe, slide };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

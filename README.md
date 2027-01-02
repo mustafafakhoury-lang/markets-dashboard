@@ -87,6 +87,7 @@ Shared helpers in `js/motion.js`, used by both the markets pages and My Qimto. E
 - **Swipe to delete** on phones: slide a transaction, watchlist or alert row left and Delete stretches in behind it; far enough deletes it, with Undo. The row's own button stays.
 - **Remembered inputs**: My Qimto's add form starts from the account, category and form used last for that kind of record (never amounts), and + opens the last kind. The Overview calculator and the jewellery calculator keep what was entered (`mp-worth`, `mp-lb-calc`).
 - **Fewer choices up front**: the widget picker shows four, with "Show all". **Connected steps**: the plan sheet shows Try amounts, Compare, Save, joined by a line, and Save waits until something changed. Dialogs dim and soften what is behind them.
+- **Glass bars** (v39): every navigation bar is frosted glass over the page scrolling behind it (the top bar and section bar, My Qimto's header, the phone docks, and My Qimto's sidebar, which floats as a glass panel). The selected item is a see-through brand-indigo pill that slides to the next choice. Tokens `--glass*` in `css/style.css`; with reduced transparency, or where the blur is not supported, the bars are solid.
 
 ## Brand, design system and themes
 

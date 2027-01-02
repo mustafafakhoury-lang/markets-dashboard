@@ -1086,6 +1086,7 @@
   $('#bell').addEventListener('click', openNotes);
   $('#add-open').addEventListener('click', () => openAdd('expense'));
   dragWire();
+  Motion.slide($('#side-nav'), 'a[aria-current=page]'); Motion.slide($('#my-bottom'), 'a[aria-current=page]');
   Motion.swipe($('#page'), 'tr[data-swipe]', 'Delete', row => { const b = row.querySelector('[data-act=del-tx],[data-act=watch-rm],[data-act=alert-rm]'); if (b) b.click(); });
   $('#fab').addEventListener('click', () => { const t = (prefs.last || {}).type; openAdd(['expense', 'income', 'transfer', 'invest'].includes(t) ? t : 'expense'); });
   $('#more-open').addEventListener('click', openMore);
