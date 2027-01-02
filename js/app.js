@@ -6,8 +6,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
-const hhmm = t =>new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const APP_VERSION = '33';
+const hhmm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const APP_VERSION = '35';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -118,10 +118,10 @@ document.addEventListener('click', e => {
   if (b && widgets.has(b.dataset.tvRetry)) tv(b.dataset.tvRetry, ...widgets.get(b.dataset.tvRetry));
 });
 
-// ---------------------------------------------------------------- theme (Dark default, Light, System)
+// ---------------------------------------------------------------- theme (System default: follows the device; Dark, Light)
 const THEME_COLOR = { dark: '#01010D', light: '#FFFFFF' }; // hex of --bg (dark) and --nav (light): browser toolbars want hex
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
-const themePref = () => { const p = store.get('mp-theme', 'dark'); return ['dark', 'light', 'system'].includes(p) ? p : 'dark'; };
+const themePref = () => { const p = store.get('mp-theme', 'system'); return ['dark', 'light', 'system'].includes(p) ? p : 'system'; };
 function applyTheme(pref) {
   const root = document.documentElement;
   const mode = pref === 'system' ? (sysDark.matches ? 'dark' : 'light') : pref;
@@ -153,6 +153,10 @@ $('#theme-pick').addEventListener('change', e => setTheme(e.target.value, e.targ
 sysDark.addEventListener('change', () => { if (themePref() === 'system') applyTheme('system'); });
 addEventListener('storage', e => { if (e.key === 'mp-theme') applyTheme(themePref()); });
 applyTheme(themePref());
+// text size: iPhone and iPad report theirs through the system body font (read in the page head); read it again on return
+document.addEventListener('visibilitychange', () => { if (!document.hidden && window.qTextSize) window.qTextSize(); });
+// iOS shows :active (the press effect) only when the page listens for touches
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 // ---------------------------------------------------------------- connection + data freshness
 let lastData = 0;
@@ -247,7 +251,7 @@ function windowsFrom(barsList, spec) {
 const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'TRX', 'AVAX', 'LINK'];
 const meterState = {};
 async function loadMeters() {
-  const timeNote = `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+  const timeNote = `Updated ${hhmm(Date.now())}.`;
   // crypto: real taker buy vs sell volume
   try {
     const all = await Promise.all(COINS.map(c => Data.hourly(c + 'USDT').catch(() => null)));
@@ -360,7 +364,7 @@ async function loadPast() {
 function drawPrices() {
   const before = pxSort.key && !calm() ? rectsOf($('#px-table').tBodies[0], 'data-row') : null;
   const t = $('#px-table'), focus = document.activeElement && document.activeElement.dataset.asset, cur = $('#as-pick').value;
-  $('#px-upd').textContent = !quotesAt && !quotesBad ? 'Loading…' : quotesBad ? `Some prices could not update${quotesAt ? `; last full update ${hhmm(quotesAt)}` : ''}` : `Updated ${new Date(quotesAt).toLocaleTimeString()}`;
+  $('#px-upd').textContent = !quotesAt && !quotesBad ? 'Loading…' : quotesBad ? `Some prices could not update${quotesAt ? `; last full update ${hhmm(quotesAt)}` : ''}` : `Updated ${hhmm(quotesAt)}`;
   t.tBodies[0].innerHTML = priceGroups().map(([g, items]) => [g, pxSorted(items.filter(x => picks.includes(x[0])))]).filter(g => g[1].length && (!pxCat || g[0] === pxCat)).map(([g, items]) => `<tr class="px-g" data-row="g:${esc(g)}"><th colspan="5" scope="colgroup">${g}</th></tr>` + items.map(([s, n]) => {
     const q = quotes[s], m = past[s] || [], move = c => q && c ? (q.p / c - 1) * 100 : null;
     return `<tr data-row="${esc(s)}"${s === cur ? ' class="on"' : ''}><td><button type="button" data-asset="${esc(s)}" aria-label="${esc(n)}: show chart and gauge">${esc(n)}</button></td>` +
@@ -441,7 +445,7 @@ function drawChart() {
   if (!bars || bars.length < 2 || !W) return;
   const range = asRange(), name = assetName($('#as-pick').value), cs = bars.map(b => b.c), lo = Math.min(...cs), hi = Math.max(...cs), pad = (hi - lo || hi * 0.01) * 0.08;
   const R = 66, T = 10, B = 26, x = i => i / (bars.length - 1) * (W - R - 6) + 3, y = v => T + (hi + pad - v) / (hi - lo + 2 * pad || 1) * (H - T - B);
-  const when = (t, full) => new Date(t).toLocaleString(undefined, range === '1D' ? { hour: '2-digit', minute: '2-digit' } : full && range !== '3M' && range !== '1Y' ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : range === '1Y' ? { month: 'short', year: full ? 'numeric' : undefined, day: full ? 'numeric' : undefined } : { month: 'short', day: 'numeric' });
+  const when = (t, full) => new Date(t).toLocaleString(undefined, range === '1D' ? { hour: 'numeric', minute: '2-digit' } : full && range !== '3M' && range !== '1Y' ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : range === '1Y' ? { month: 'short', year: full ? 'numeric' : undefined, day: full ? 'numeric' : undefined } : { month: 'short', day: 'numeric' });
   const line = cs.map((c, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(c).toFixed(1)}`).join(''), n = bars.length - 1, move = (cs[n] / cs[0] - 1) * 100;
   const grid = [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3), ticks = W < 480 ? [0.1, 0.5, 0.9] : [0.06, 0.28, 0.5, 0.72, 0.94];
   $('#as-move').innerHTML = `${pct(move)} <span class="meta">over ${{ '1D': '1 day', '1W': '1 week', '1M': '1 month', '3M': '3 months', '1Y': '1 year' }[range]}</span>`;
@@ -525,7 +529,7 @@ function drawSnap() {
     <span class="snap-c"><span class="kind sched">Scheduled</span></span><span class="snap-src">${rd ? `${esc(rd.source)}, ${longDay(rd.as_of)}` : ''}</span></a>`);
   $('#snap').innerHTML = tiles.join('');
   if (focus) { const b = $(`#snap [data-sym="${focus}"]`); if (b) b.focus(); }
-  $('#snap-upd').textContent = quotesAt ? `Live, updated ${new Date(quotesAt).toLocaleTimeString()}` : quotesBad ? 'Prices could not update. Retrying…' : 'Loading prices…';
+  $('#snap-upd').textContent = quotesAt ? `Live, updated ${hhmm(quotesAt)}` : quotesBad ? 'Prices could not update. Retrying…' : 'Loading prices…';
   const m = usMarket();
   $('#snap-status').innerHTML = (m ? `<span class="mstat${m.open ? ' on' : ''}">US stock exchanges ${m.open ? 'open' : 'closed'}</span>` : '') + '<span class="mstat on">Crypto trades 24/7</span>';
 }
@@ -659,7 +663,7 @@ INIT.signals = () => {
   const C = () => SCN_CATS.find(c => c[0] === cat);
   const drawTabs = () => {
     $('#scn-cats').innerHTML = SCN_CATS.map(([k, n, ico]) => `<button type="button" role="tab" aria-selected="${k === cat}" data-cat="${k}"><svg class="ico"><use href="#${ico}"/></svg>${n}<span class="count">${list.filter(w => scnCat(w.tv) === k).length}</span></button>`).join('');
-    $('#scn-picks').innerHTML = `<span class="scn-picks-lbl">Tap to add or remove</span>` + C()[3].map(([tv, n]) => `<button type="button" class="scn-pick" aria-pressed="${list.some(w => w.tv === tv)}" data-pick="${tv}" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+    $('#scn-picks').innerHTML = `<span class="scn-picks-lbl">Add or remove</span>` + C()[3].map(([tv, n]) => `<button type="button" class="scn-pick" aria-pressed="${list.some(w => w.tv === tv)}" data-pick="${tv}" data-name="${esc(n)}">${esc(n)}</button>`).join('');
     inp.placeholder = cat === 'metal' ? 'Other metal, e.g. AMEX:GLD' : cat === 'crypto' ? 'Other coin, e.g. BINANCE:ADAUSDT or ADA' : 'Other stock, e.g. NYSE:JPM or TSLA';
     $('#scn-list').innerHTML = CATALOG.filter(p => scnCat(p[0]) === cat && !noData.has(p[0])).map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('');
     $$('#scn-weeks button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === weeks));
@@ -1035,7 +1039,8 @@ async function initRentMap() {
   try {
     await loadLeaflet();
     const L = window.L;
-    lb.map = L.map('lb-map', { scrollWheelZoom: true, minZoom: 8, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).setView([33.885, 35.55], 12);
+    lb.map = L.map('lb-map', { scrollWheelZoom: true, dragging: !matchMedia('(pointer:coarse)').matches, // touch: one finger scrolls the page, two move and zoom the map
+       minZoom: 8, maxZoom: 18, maxBounds: [[32.6, 34.6], [35.1, 37.1]] }).setView([33.885, 35.55], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(lb.map);
     lb.layer = L.layerGroup().addTo(lb.map);
     lb.map.on('moveend', () => riMap(riState()));
@@ -1176,7 +1181,7 @@ for (const nav of $$('.subnav')) {
     for (const e of es) if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target);
     const first = [...links.keys()].find(el => seen.has(el));
     if (first && !links.get(first).hasAttribute('aria-current')) mark(links.get(first));
-  }, { rootMargin: '-130px 0px -55% 0px' });
+  }, { rootMargin: `-${$('.top').offsetHeight + 70}px 0px -55% 0px` });
   for (const el of links.keys()) io.observe(el);
 }
 
@@ -1185,7 +1190,7 @@ watchEdges($('#tape')); watchEdges($('#tabs'));
 // ---------------------------------------------------------------- microinteractions
 // Every effect here is interruptible: CSS transitions retarget, WAAPI animations are cancelled or replaced,
 // counters restart from whatever is on screen. Nothing waits for an animation before showing data.
-const SPRING = 'cubic-bezier(.34,1.32,.64,1)', GLIDE = 'cubic-bezier(.2,.8,.2,1)';
+const GLIDE = 'cubic-bezier(.2,.8,.2,1)';
 const rectsOf = (box, key) => new Map([...box.querySelectorAll(`[${key}]`)].map(el => [el.getAttribute(key), el.getBoundingClientRect()]));
 // FLIP: each keyed element starts where it was and glides to where it is now
 function flipFrom(box, key, at) {
@@ -1193,7 +1198,7 @@ function flipFrom(box, key, at) {
   box.querySelectorAll(`[${key}]`).forEach(el => {
     const a = at.get(el.getAttribute(key)); if (!a) return;
     const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
-    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 320, easing: SPRING });
+    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 320, easing: GLIDE });
   });
 }
 // rows brought back by Undo fade in; a redraw while that runs (live prices) picks the fade up where it was
@@ -1295,29 +1300,6 @@ function counter(root, sel) {
 }
 counter($('#px-table').tBodies[0], 'td.num b, .chg'); counter($('#snap'), '.snap-p, .chg'); counter($('#as-price'), 'b, .chg');
 counter($('.meters'), '[data-buy] b, [data-sell] b, .win b'); counter($('#lb-calc-out'), '.lb-val b, .lb-val span'); counter($('#lb-metals'), 'td b, .chg');
-
-// 5. magnetic main buttons and 6. spotlight cards, desktop pointers only
-if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
-  let px = 0, py = 0, raf = 0, spot = null;
-  const tick = () => {
-    raf = 0;
-    if (!calm()) for (const b of $$('.btn.primary,.btn.brand')) {
-      if (b.disabled || !b.offsetParent) continue;
-      const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, near = px > r.left - 36 && px < r.right + 36 && py > r.top - 30 && py < r.bottom + 30;
-      const clamp = v => Math.max(-4, Math.min(4, v));
-      b.style.setProperty('--mx', near ? clamp((px - cx) * .12) + 'px' : '0px'); b.style.setProperty('--my', near ? clamp((py - cy) * .2) + 'px' : '0px');
-    }
-  };
-  addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
-    px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(tick);
-    const s = e.target.closest && e.target.closest('.snap-t,.bl-item');
-    if (spot && spot !== s) { spot.style.removeProperty('--sx'); spot.style.removeProperty('--sy'); }
-    spot = s;
-    if (s) { const r = s.getBoundingClientRect(); s.style.setProperty('--sx', e.clientX - r.left + 'px'); s.style.setProperty('--sy', e.clientY - r.top + 'px'); }
-  }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { px = py = -1e4; if (!raf) raf = requestAnimationFrame(tick); if (spot) { spot.style.removeProperty('--sx'); spot.style.removeProperty('--sy'); spot = null; } });
-}
 
 // 13. Undo: one bar at a time; a new removal replaces it; it stays while hovered or focused
 const undoBar = document.createElement('div');

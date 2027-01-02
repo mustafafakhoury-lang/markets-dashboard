@@ -23,10 +23,10 @@
 <meta name="twitter:image" content="https://mustafafakhoury-lang.github.io/markets-dashboard/assets/branding/social-preview.png">
 <meta name="color-scheme" content="dark light">
 <script>
-// Apply the saved theme before first paint (Dark by default) so the page never flashes.
+// Apply the saved theme before first paint (the device's own setting by default) so the page never flashes.
 (function () {
-  var p = 'dark';
-  try { p = JSON.parse(localStorage.getItem('mp-theme')) || 'dark'; } catch (e) { /* storage unavailable */ }
+  var p = 'system';
+  try { p = JSON.parse(localStorage.getItem('mp-theme')) || 'system'; } catch (e) { /* storage unavailable */ }
   var d = p === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
   var r = document.documentElement;
   r.dataset.theme = d ? 'dark' : 'light';
@@ -36,6 +36,15 @@
   r.dataset.view = ['overview', 'markets', 'signals', 'lebanon', 'setup'].indexOf(v) < 0 ? 'overview' : v;
   var m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = d ? '#01010D' : '#FFFFFF';
+  // iPhone and iPad: match the text size chosen in the phone's settings (17px is Apple's default body size)
+  if (window.CSS && CSS.supports('font', '-apple-system-body') && navigator.maxTouchPoints > 1) {
+    (window.qTextSize = function () {
+      r.style.font = '-apple-system-body';
+      var s = parseFloat(getComputedStyle(r).fontSize) / 17;
+      r.style.font = '';
+      r.style.fontSize = s ? Math.round(Math.min(1.35, Math.max(.9, s)) * 100) + '%' : '';
+    })();
+  }
 })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -153,8 +162,8 @@
 <!-- GLOBAL MARKETS -->
 <section class="view" id="v-markets" aria-labelledby="h-mkt" hidden>
   <div class="page-head art">
-    <h1 id="h-mkt">What's moving the world</h1>
-    <p class="sub">Who is buying and selling, live prices for the assets you choose, and a chart with a buy or sell gauge for any of them.</p>
+    <h1 id="h-mkt">World prices and who is buying</h1>
+    <p class="sub">Buying and selling pressure, live prices for the assets you choose, and a chart with a buy or sell gauge for any of them.</p>
   </div>
   <nav class="subnav" aria-label="Global markets sections">
     <div class="subnav-in"><a href="#markets/pressure" data-sub="pressure">Buy and sell pressure</a><a href="#markets/prices" data-sub="prices">Live prices</a><a href="#markets/chart" data-sub="chart">Chart and gauge</a><a href="#markets/labels" data-sub="labels">Reading the labels</a></div>
@@ -217,7 +226,7 @@
           <div id="px-groups"></div>
           <form class="px-add" id="px-form" autocomplete="off" novalidate>
             <label class="sr" for="px-sym">Add another asset</label>
-            <input id="px-sym" list="px-list" spellcheck="false" placeholder="Add another, e.g. AMD or ADA" aria-describedby="px-err">
+            <input id="px-sym" autocapitalize="characters" autocorrect="off" enterkeyhint="done" list="px-list" spellcheck="false" placeholder="Add another, e.g. AMD or ADA" aria-describedby="px-err">
             <datalist id="px-list"></datalist>
             <button class="btn" type="submit">Add</button>
           </form>
@@ -271,8 +280,8 @@
 <!-- SIGNALS -->
 <section class="view" id="v-signals" aria-labelledby="h-signals" hidden>
   <div class="page-head art">
-    <h1 id="h-signals">Where could it go next?</h1>
-    <p class="sub">Bull, base and bear cases for metals, stocks and crypto over the next one to four weeks: the odds, a target range, what would trigger each case, the key levels and a stop.</p>
+    <h1 id="h-signals">Price scenarios, up to four weeks</h1>
+    <p class="sub">Bull, base and bear cases for metals, stocks and crypto: the odds, a target range, what would trigger each case, the key levels and a stop.</p>
   </div>
 
   <section id="s-scn" aria-label="Scenario simulator">
@@ -282,7 +291,7 @@
       <div class="scn-bar">
         <form class="scn-form" id="scn-form" autocomplete="off" novalidate>
           <label class="sr" for="scn-sym">Add another symbol</label>
-          <div class="input-ico"><svg class="ico"><use href="#i-search"/></svg><input id="scn-sym" list="scn-list" spellcheck="false" aria-describedby="scn-err"></div>
+          <div class="input-ico"><svg class="ico"><use href="#i-search"/></svg><input id="scn-sym" autocapitalize="characters" autocorrect="off" enterkeyhint="done" list="scn-list" spellcheck="false" aria-describedby="scn-err"></div>
           <datalist id="scn-list"></datalist>
           <button class="btn" type="submit"><svg class="ico"><use href="#i-plus"/></svg>Add</button>
         </form>
@@ -297,7 +306,7 @@
     <div class="scn-list" id="scn-out"></div>
 
     <details class="card scn-how">
-      <summary><svg class="ico"><use href="#i-info"/></svg>The trader-skill rules behind every scenario</summary>
+      <summary><svg class="ico"><use href="#i-info"/></svg>The rules behind every scenario</summary>
       <ul>
         <li><b>Odds:</b> the Time Machine method from the Day Trader skill. 10,000 replays of the coming days drawn from the asset's own last year of daily moves (fixed seed, so results repeat). The share ending in each zone is its probability, so the three always add up to 100%.</li>
         <li><b>Setups:</b> the Chart Scanner's daily setups (20-day closing-high breakout, bull flag, reclaimed 20-day average, oversold, oversold bounce). An active setup is named on the card and adds a "follow-through" trigger.</li>
@@ -389,6 +398,7 @@
         <div class="lb-map-count" id="lb-map-count" aria-live="polite" hidden></div>
         <div class="lb-map-msg" id="lb-map-msg" hidden></div>
       </div>
+      <p class="map-hint">Use two fingers to move or zoom the map</p>
       <div class="lb-map-key" id="lb-map-key" hidden></div>
       <div id="lb-ri-warn"></div>
     </article>
@@ -418,7 +428,7 @@
         <label><input type="radio" name="theme" value="light"><span><svg class="ico"><use href="#i-sun"/></svg>Light</span></label>
         <label><input type="radio" name="theme" value="system"><span><svg class="ico"><use href="#i-system"/></svg>System</span></label>
       </fieldset>
-      <p class="fine">Dark is the default. System follows your device. Charts and widgets switch with the theme.</p>
+      <p class="fine">System is the default and follows your device. Charts and widgets switch with the theme.</p>
     </section>
 
     <section class="card set" aria-labelledby="h-data">
@@ -508,7 +518,7 @@
 <dialog class="qk" id="qk" aria-labelledby="qk-title">
   <form class="qk-box" id="qk-form">
     <h2 class="sr" id="qk-title">Search Qimto</h2>
-    <div class="qk-in"><svg class="ico"><use href="#i-search"/></svg><input id="qk-q" type="text" role="combobox" aria-expanded="true" aria-controls="qk-list" aria-autocomplete="list" aria-label="Search sections and assets" placeholder="Search sections and assets" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+    <div class="qk-in"><svg class="ico"><use href="#i-search"/></svg><input id="qk-q" type="text" autocapitalize="off" autocorrect="off" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="qk-list" aria-autocomplete="list" aria-label="Search sections and assets" placeholder="Search sections and assets" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
     <ul class="qk-list" id="qk-list" role="listbox" aria-label="Results"></ul>
     <p class="qk-foot"><span>↑ ↓ move</span><span>Enter open</span><span>Esc close</span></p>
   </form>
