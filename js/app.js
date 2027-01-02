@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const hhmm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const APP_VERSION = '35';
+const APP_VERSION = '36';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolling strips fade their edges only on a side that has more to scroll (CSS .edge-fade).
 function fadeEdges(el) { const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft); el.classList.toggle('fade-l', x > 2); el.classList.toggle('fade-r', max - x > 2); }
@@ -361,6 +361,10 @@ async function loadPast() {
   }));
   drawPrices();
 }
+// Links into My Qimto (my/) for the instruments it can value; each opens its form already filled in
+const MY_OK = /^(FOREXCOM:(SPX|NSX)USD|NASDAQ:(NVDA|AAPL|MSFT|AMZN|GOOGL|META|TSLA|NFLX)|OANDA:X(AU|AG|PT|PD)USD|BINANCE:(BTC|ETH|SOL|XRP|BNB)USDT)$/;
+const myHref = q => 'my/#add?' + new URLSearchParams(q);
+const myLinks = tv => MY_OK.test(tv) ? `<span class="my-acts"><a href="${myHref({ type: 'buy', asset: tv })}">Add to portfolio</a><a href="${myHref({ type: 'sell', asset: tv })}">Record a sale</a><a href="${myHref({ type: 'watch', asset: tv })}">Watch</a><a href="${myHref({ type: 'alert', asset: tv })}">Set alert</a></span>` : '';
 function drawPrices() {
   const before = pxSort.key && !calm() ? rectsOf($('#px-table').tBodies[0], 'data-row') : null;
   const t = $('#px-table'), focus = document.activeElement && document.activeElement.dataset.asset, cur = $('#as-pick').value;
@@ -373,7 +377,7 @@ function drawPrices() {
   if (before) flipFrom(t.tBodies[0], 'data-row', before);
   if (pxReveal) revealRows(t.tBodies[0]);
   if (focus) { const b = $(`#px-table [data-asset="${focus}"]`); if (b) b.focus(); }
-  const q = quotes[cur]; $('#as-price').innerHTML = q ? `<b>${fmt(q.p)}</b>${pct(q.chg)}<small>24 hours</small>` : '';
+  const q = quotes[cur]; $('#as-price').innerHTML = (q ? `<b>${fmt(q.p)}</b>${pct(q.chg)}<small>24 hours</small>` : '') + myLinks(cur);
 }
 let pxCat = '';
 function drawPxCats() {
@@ -604,7 +608,7 @@ const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, {
 const units = (x, crypto) => crypto ? (x >= 1 ? x.toFixed(2) : x.toPrecision(2)) : x >= 10 ? Math.floor(x).toLocaleString('en-US') : x.toFixed(2);
 
 function scnCard(w, i, r) {
-  const head = s => `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${s && SRC_NAME[s.src] ? `, via ${SRC_NAME[s.src]}` : ''}</span></div>
+  const head = s => `<header class="scn-head"><div><h3>${esc(label(w))}</h3><span class="meta">${esc(w.tv)}${s && SRC_NAME[s.src] ? `, via ${SRC_NAME[s.src]}` : ''}</span>${myLinks(w.tv)}</div>
     ${s ? `<div class="scn-price"><b>${fmt(s.price)}</b><span>last price</span></div>` : ''}
     <button class="icon-btn xb" type="button" data-scn-rm="${i}" aria-label="Remove ${esc(label(w))} from the simulator"><svg class="ico"><use href="#i-x"/></svg><span class="xl" aria-hidden="true">Remove</span></button></header>`;
   if (!r) return `<article data-key="${esc(w.tv)}" class="card scn" aria-busy="true">${head()}<p class="fine"><span class="skel" style="width:12em"></span><span class="sr">Calculating…</span></p></article>`;
@@ -833,6 +837,9 @@ const BULLION = [
 ];
 const blMetal = b => b[0] === 'silver' ? lb.silver : lb.gold;
 const blPrice = b => { const m = blMetal(b); return m && !m.err ? b[4] * m.price / b[5] : null; };
+// a coin or bar as a physical holding in My Qimto: metal, form, weight and purity
+const blMy = b => { const silver = b[0] === 'silver', coin = b[0] === 'coin', pur = silver ? 0.999 : coin ? 0.875 : 0.999;
+  return myHref({ type: 'buy', metal: silver ? 'silver' : 'gold', form: coin ? 'coin' : 'bar', grams: +(b[3] / pur).toFixed(2), karat: silver ? 999 : coin ? 21 : 24, name: `${b[1]}, ${b[2]}` }); };
 let blCat = '';
 function lbBullion() {
   $('#bl-cats').innerHTML = BL_CATS.map(([k, n]) => `<button type="button" data-cat="${k}" aria-selected="${k === blCat}" aria-pressed="${k === blCat}">${n}</button>`).join('');
@@ -840,7 +847,8 @@ function lbBullion() {
     const p = blPrice(b), value = p && b[3] * blMetal(b).price / OZ;
     return `<article class="card bl-item"><div class="bl-pic">${b[7] ? `<img class="p-${b[7]}" src="assets/images/products/${PHOTO[b[7]]}.webp" alt="" loading="lazy" decoding="async">` : '<svg class="ico"><use href="#i-coins"/></svg>'}<b>${b[2]}</b></div>
       <h3>${esc(b[1])}</h3><div class="lb-val">${p ? both(p) : '<b>–</b><span>No live price right now</span>'}</div>
-      <p class="meta">${p ? `${((p / value - 1) * 100).toFixed(1)}% above metal value<br>` : ''}Mark-up: ${esc(b[6])}</p></article>`;
+      <p class="meta">${p ? `${((p / value - 1) * 100).toFixed(1)}% above metal value<br>` : ''}Mark-up: ${esc(b[6])}</p>
+      <a class="my-add" href="${blMy(b)}">Add to My Qimto</a></article>`;
   }).join('');
 }
 // The questions most visitors come with, answered first.
@@ -864,7 +872,8 @@ function lbCalc() {
   const value = m.price / OZ * $('#lb-k').value * grams, fee = unit === 'g' ? c * grams : unit === 'p' ? value * c / 100 : c, cut = jewelSet().buyback;
   const box = (k, x) => `<div class="lb-val"><small>${k}</small>${both(x)}</div>`;
   out.innerHTML = `<div class="lb-two lb-four">${box('Metal value', value)}${box('Commission', fee)}${box('You would pay', value + fee)}${box('You would get if you sell', value * (1 - cut / 100))}</div>
-    <p class="fine">Live ${name} price. Selling assumes the shop takes ${cut}% off the metal value; change it in <a href="#setup">Settings</a>.</p>`;
+    <p class="fine">Live ${name} price. Selling assumes the shop takes ${cut}% off the metal value; change it in <a href="#setup">Settings</a>.
+    <a href="${myHref({ type: 'buy', metal: name, form: 'jewellery', grams, karat: name === 'gold' ? ({ 0.75: 18, 0.875: 21, 0.999: 24 })[$('#lb-k').value] || 24 : Math.round($('#lb-k').value * 1000) })}">Record this piece in My Qimto</a></p>`;
 }
 
 function lbFuel() {

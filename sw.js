@@ -1,6 +1,7 @@
 // App-shell cache so the app opens fast and installs on phones. Market data is never cached here.
-const CACHE = 'qimto-v35';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/daytrade.js', 'js/scenario.js', 'js/app.js', 'manifest.webmanifest', 'assets/fonts/geist-latin.woff2', 'assets/branding/favicon.svg', 'assets/branding/favicon.ico', 'assets/branding/icon-192.png', 'assets/branding/qimto-symbol-black.svg'];
+const CACHE = 'qimto-v36';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/indicators.js', 'js/data.js', 'js/daytrade.js', 'js/scenario.js', 'js/app.js', 'manifest.webmanifest', 'assets/fonts/geist-latin.woff2', 'assets/branding/favicon.svg', 'assets/branding/favicon.ico', 'assets/branding/icon-192.png', 'assets/branding/qimto-symbol-black.svg',
+  'my/', 'my/index.html', 'css/my.css', 'js/my-model.js', 'js/my.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,6 +19,6 @@ self.addEventListener('fetch', e => {
     fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return r;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
+    }).catch(() => caches.match(e.request).then(r => r || caches.match(u.pathname.includes('/my/') ? 'my/index.html' : 'index.html')))
   );
 });

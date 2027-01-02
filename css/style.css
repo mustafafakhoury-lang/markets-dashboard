@@ -770,6 +770,7 @@ details.why p{font-size:0.875rem;color:var(--text-2);padding:var(--s1) 0 var(--s
 .as-head,.as-price,.as-bar{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
 .as-price b{font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums;}
 .as-price small{color:var(--muted)}
+.as-price .my-acts{flex-basis:100%;margin-top:0}
 .as-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--s6)}
 .as-chart{position:relative;height:340px;margin-top:var(--s3)}
 .as-chart svg{display:block;touch-action:pan-y}
@@ -1075,6 +1076,13 @@ th[aria-sort] .th-sort{color:var(--text)}
 @media (hover:hover){.th-sort:hover::after{content:"↕";opacity:.6}}
 th[aria-sort=ascending] .th-sort::after{content:"▲";opacity:1}
 th[aria-sort=descending] .th-sort::after{content:"▼";opacity:1}
+
+/* links into My Qimto (my/) */
+.my-acts{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:.8125rem;font-weight:500;margin-top:4px}
+.my-acts a,.my-add{text-decoration:none;color:var(--accent-text)}
+@media (hover:hover){.my-acts a:hover,.my-add:hover{text-decoration:underline}}
+.my-add{display:inline-flex;align-items:center;margin-top:var(--s2);font-size:.8125rem;font-weight:500}
+@media (pointer:coarse){.my-acts a,.my-add{display:inline-flex;align-items:center;min-height:44px}}
 
 /* 13. undo */
 .undo{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 0;z-index:60;display:flex;align-items:center;gap:var(--s4);
